@@ -28,6 +28,9 @@
 .meter > div { height: 0.6rem; border-radius: 1rem; background: rgb(255 255 255 / 0.22); overflow: hidden; }
 .meter > div > i { display: block; height: 100%; width: 100%; background: var(--yellow); transform-origin: 0 50%; transform: scaleX(var(--level, 0)); transition: transform 140ms linear, background 200ms; }
 .meter[data-level='high'] > div > i { background: #ff5a48; }
+.meters { display: grid; gap: 0.12rem; }
+.meter.anger > div > i { background: linear-gradient(90deg, #ffb703, #ff5a48); }
+.meter.anger svg { color: #ff8b7c; }
 
 /* ---- Points and team, top right -------------------------------------------------------------------------------------- */
 .score { top: calc(var(--gap) + var(--safe-top)); right: calc(var(--gap) + var(--safe-right)); display: grid; justify-items: end; gap: 0.35rem; }
@@ -107,6 +110,31 @@
 .dial { justify-self: center; position: relative; width: 8.5rem; height: 8.5rem; border-radius: 50%; background: var(--ink); touch-action: none; cursor: grab; }
 .dial i { position: absolute; left: 50%; top: 50%; width: 0.5rem; height: 3.6rem; margin-left: -0.25rem; border-radius: 0.3rem; background: var(--yellow); transform-origin: 50% 0; transform: rotate(var(--turn, 0rad)); }
 .dial b { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 1.5rem; pointer-events: none; }
+
+/* ---- Full-screen scene when a prank goes off ---------------------------------------------------------------------------------------------------- */
+.show { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: auto; cursor: pointer; }
+.show-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; min-height: 11vh; padding: 0.4rem calc(1.1rem + var(--safe-right)) 0.4rem calc(1.1rem + var(--safe-left)); background: #14161b; color: #fff; animation: bar-in 260ms ease both; }
+.show-bar:first-child { padding-top: calc(0.4rem + var(--safe-top)); --from: -100%; justify-content: center; }
+.show-bar:last-child { padding-bottom: calc(0.5rem + var(--safe-bottom)); --from: 100%; }
+@keyframes bar-in { from { transform: translateY(var(--from)); } }
+.show > .stamp { align-self: center; margin: auto 0 1.2rem; background: var(--paper); font-size: clamp(2.4rem, 10vw, 5rem); }
+.show-title { display: grid; justify-items: start; gap: 0.15rem; min-width: 0; }
+@media (orientation: landscape) and (max-height: 520px) { .show-title { display: flex; align-items: center; gap: 0.7rem; } .show-bar { padding-block: 0.2rem; } .show-title h2 { font-size: 1.4rem; } }
+.show-title h2 { font-weight: 800; font-size: clamp(1.4rem, 4.6vw, 2.4rem); line-height: 1; color: var(--yellow); }
+.show .button { flex: none; pointer-events: none; }
+.show-points { margin-left: auto; font-weight: 800; font-size: clamp(1.6rem, 5vw, 2.6rem); line-height: 1; color: #7be0a4; animation: stamp 320ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.show-meter { display: grid; grid-template-columns: auto auto minmax(6rem, 16rem) 3rem; align-items: center; gap: 0.6rem; font-weight: 700; }
+.show-meter svg { color: #ff6a58; }
+.show-meter > div { height: 0.8rem; border-radius: 1rem; background: rgb(255 255 255 / 0.2); overflow: hidden; }
+.show-meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--yellow), #ff5a48); transform-origin: 0 50%; transform: scaleX(0); }
+.show.is-gag .show-meter svg { animation: throb-icon 0.28s ease-in-out 6 alternate; }
+@keyframes throb-icon { to { transform: scale(1.5); } }
+.is-showing .label-name, .is-showing .mood { display: none; }
+.is-showing .label { max-width: min(31rem, 88vw); }
+.is-showing .bubble { padding: 0.45rem 1.1rem; font-size: clamp(1.15rem, 3.2vw, 1.75rem); text-wrap: balance; }
+.label[data-side='right'] .bubble::after, .label[data-side='left'] .bubble::after { top: 50%; bottom: auto; border: 0.55rem solid transparent; transform: translateY(-50%); }
+.label[data-side='right'] .bubble::after { left: -1rem; border-right-color: #fff; }
+.label[data-side='left'] .bubble::after { left: auto; right: -1rem; border-left-color: #fff; }
 
 /* ---- Names and speech bubbles above heads ----------------------------------------------------------------------------------------------------------- */
 .label { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 0.15rem; width: max-content; max-width: 13rem; will-change: transform; }

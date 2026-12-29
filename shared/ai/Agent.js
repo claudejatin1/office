@@ -1,4 +1,4 @@
-import { AGENT } from '../constants.js';
+import { AGENT, BEAT_SECONDS, SHOW_SECONDS } from '../constants.js';
 import { distance, headingTo, lerp, lerpAngle, turnTowards } from '../geometry.js';
 import { LINES, fill } from '../dialogue.js';
 
@@ -276,8 +276,14 @@ export class Agent {
   }
 
   *reactOnTheSpot(effect) {
+    if (effect.id) {
+      // First everything seems normal…
+      const isMoving = this.anim === 'walk' || this.anim === 'run';
+      yield* this.wait(BEAT_SECONDS, isMoving ? 'idle' : this.anim);
+    }
+    if (effect.sound) this.sim.playSound(effect.sound, this);
     this.say(this.sim.random.pick(effect.lines), {}, { seconds: 3.8, mood: 'surprised' });
-    yield* this.wait(2.6, effect.pose);
+    yield* this.wait(effect.id ? SHOW_SECONDS - BEAT_SECONDS - 0.3 : 2.6, effect.pose);
   }
 
   /** Zone the agent is in right now. */

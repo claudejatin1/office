@@ -47,6 +47,13 @@ export class MissionManager {
     return true;
   }
 
+  /** The clock stands still while players watch a scene. */
+  extendTime(seconds) {
+    if (!this.isRunning || seconds <= 0) return;
+    this.current.endsAt += seconds;
+    this.sim.touchHud();
+  }
+
   stop() {
     this.current = null;
     this.sim.touchHud();

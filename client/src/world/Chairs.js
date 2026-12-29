@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FLOORPLAN } from '../../../shared/floorplan.js';
+import { wrapAngle } from '../../../shared/geometry.js';
 import { GeometryBatch } from './GeometryBatch.js';
 
 const DARK = '#23262d';
@@ -42,6 +43,14 @@ export class Chairs {
 
   shake(seatId) { const chair = this.chairs.get(seatId); if (chair) { chair.wobble = 1; chair.isDirty = true; } }
 
+  dropOf(seatId) { return this.chairs.get(seatId)?.drop ?? 0; }
+
+  /** Turn a chair together with whoever sits on it. */
+  swivel(seatId, yaw) {
+    const chair = this.chairs.get(seatId);
+    if (chair) Object.assign(chair, { turn: wrapAngle(yaw - chair.seat.heading), isHeld: true, isDirty: true });
+  }
+
   /** @param {Map<string, object>} occupants seat id → person */
   update(dt, occupants) {
     for (const [id, chair] of this.chairs) {
@@ -49,7 +58,8 @@ export class Chairs {
       const wanted = isTaken || chair.seat.chair === 'training' || chair.seat.chair === 'visitor' ? 0 : chair.idleTurn;
       if (Math.abs(chair.turn - wanted) > 0.002 || Math.abs(chair.drop - chair.wantedDrop) > 0.001 || chair.wobble > 0.01) chair.isDirty = true;
       if (!chair.isDirty) continue;
-      chair.turn += (wanted - chair.turn) * Math.min(1, dt * 5);
+      if (!chair.isHeld) chair.turn += (wanted - chair.turn) * Math.min(1, dt * 5);
+      chair.isHeld = false;
       chair.drop += (chair.wantedDrop - chair.drop) * Math.min(1, dt * 3);
       chair.wobble *= Math.max(0, 1 - dt * 2.2);
       euler.set(Math.sin(performance.now() * 0.03) * 0.09 * chair.wobble, chair.seat.heading + chair.turn, Math.sin(performance.now() * 0.041) * 0.09 * chair.wobble);

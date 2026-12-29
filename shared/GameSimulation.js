@@ -1,4 +1,4 @@
-import { COMPETE_SECONDS, MODES, PLAYER, TICK_SECONDS } from './constants.js';
+import { COMPETE_SECONDS, MODES, PLAYER, SHOW_SECONDS, TICK_SECONDS } from './constants.js';
 import { clamp, createRandom, distance, headingTo } from './geometry.js';
 import { CollisionWorld } from './CollisionWorld.js';
 import { NavigationSystem } from './NavigationSystem.js';
@@ -64,7 +64,7 @@ export class GameSimulation {
     this.seatOccupants = new Map();
     this.drops = new Map();
     this.nextDropId = 1;
-    this.objects = new Map(FLOORPLAN.objects.map((object) => [object.id, { effects: {} }]));
+    this.objects = new Map(FLOORPLAN.objects.map((object) => [object.id, { effects: {}, shown: {} }]));
     this.openDoors = new Set();
     this.isDoorOpen = (id) => this.openDoors.has(id);
     this.objectVersion = 1;
@@ -173,6 +173,7 @@ export class GameSimulation {
       zoneId: null,
       peonFriend: false,
       wire: null,
+      watchingUntil: 0,
       timeCredit: 0.25,
       stats: { actions: 0, pranks: 0, caught: 0 },
     };
@@ -225,6 +226,9 @@ export class GameSimulation {
         break;
       case 'drop':
         this.interactions.drop(player);
+        break;
+      case 'skipShow':
+        player.watchingUntil = 0;
         break;
       case 'emote':
         if (EMOTES.includes(message.emote)) this.emote(player, message.emote);
@@ -380,11 +384,13 @@ export class GameSimulation {
       for (const [effectId, info] of Object.entries(state.effects)) {
         const effect = EFFECTS[effectId];
         if (effect.trigger !== trigger) continue;
-        // One prank at a time, so each gets its own moment.
+        // One prank at a time, so each gets its own moment. It stays visible until the scene is over.
         delete state.effects[effectId];
+        state.shown[effectId] = this.time + SHOW_SECONDS;
         this.touchObject(id);
         this.#prankWentOff({ id: effectId, ...effect }, info.by, victim, findObject(id));
-        victim.onPrank(effect);
+        // The victim makes the noise a moment later, when they notice.
+        victim.onPrank({ id: effectId, ...effect });
         return [{ id: effectId, by: info.by, ...effect }];
       }
     }
@@ -392,30 +398,54 @@ export class GameSimulation {
   }
 
   #prankWentOff(effect, by, victim, object) {
+    if (effect.noisy) this.makeNoise({ x: object.x, z: object.z, radius: effect.noisy, kind: 'prank', source: by });
+    if (victim !== this.boss) this.boss.irritation = clamp(this.boss.irritation + effect.irritation * 0.5, 0, 100);
+    this.endlessMeter = Math.min(100, this.endlessMeter + effect.irritation * 1.6);
+    this.tellEveryone('prank', {
+      effect: effect.id, name: effect.name, victimId: victim?.id ?? null, by, objectId: object.id, x: object.x, z: object.z,
+      isInstant: effect.trigger === 'now', watchers: victim ? this.#startShow(by) : [],
+    });
     const player = this.playerById(by);
     if (player) {
       player.stats.pranks++;
       this.awardPoints(player, effect.points, effect.name);
     }
-    if (effect.sound) this.playSound(effect.sound, object);
-    if (effect.noisy) this.makeNoise({ x: object.x, z: object.z, radius: effect.noisy, kind: 'prank', source: by });
-    if (victim !== this.boss) this.boss.irritation = clamp(this.boss.irritation + effect.irritation * 0.5, 0, 100);
-    this.endlessMeter = Math.min(100, this.endlessMeter + effect.irritation * 1.6);
-    this.tellEveryone('prank', { effect: effect.id, name: effect.name, victimId: victim?.id ?? null, by, x: object.x, z: object.z });
     this.emit('prankTriggered', { effect: effect.id, victimId: victim?.id ?? null, playerId: by });
   }
+
+  /**
+   * Players watch what happens to the victim. In a contest only the prankster does,
+   * otherwise everybody. Nobody can be caught meanwhile, and the mission clock stands still.
+   * @returns {string[]} ids of the players who watch
+   */
+  #startShow(by) {
+    const watchers = [...this.players.values()].filter((player) => !this.isCaught(player) && (this.mode !== MODES.COMPETE || player.id === by));
+    const until = this.time + SHOW_SECONDS;
+    const alreadyWatched = Math.max(0, ...watchers.map((player) => player.watchingUntil - this.time));
+    for (const player of watchers) player.watchingUntil = until;
+    if (watchers.length > 0) this.missions.extendTime(SHOW_SECONDS - alreadyWatched);
+    return watchers.map((player) => player.id);
+  }
+
+  isWatching(player) { return player.watchingUntil > this.time; }
 
   /** Lights, music and other pranks that everybody notices at once. */
   #goOffNow(objectId, effectId, by) {
     const effect = { id: effectId, ...EFFECTS[effectId] };
     const object = findObject(objectId);
     const bossNotices = !['scolding', 'meeting'].includes(this.boss.state) && this.loudnessAt(object, effect.noisy ?? 6, this.boss) > 0.05;
-    this.#prankWentOff(effect, by, bossNotices ? this.boss : null, object);
-    if (bossNotices) {
-      this.boss.onPrank(effect);
-    } else {
-      this.coworkers.find((person) => distance(person, object) < 9 && person.isFree)?.say(this.random.pick(effect.lines));
-    }
+    const victim = bossNotices ? this.boss : this.#nearestWitness(object, effect.noisy ?? 6);
+    this.#prankWentOff(effect, by, victim ?? null, object);
+    if (effect.sound) this.playSound(effect.sound, object);
+    victim?.onPrank({ ...effect, sound: null });
+  }
+
+  /** The coworker who notices something first. People in the same room count as closer. */
+  #nearestWitness(object, radius) {
+    const near = this.coworkers
+      .filter((person) => person.isFree && this.loudnessAt(object, radius, person) > 0.15)
+      .map((person) => ({ person, metres: distance(person, object) + this.collision.wallsBetween(object, person) * 4 }));
+    return near.sort((a, b) => a.metres - b.metres)[0]?.person ?? null;
   }
 
   // ===========================================================================
@@ -525,7 +555,7 @@ export class GameSimulation {
   isCaught(player) { return player.caughtUntil > this.time; }
 
   catchPlayer(player, reason) {
-    if (this.isCaught(player) || this.phase !== 'playing') return;
+    if (this.isCaught(player) || this.isWatching(player) || this.phase !== 'playing') return;
     if (player.busy) this.interactions.cancel(player);
     player.caughtUntil = this.time + CAUGHT_SECONDS;
     player.sentToDesk = false;
@@ -590,7 +620,7 @@ export class GameSimulation {
   startMission(missionId) {
     if (!this.missions.start(missionId)) return false;
     const { mission } = this.missions.current;
-    for (const state of this.objects.values()) { state.effects = {}; delete state.taken; }
+    for (const state of this.objects.values()) { state.effects = {}; state.shown = {}; delete state.taken; }
     this.drops.clear();
     this.touchObject();
     this.director.clear();
@@ -599,7 +629,7 @@ export class GameSimulation {
     if (startsInCabin(mission)) this.boss.setScene('away');
     this.phase = 'playing';
     for (const player of this.players.values()) {
-      Object.assign(player, { strikes: 0, busy: null, held: null, caughtUntil: 0, sentToDesk: true, suspicion: 0 });
+      Object.assign(player, { strikes: 0, busy: null, held: null, caughtUntil: 0, watchingUntil: 0, sentToDesk: true, suspicion: 0 });
       this.suspicion.forget(player.id);
       this.placeAtStart(player);
       this.tell(player, 'moved', {});
@@ -683,6 +713,9 @@ export class GameSimulation {
         const { lasts } = EFFECTS[effectId];
         if (lasts && this.time - info.at > lasts) { delete state.effects[effectId]; this.touchObject(id); }
       }
+      for (const [effectId, until] of Object.entries(state.shown)) {
+        if (this.time > until) { delete state.shown[effectId]; this.touchObject(id); }
+      }
     }
     for (const [id, drop] of this.drops) {
       if (this.time - drop.at > DROP_LIFETIME) { this.drops.delete(id); this.touchObject(); }
@@ -720,8 +753,8 @@ export class GameSimulation {
   objectView() {
     const objects = {};
     for (const [id, state] of this.objects) {
-      const effects = Object.keys(state.effects);
-      if (effects.length || state.taken) objects[id] = { effects, ...(state.taken ? { taken: true } : {}) };
+      const [effects, shown] = [Object.keys(state.effects), Object.keys(state.shown)];
+      if (effects.length || shown.length || state.taken) objects[id] = { effects, ...(shown.length ? { shown } : {}), ...(state.taken ? { taken: true } : {}) };
     }
     return { objects, drops: [...this.drops.values()].map(({ id, item, x, z }) => ({ id, item, x: round(x), z: round(z) })) };
   }

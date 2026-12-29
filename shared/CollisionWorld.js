@@ -3,6 +3,8 @@ import { closestOnSegment, segmentHitsRect, segmentsCross } from './geometry.js'
 const CELL = 2;
 /** Furniture at least this tall hides somebody who is crouching. */
 const COVER_HEIGHT = 0.68;
+/** Furniture at least this tall gets in the way of a camera. */
+const VIEW_HEIGHT = 1.25;
 
 /**
  * Walls and furniture as simple 2D shapes.
@@ -23,6 +25,7 @@ export class CollisionWorld {
     this.viewBlockers = [...walls.filter((wall) => wall.height > 1.5), ...doors];
     this.cover = blocks.filter((block) => block.height >= COVER_HEIGHT);
     this.tallBlocks = blocks.filter((block) => block.height >= 1.6);
+    this.highBlocks = blocks.filter((block) => block.height >= VIEW_HEIGHT);
     this.grid = new Map();
     walls.forEach((wall) => this.#index(wall, wall.half));
     doors.filter((door) => door.locked).forEach((door) => this.#index({ ...door, half: 0.05 }, 0.05));
@@ -115,6 +118,16 @@ export class CollisionWorld {
     }
     return nearest;
   }
+
+  /** The same, but cupboards and other high furniture count too. */
+  rayToObstacle(fromX, fromZ, directionX, directionZ, maxDistance) {
+    let nearest = this.rayToWall(fromX, fromZ, directionX, directionZ, maxDistance);
+    for (const block of this.highBlocks) {
+      const hit = rayRect(fromX, fromZ, directionX, directionZ, block);
+      if (hit !== null && hit < nearest) nearest = hit;
+    }
+    return nearest;
+  }
 }
 
 function pushOutOfWall(position, radius, wall) {
@@ -169,4 +182,20 @@ function raySegment(ox, oz, dx, dz, wall) {
   const t = ((wall.x1 - ox) * ez - (wall.z1 - oz) * ex) / denominator;
   const u = ((wall.x1 - ox) * dz - (wall.z1 - oz) * dx) / denominator;
   return t >= 0 && u >= 0 && u <= 1 ? t : null;
+}
+
+/** Distance along a ray to a rectangle. A rectangle around the starting point does not count. */
+function rayRect(ox, oz, dx, dz, rect) {
+  let near = -Infinity;
+  let far = Infinity;
+  for (const [start, step, min, max] of [[ox, dx, rect.x1, rect.x2], [oz, dz, rect.z1, rect.z2]]) {
+    if (Math.abs(step) < 1e-9) {
+      if (start < min || start > max) return null;
+      continue;
+    }
+    const [a, b] = [(min - start) / step, (max - start) / step];
+    near = Math.max(near, Math.min(a, b));
+    far = Math.min(far, Math.max(a, b));
+  }
+  return near <= far && near >= 0 ? near : null;
 }

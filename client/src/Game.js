@@ -1,4 +1,4 @@
-import { CEILING_HEIGHT, MODES } from '../../shared/constants.js';
+import { BEAT_SECONDS, CEILING_HEIGHT, MODES } from '../../shared/constants.js';
 import { CollisionWorld } from '../../shared/CollisionWorld.js';
 import { FLOORPLAN, findObject } from '../../shared/floorplan.js';
 import { listInteractions } from '../../shared/interactions.js';
@@ -42,6 +42,8 @@ export class Game {
     this.isPlaying = false;
     this.promptIn = 0;
     this.slowFor = 0;
+    /** How annoyed the boss was before the latest prank, for the meter in its scene. */
+    this.irritationBefore = 0;
     this.canvas = document.getElementById('view');
     this.controller = new PlayerController({ world: this.world, collision: this.collision, send: (message) => this.send(message) });
     this.input = new InputManager({ surface: this.canvas, touchRoot: document.getElementById('touch') });
@@ -92,7 +94,7 @@ export class Game {
     this.props = new Props({ office: this.office, materials: this.materials, scene, particles: this.particles });
     this.office.finish();
     this.office.doors.onMove = (sound, position) => this.audio.play(sound, position);
-    this.characters = new CharacterManager({ scene, materials: this.materials, quality });
+    this.characters = new CharacterManager({ scene, materials: this.materials, quality, chairs: this.office.chairs });
     this.atmosphere = new Atmosphere(this.engine, this.materials);
     this.rig = new CameraRig(this.engine.camera, this.collision);
     if (place) Object.assign(this.rig, place, { distance: place.wantedDistance });
@@ -237,11 +239,12 @@ export class Game {
 
   /** Called by the UI whenever a screen opens or closes. */
   onScreenChange() {
-    const isFree = this.isPlaying && !this.ui.isOpen;
+    const isFree = this.isPlaying && !this.ui.isOpen && !this.ui.show.isActive;
     this.input.setEnabled(isFree);
     this.ui.hud.setVisible(isFree);
     if (this.session && !this.session.isOnline) this.session.isPaused = this.isPlaying && this.ui.isOpen && !['result', 'roundEnd'].includes(this.ui.current);
-    if (!isFree) this.ui.miniGames.stop();
+    // A scene only covers a mini-game for a moment.
+    if (!isFree && !this.ui.show.isActive) this.ui.miniGames.stop();
   }
 
   // ===========================================================================
@@ -254,6 +257,8 @@ export class Game {
       this.controller.reset();
       this.ui.labels.clear();
       this.ui.miniGames.stop();
+      this.ui.show.cancel();
+      this.irritationBefore = 0;
       this.ui.hud.reset();
       this.props.apply(this.world.objects, this.world.people);
       this.atmosphere.reset();
@@ -321,7 +326,7 @@ export class Game {
     const isPresent = this.isPlaying && this.world.me;
 
     if (isPresent) {
-      const input = this.ui.miniGames.isOpen ? { x: 0, y: 0, run: false, crouch: this.controller.isCrouching } : this.input.read();
+      const input = this.ui.miniGames.isOpen || this.ui.show.isActive ? { x: 0, y: 0, run: false, crouch: this.controller.isCrouching } : this.input.read();
       this.controller.isBusy = this.world.me.busy || this.ui.miniGames.isOpen;
       this.controller.update(dt, input, this.rig.yaw);
       if (this.saves.settings.cameraDrift && this.controller.moving && this.input.hasTouch && input.y > -0.4) this.rig.drift(dt, this.controller.yaw, Math.abs(input.x) * 1.5);
@@ -331,21 +336,24 @@ export class Game {
       this.materials.uniforms.uOpen.value = this.rig.openness;
       this.#updatePrompt(dt);
       this.#footsteps(dt);
+      if (this.ui.show.isActive) this.#film();
+      else this.irritationBefore = this.world.meters.irritation;
     } else {
       this.#flyThroughOffice();
     }
 
     const people = this.#drawnPeople(isPresent);
-    this.characters.update(dt, this.world, camera, isPresent ? this.controller : null);
+    const { show } = this.ui;
+    this.characters.update(dt, this.world, camera, isPresent ? this.controller : null, show.isActive ? show.camera : null);
     this.office.update(dt, { camera, people, occupants: this.world.seatOccupants });
     this.props.update(dt);
     this.particles.update(dt, camera);
     this.atmosphere.update(dt, this.world, isPresent ? this.controller.position : camera.position);
-    this.engine.lightAround(isPresent ? this.controller.position : this.menuFocus);
+    this.engine.lightAround(isPresent && !this.ui.show.isActive ? this.controller.position : this.menuFocus);
     camera.updateMatrixWorld();
     this.ui.labels.update(dt);
     if (isPresent) this.ui.hud.update();
-    this.ui.miniGames.update(dt);
+    if (!this.ui.show.isActive) this.ui.miniGames.update(dt);
     const { boss } = this.world;
     this.audio.update(dt, {
       listener: isPresent ? { ...this.controller.position, yaw: this.rig.yaw } : { x: camera.position.x, z: camera.position.z, yaw: 0 },
@@ -354,6 +362,20 @@ export class Game {
     });
     this.#watchSpeed(dt);
   }
+
+  /** During a scene the camera belongs to the show. */
+  #film() {
+    const { show } = this.ui;
+    show.update(this.engine.camera);
+    const { uFocus, uCutaway, uOpen } = this.materials.uniforms;
+    uFocus.value.set(show.star.x, 1.05, show.star.z);
+    uCutaway.value = 0;
+    uOpen.value = 0;
+    this.menuFocus = show.star;
+  }
+
+  /** Can this player watch a scene right now? */
+  get canWatch() { return this.isPlaying && !this.ui.isOpen && this.saves.settings.prankScenes; }
 
   #drawnPeople(isPresent) {
     const list = [...this.world.people.values()];
@@ -433,12 +455,22 @@ const EVENTS = {
     game.audio.play(name, { x, z });
     game.props.onSound(name);
   },
-  prank(game, { effect, victimId, by, x, z }) {
+  prank(game, { effect, name, victimId, by, objectId, x, z, isInstant, watchers }) {
     const victim = game.world.people.get(victimId);
-    PRANK_SHOWS[effect]?.(game.particles, victim ?? { x, z, yaw: 0 }, { x, z });
+    const gag = () => PRANK_SHOWS[effect]?.(game.particles, victim ?? { x, z, yaw: 0 }, { x, z });
+    const watches = victim && watchers.includes(game.world.playerId) && game.canWatch;
+    if (watches) {
+      game.ui.show.play({ star: victim, object: isInstant ? null : findObject(objectId), title: name, gag: isInstant ? null : gag });
+      if (isInstant) gag();
+      return;
+    }
+    // Not watching means no protection either, so the host has to know.
+    if (watchers.includes(game.world.playerId)) game.send({ type: 'skipShow' });
+    setTimeout(gag, isInstant ? 0 : BEAT_SECONDS * 1000);
     if (by === game.world.playerId) game.particles.confetti(x, 1.5, z, 26);
   },
   points(game, { points, reason }) {
+    if (game.ui.show.isActive) game.ui.show.setPoints(points);
     game.ui.hud.note(`+${points} ${reason}`, 'good', null, 2.6);
     game.audio.play('points');
   },
@@ -462,6 +494,14 @@ const EVENTS = {
     const isMe = playerId === game.world.playerId;
     if (isMe) {
       game.ui.miniGames.stop();
+      const { world } = game;
+      if (game.canWatch) {
+        const star = Object.assign(world.myself, game.controller.position);
+        game.ui.show.cancel();
+        const title = reason[0].toUpperCase() + reason.slice(1);
+        game.ui.show.play({ star, partner: world.boss, tape: 'Caught in the act', title, stamp: 'CAUGHT!', beat: 0.5, seconds: 4.4 });
+        return;
+      }
       game.ui.hud.showCaught();
       game.rig.shake = 1;
       game.audio.play('stamp');
@@ -479,13 +519,19 @@ const EVENTS = {
   },
   missionEnded(game, result) {
     if (result.won) game.saves.recordMission(result.missionId, result);
-    game.audio.play(result.won ? 'win' : 'lose');
-    setTimeout(() => { if (game.isPlaying && game.world.hud.mission?.id === result.missionId && game.world.hud.mission.status !== 'running') { game.ui.goTo('result', result); game.audio.play('stamp'); } }, result.won ? 2200 : 1500);
+    // The last prank usually ends the mission. Its scene comes first, then the result.
+    game.ui.show.afterwards(() => {
+      const { mission } = game.world.hud;
+      if (!game.isPlaying || mission?.id !== result.missionId || mission.status === 'running') return;
+      game.audio.play(result.won ? 'win' : 'lose');
+      game.ui.goTo('result', result);
+      game.audio.play('stamp');
+    }, result.won ? 1.6 : 1.5);
   },
   roundEnded(game, result) {
     const isBest = game.world.hud.mode === MODES.ENDLESS && game.saves.recordEndless(result.seconds);
     game.audio.play('win');
-    setTimeout(() => { if (game.isPlaying) game.ui.goTo('roundEnd', { ...result, isBest }); }, 1200);
+    game.ui.show.afterwards(() => { if (game.isPlaying) game.ui.goTo('roundEnd', { ...result, isBest }); }, 1.2);
   },
 };
 

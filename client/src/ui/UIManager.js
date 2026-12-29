@@ -2,6 +2,7 @@ import { SCREENS } from './screens.js';
 import { Hud } from './Hud.js';
 import { Labels } from './Labels.js';
 import { MiniGames } from './MiniGames.js';
+import { PrankShow } from './PrankShow.js';
 
 /** Shows menus, the display during the game, and everything above people's heads. */
 export class UIManager {
@@ -12,6 +13,7 @@ export class UIManager {
     this.hud = new Hud(document.getElementById('hud'), game);
     this.labels = new Labels(document.getElementById('labels'), game);
     this.miniGames = new MiniGames(document.getElementById('hud'), game);
+    this.show = new PrankShow(document.getElementById('show'), game);
     this.root.addEventListener('click', (event) => { if (event.target.closest('button')) game.audio.play('uiClick'); });
   }
 

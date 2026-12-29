@@ -57,7 +57,13 @@ export class WorldState {
   setObjects({ objects, drops }) {
     this.objects.clear();
     for (const [id, state] of Object.entries(objects)) {
-      this.objects.set(id, { effects: Object.fromEntries(state.effects.map((effect) => [effect, true])), taken: state.taken });
+      // A prank that has just gone off can still be seen for a while.
+      const shown = state.shown ?? [];
+      this.objects.set(id, {
+        effects: Object.fromEntries([...state.effects, ...shown].map((effect) => [effect, true])),
+        shown: Object.fromEntries(shown.map((effect) => [effect, true])),
+        taken: state.taken,
+      });
     }
     this.drops = new Map(drops.map((drop) => [drop.id, drop]));
   }

@@ -88,7 +88,7 @@ export class SuspicionSystem {
   update(dt) {
     for (const player of this.sim.players.values()) {
       const record = this.#record(player.id);
-      if (this.sim.isCaught(player)) { record.seenNow = false; continue; }
+      if (this.sim.isCaught(player) || this.sim.isWatching(player)) { record.seenNow = false; continue; }
       const act = this.currentAct(player);
       this.#bossWatches(player, record, act, dt);
       if (act && act.level >= 1) this.#coworkersWatch(player, record, act);

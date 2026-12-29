@@ -234,6 +234,7 @@ export const SCREENS = {
             toggle('Camera follows by itself', settings.cameraDrift, set('cameraDrift')),
             toggle('Swap camera up and down', settings.invertCamera, set('invertCamera')),
             toggle('Names above people', settings.showNames, set('showNames')),
+            toggle('Show pranks full screen', settings.prankScenes, set('prankScenes')),
           ]),
         ]),
         game.canGoFullscreen

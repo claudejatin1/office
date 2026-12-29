@@ -41,7 +41,40 @@ export class Labels {
     const bubble = el('div.bubble', { 'data-mood': mood }, [text]);
     label.bubble.replaceWith(bubble);
     label.bubble = bubble;
-    label.until = performance.now() + seconds * 1000;
+    label.since = performance.now();
+    label.until = label.since + seconds * 1000;
+  }
+
+  /** During a scene one person speaks at a time: whoever started last. */
+  #speakerIn(show, now) {
+    const cast = [show.star, show.partner].map((person) => this.labels.get(person?.id));
+    const speaking = cast.filter((label) => label?.until > now && label.since > show.startedAt - 300);
+    return speaking.sort((a, b) => b.since - a.since)[0] ?? null;
+  }
+
+  /** In a scene the bubble goes beside the face, or above the head where the screen is narrow. */
+  #placeInScene(label, character, show) {
+    const { camera, canvas } = this.game.engine;
+    const [width, height] = [canvas.clientWidth, canvas.clientHeight];
+    const bar = height * 0.11;
+    const [x, y] = [((head.x + 1) / 2) * width, ((1 - head.y) / 2) * height];
+    const { node } = label;
+    const isBeside = width > height && !show.partner;
+    node.dataset.side = isBeside ? (show.camera.freeSide > 0 ? 'right' : 'left') : '';
+    if (!isBeside) {
+      node.style.maxWidth = '';
+      const half = node.offsetWidth / 2 + 8;
+      const top = Math.max(bar + node.offsetHeight + 12, y);
+      node.style.transform = `translate(${Math.max(half, Math.min(width - half, x)).toFixed(1)}px, ${top.toFixed(1)}px) translate(-50%, -100%)`;
+      return;
+    }
+    const metre = height / 2 / Math.tan((camera.fov * Math.PI) / 360) / camera.position.distanceTo(character.headPosition(head));
+    const edge = x + show.camera.freeSide * metre * 0.42;
+    const room = (show.camera.freeSide > 0 ? width - edge : edge) - 20;
+    node.style.maxWidth = `${Math.max(150, Math.min(520, room)).toFixed(0)}px`;
+    const half = node.offsetHeight / 2;
+    const middle = Math.max(bar + half + 10, Math.min(height - bar - half - 10, y + metre * 0.42));
+    node.style.transform = `translate(${edge.toFixed(1)}px, ${middle.toFixed(1)}px) translate(${show.camera.freeSide > 0 ? '0' : '-100%'}, -50%)`;
   }
 
   update(dt) {
@@ -49,7 +82,13 @@ export class Labels {
     const { camera, canvas } = engine;
     const [width, height] = [canvas.clientWidth, canvas.clientHeight];
     const now = performance.now();
-    const own = world.me ? controller.position : null;
+    const { show } = this.game.ui;
+    const own = show.isActive ? show.star : world.me ? controller.position : null;
+    const speaker = show.isActive ? this.#speakerIn(show, now) : null;
+    if (this.root.classList.toggle('is-showing', show.isActive) !== this.wasShowing) {
+      this.wasShowing = show.isActive;
+      for (const { node } of this.labels.values()) { node.style.maxWidth = ''; delete node.dataset.side; }
+    }
     this.checkIn -= dt;
     const isCheck = this.checkIn <= 0;
     if (isCheck) this.checkIn = CHECK_SECONDS;
@@ -62,7 +101,7 @@ export class Labels {
       const from = own ?? camera.position;
       const gap = distance(from, person);
       if (isCheck) label.canSee = person.kind === 'player' || gap < 1.5 || collision.canSee(from, person, false, () => true);
-      const showsBubble = label.until > now && label.canSee && gap < (own ? BUBBLE_METRES : 9);
+      const showsBubble = show.isActive ? label === speaker : label.until > now && label.canSee && gap < (own ? BUBBLE_METRES : 9);
       const showsName = Boolean(own) && saves.settings.showNames && label.canSee && gap < NAME_METRES[person.kind];
       const mood = label.canSee || gap < 6 ? MOODS[person.state] ?? null : null;
       character.headPosition(head).project(camera);
@@ -74,6 +113,7 @@ export class Labels {
       label.mood.hidden = !mood || showsBubble;
       if (showsName) setText(label.name, person.state === 'reporting' ? `${person.name} is going to tell!` : person.name);
       if (mood) { setText(label.mood, mood); label.mood.dataset.mood = mood; }
+      if (show.isActive) { this.#placeInScene(label, character, show); continue; }
       const x = Math.max(90, Math.min(width - 90, ((head.x + 1) / 2) * width));
       const y = Math.max(70, ((1 - head.y) / 2) * height);
       label.node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;

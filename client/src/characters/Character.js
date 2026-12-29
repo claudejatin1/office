@@ -55,9 +55,10 @@ export class Character {
     this.lookTarget = null;
   }
 
-  setPlace(x, z, yaw) {
+  /** @param {number} drop  metres below the usual height, on a chair that has sunk */
+  setPlace(x, z, yaw, drop = 0) {
     const moved = Math.hypot(x - this.group.position.x, z - this.group.position.z);
-    this.group.position.set(x, 0, z);
+    this.group.position.set(x, -drop, z);
     this.group.rotation.y = yaw;
     const length = STRIDE_METRES[this.anim];
     if (length && moved < 1) this.phase = (this.phase + (moved / (length * this.height)) * TWO_PI) % (TWO_PI * 100);

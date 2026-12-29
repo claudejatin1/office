@@ -56,3 +56,11 @@ export const COWORKER_SENSES = Object.freeze({
 
 /** Length of a competition round. */
 export const COMPETE_SECONDS = 6 * 60;
+
+/**
+ * When somebody falls for a prank, the players get to see it full screen.
+ *   SHOW_SECONDS  length of that scene. Nobody can be caught while watching.
+ *   BEAT_SECONDS  the quiet moment before the victim notices, which makes it funny
+ */
+export const SHOW_SECONDS = 5.6;
+export const BEAT_SECONDS = 1.3;

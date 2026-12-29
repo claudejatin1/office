@@ -173,6 +173,8 @@ export class EventDirector {
       }
       return;
     }
+    // Everybody is watching a prank right now. The surprise can wait.
+    if ([...this.sim.players.values()].some((player) => this.sim.isWatching(player))) return;
     const due = this.scheduled.findIndex((entry) => entry.at <= this.sim.time);
     if (due >= 0) {
       const [entry] = this.scheduled.splice(due, 1);

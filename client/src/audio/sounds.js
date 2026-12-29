@@ -83,6 +83,8 @@ export const SOUNDS = {
   good: { play: (s, out) => { s.tone(out, { from: 700, length: 0.09, volume: 0.15, type: 'triangle' }); s.tone(out, { from: 1050, length: 0.16, volume: 0.15, type: 'triangle', delay: 0.08 }); } },
   bad: { play: (s, out) => s.tone(out, { from: 260, to: 170, length: 0.2, volume: 0.18, type: 'square' }) },
   points: { play: (s, out) => { s.tone(out, { from: 980, length: 0.07, volume: 0.1 }); s.tone(out, { from: 1470, length: 0.18, volume: 0.1, delay: 0.06 }); } },
+  whoosh: { play: (s, out) => s.noise(out, { from: 300, to: 3200, length: 0.32, volume: 0.22, quality: 1.2, attack: 0.12 }) },
+  rimshot: { play: (s, out) => { for (const [d, f] of [[0, 190], [0.13, 150]]) { s.tone(out, { from: f, to: f * 0.5, length: 0.13, volume: 0.42, delay: d }); s.noise(out, { from: 1500, length: 0.06, volume: 0.2, delay: d }); } s.noise(out, { filter: 'highpass', from: 6000, length: 0.7, volume: 0.17, delay: 0.32 }); } },
   warning: { play: (s, out) => { for (const d of [0, 0.17]) s.tone(out, { from: 340, to: 300, length: 0.13, volume: 0.2, type: 'square', delay: d }); } },
   stamp: { play: (s, out) => { s.tone(out, { from: 120, to: 45, length: 0.2, volume: 0.8 }); s.noise(out, { from: 700, length: 0.09, volume: 0.45 }); } },
   win: { play: notes([523, 659, 784, 1046, 784, 1046, 1319], 0.12, { volume: 0.17 }) },

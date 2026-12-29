@@ -200,6 +200,13 @@ const standeeCard = (b, { sheet }) => {
   b.box(0, 0, 0, 0.6, 0.03, 0.26, { colour: '#c98f56' });
 };
 
+const duck = (b, x, y, z) => {
+  b.sphere(x, y + 0.09, z, 0.12, { colour: '#ffd21f', finish: 'gloss', stretch: 0.8 });
+  b.sphere(x, y + 0.24, z + 0.05, 0.08, { colour: '#ffd21f', finish: 'gloss' });
+  b.box(x, y + 0.215, z + 0.13, 0.065, 0.025, 0.07, { colour: '#f08a24', finish: 'gloss' });
+  for (const side of [-0.035, 0.035]) b.sphere(x + side, y + 0.27, z + 0.115, 0.013, { colour: DARK, finish: 'gloss', sides: 6 });
+};
+
 const shakeWith = (effect, amount = 0.012) => (group, t, part) => { group.position.x = part.home.x + (part.effects[effect] ? sin(t * 47) * amount : 0); };
 
 // ---------------------------------------------------------------------------
@@ -218,6 +225,9 @@ const MODELS = {
     pictures: [{ y: 0.76 + 0.11 + 0.198, z: 0.004, width: 0.63, height: 0.366, print: 'screenBoss' }],
   },
   bossMug: { parts: [{ draw: (b) => { mug(b, 0, 0.76, 0, '#c1121f', 1.35); b.cylinder(0, 0.76 + 0.095, 0, 0.044, 0.006, { colour: '#b06a2c', finish: 'gloss', sides: 14 }); b.cylinder(0, 0.76, 0, 0.075, 0.008, { colour: '#8a5a30', sides: 18 }); } }] },
+  bossChair: { heading: HEADING.E, parts: [{ when: (effects, state) => effects.whoopee && !state.shown?.whoopee, draw: (b) => { b.sphere(0, 0.5, 0.02, 0.15, { colour: '#ff5a7a', finish: 'gloss', stretch: 0.32 }); b.box(0, 0.485, 0.17, 0.07, 0.02, 0.09, { colour: '#e0405f', finish: 'gloss' }); } }] },
+  // The duck only shows itself when he opens the drawer.
+  bossDrawer: { heading: HEADING.E, parts: [{ when: (effects, state) => state.shown?.duckDrawer, draw: (b) => duck(b, 0, 0.92, 0), animate: (group, t, part) => { group.position.y = part.home.y + Math.abs(sin(t * 9)) * 0.05; } }] },
   bossPhone: {
     heading: HEADING.W,
     fixed: (b) => telephone(b, 0.76, { colour: '#7a2e24' }),

@@ -8,7 +8,7 @@ const EMPTY = {
   bestEndless: 0,
   totalPoints: 0,
   seenHelp: false,
-  settings: { quality: 'auto', effectsVolume: 0.8, voiceVolume: 0.7, musicVolume: 0.5, sensitivity: 1, invertCamera: false, cameraDrift: true, showNames: true },
+  settings: { quality: 'auto', effectsVolume: 0.8, voiceVolume: 0.7, musicVolume: 0.5, sensitivity: 1, invertCamera: false, cameraDrift: true, showNames: true, prankScenes: true },
 };
 
 /** Remembers progress and settings in this browser. The game also works when that is not allowed. */

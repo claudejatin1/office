@@ -45,7 +45,8 @@ export class Hud {
     this.bossState = el('strong');
     this.bossPlace = el('small');
     this.meter = el('div.meter', { role: 'meter', 'aria-label': 'Suspicion', 'aria-valuemin': 0, 'aria-valuemax': 100 }, [icon('eye', 18), el('div', {}, [el('i')])]);
-    this.boss = el('div.boss', {}, [el('div.boss-face', {}, [this.bossFace]), el('div', {}, [this.bossState, el('br'), this.bossPlace]), this.meter]);
+    this.anger = el('div.meter.anger', { role: 'meter', 'aria-label': 'Boss irritation', 'aria-valuemin': 0, 'aria-valuemax': 100, title: 'Boss irritation' }, [icon('anger', 18), el('div', {}, [el('i')])]);
+    this.boss = el('div.boss', {}, [el('div.boss-face', {}, [this.bossFace]), el('div', {}, [this.bossState, el('br'), this.bossPlace]), el('div.meters', {}, [this.meter, this.anger])]);
 
     this.points = el('div.points', { 'aria-label': 'Points' });
     this.strikes = el('div.strikes', { role: 'img' }, [el('span', {}, ['✕']), el('span', {}, ['✕']), el('span', {}, ['✕'])]);
@@ -160,6 +161,8 @@ export class Hud {
     this.meter.style.setProperty('--level', level.toFixed(2));
     this.meter.dataset.level = level > 0.45 ? 'high' : 'low';
     this.meter.setAttribute('aria-valuenow', Math.round(level * 100));
+    this.anger.style.setProperty('--level', (meters.irritation / 100).toFixed(2));
+    this.anger.setAttribute('aria-valuenow', meters.irritation);
     this.edge.style.setProperty('--level', Math.max(0, level - 0.25).toFixed(2));
 
     const showsClock = hud.mode === MODES.COMPETE || hud.mode === MODES.ENDLESS;
@@ -343,6 +346,12 @@ export class Hud {
   // ---- Messages --------------------------------------------------------------------------------------------------
 
   note(text, kind = '', small = null, seconds = 3.6) {
+    const { show } = this.game.ui;
+    if (show?.isActive) {
+      // Points are part of the scene itself. Everything else can wait until it is over.
+      if (!text.startsWith('+')) show.afterwards(() => this.note(text, kind, small, seconds));
+      return;
+    }
     const same = [...this.notes.children].find((node) => node.dataset.text === text);
     same?.remove();
     const node = el(`div.note${kind ? `.${kind}` : ''}`, { 'data-text': text }, [text, small && el('small', {}, [small])]);
