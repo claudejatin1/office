@@ -15,7 +15,7 @@ const CONTENT_TYPES = {
 };
 
 /** Only these may be downloaded. The server's own files stay private. */
-const PUBLIC_PATHS = [/^\/index\.html$/, /^\/client\//, /^\/shared\//, /^\/manifest\.webmanifest$/, /^\/service-worker\.js$/];
+const PUBLIC_PATHS = [/^\/index\.html$/, /^\/client\//, /^\/shared\//, /^\/manifest\.webmanifest$/];
 
 /** Serves the game's files to browsers. */
 export class StaticFiles {

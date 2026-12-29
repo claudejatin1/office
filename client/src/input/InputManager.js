@@ -99,12 +99,22 @@ export class InputManager {
 
   get isPointerLocked() { return document.pointerLockElement === this.surface; }
 
-  releasePointer() { if (this.isPointerLocked) document.exitPointerLock(); }
+  releasePointer() {
+    if (!this.isPointerLocked) return;
+    this.isReleasing = true;
+    document.exitPointerLock();
+  }
 
   #listenToMouse() {
     this.isDragging = false;
     this.canLock = 'requestPointerLock' in Element.prototype;
     addEventListener('mouseup', () => { this.isDragging = false; });
+    // Escape gives the mouse back without telling the page, so this is how a pause is noticed.
+    document.addEventListener('pointerlockchange', () => {
+      if (this.isPointerLocked) return;
+      if (!this.isReleasing && this.isEnabled) this.onAction('pause');
+      this.isReleasing = false;
+    });
     addEventListener('mousemove', (event) => {
       if (!this.isEnabled || this.hasTouch) return;
       if (this.isPointerLocked) this.onLook(event.movementX * MOUSE_SPEED, event.movementY * MOUSE_SPEED);

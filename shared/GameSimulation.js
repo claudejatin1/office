@@ -596,6 +596,7 @@ export class GameSimulation {
     this.director.clear();
     if (mission.setup?.event) this.director.schedule(mission.setup.event, mission.setup.after);
     if (mission.setup?.peon) this.peon.setScene(mission.setup.peon);
+    if (startsInCabin(mission)) this.boss.setScene('away');
     this.phase = 'playing';
     for (const player of this.players.values()) {
       Object.assign(player, { strikes: 0, busy: null, held: null, caughtUntil: 0, sentToDesk: true, suspicion: 0 });
@@ -744,6 +745,13 @@ export class GameSimulation {
 
   /** Point a player's character at something, for tests and tutorials. */
   lookAt(player, target) { player.yaw = headingTo(player, target); }
+}
+
+/** Missions that begin in the boss's cabin start while he is on his rounds. */
+function startsInCabin(mission) {
+  const [first] = mission.steps;
+  const needsHimThere = ['bossInside', 'bossOnPhone'].some((condition) => [first.when].flat().includes(condition));
+  return !needsHimThere && first.kind === 'prank' && zoneAt(findObject(first.objects[0]))?.id === 'bossCabin';
 }
 
 const round = (value) => Math.round(value * 100) / 100;

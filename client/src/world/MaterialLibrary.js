@@ -3,8 +3,11 @@ import { PrintSheet } from './PrintSheet.js';
 import { SURFACES, createSurfaceTexture } from './surfaces.js';
 import { createCanvas } from './canvas.js';
 
-/** Hides parts of walls that stand between the camera and the player (see `patch`). */
-const CUTAWAY_GLSL = /* glsl */ `
+/**
+ * Hides what stands between the camera and the player: a round hole towards the player, and
+ * when a wall is in the way (uOpen) everything on the camera's side above waist height.
+ */
+const cutaway = (isPerson) => /* glsl */ `
   {
     vec3 toFocus = uFocus - cameraPosition;
     float reach = max(length(toFocus), 0.01);
@@ -14,9 +17,14 @@ const CUTAWAY_GLSL = /* glsl */ `
     float aside = length(fromCamera - ray * along);
     float radius = mix(0.4, uCutaway, clamp(along / reach, 0.0, 1.0));
     float hidden = step(0.0, along)
-      * (1.0 - smoothstep(reach - 0.85, reach - 0.45, along))
+      * (1.0 - smoothstep(reach - ${isPerson ? '1.1' : '0.65'}, reach - ${isPerson ? '0.7' : '0.32'}, along))
       * (1.0 - smoothstep(radius * 0.72, radius, aside))
       * smoothstep(0.95, 1.2, vWorldPlace.y);
+    ${isPerson ? '' : `
+    vec2 flatRay = uFocus.xz - cameraPosition.xz;
+    float flatReach = max(length(flatRay), 0.01);
+    float ahead = dot(vWorldPlace.xz - cameraPosition.xz, flatRay / flatReach);
+    hidden = max(hidden, uOpen * (1.0 - smoothstep(flatReach - 0.7, flatReach - 0.34, ahead)) * smoothstep(0.95, 1.12, vWorldPlace.y));`}
     hidden = max(hidden, 1.0 - smoothstep(0.3, 0.62, length(fromCamera)));
     float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     if (hidden * min(uCutaway, 1.0) > grain) discard;
@@ -47,6 +55,8 @@ export class MaterialLibrary {
       uFocus: { value: new THREE.Vector3(0, -50, 0) },
       /** Size of the hole cut into walls, in metres. 0 switches it off. */
       uCutaway: { value: 1 },
+      /** 1 while a wall is between the camera and the player. */
+      uOpen: { value: 0 },
       /** Brightness of lamps and screens. */
       uGlow: { value: 1 },
     };
@@ -148,10 +158,11 @@ export class MaterialLibrary {
           varying vec3 vWorldPlace;
           uniform vec3 uFocus;
           uniform float uCutaway;
+          uniform float uOpen;
           uniform float uGlow;
           ${perVertex ? 'varying vec3 vSurface;' : ''}`)
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-          ${CUTAWAY_GLSL}`);
+          ${cutaway(isPerson)}`);
       if (perVertex) {
         shader.fragmentShader = shader.fragmentShader
           .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>

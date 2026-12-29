@@ -203,6 +203,7 @@ export class Game {
         const messages = this.waiting ?? [];
         this.waiting = null;
         this.lastStart = null;
+        this.hasJustJoined = true;
         this.#useSession(session);
         for (const message of messages) this.#receive(message);
         this.#beginPlaying();
@@ -260,7 +261,10 @@ export class Game {
         const mission = message.hud.mission;
         this.rig.snapTo(message.player, message.player.yaw, this.#placeOf(mission?.focus?.targets[0]) ?? findObject('officeBin'));
         if (mission) this.ui.hud.note(mission.name, 'good', mission.steps[0].label, 5);
-        if (this.session.isOnline && ['result', 'roundEnd', 'room', 'missions'].includes(this.ui.current)) this.ui.closeAll();
+        // The host has started something new. The first message after joining is only a welcome.
+        if (!this.hasJustJoined && this.session.isOnline && this.ui.current !== 'pause') this.ui.closeAll();
+        this.hasJustJoined = false;
+        this.ui.refresh('room');
       }
       return;
     }
@@ -324,6 +328,7 @@ export class Game {
       this.rig.update(dt, this.controller.position, { crouching: this.controller.anim === 'crouch' || this.controller.anim === 'sneak', isPortrait: this.engine.isPortrait });
       this.materials.uniforms.uFocus.value.set(this.rig.focus.x, 1.05, this.rig.focus.z);
       this.materials.uniforms.uCutaway.value = camera.position.y > CEILING_HEIGHT ? 1.9 : 1;
+      this.materials.uniforms.uOpen.value = this.rig.openness;
       this.#updatePrompt(dt);
       this.#footsteps(dt);
     } else {
@@ -370,6 +375,7 @@ export class Game {
     if (camera.fov !== 62) { camera.fov = 62; camera.updateProjectionMatrix(); }
     this.menuFocus = middle;
     this.materials.uniforms.uCutaway.value = 0;
+    this.materials.uniforms.uOpen.value = 0;
   }
 
   #updatePrompt(dt) {

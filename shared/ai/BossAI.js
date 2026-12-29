@@ -64,6 +64,20 @@ export class BossAI extends Agent {
     }
   }
 
+  /** Where he is when a mission starts. 'away' gives players a first chance to visit his cabin. */
+  setScene(scene) {
+    if (scene !== 'away') return;
+    this.leaveSeat();
+    Object.assign(this, spots.officeEntry);
+    this.arrived = true;
+    this.start(this.startWithRounds());
+  }
+
+  *startWithRounds() {
+    this.state = 'patrol';
+    yield* this.doRounds([spots.corridorShort, spots.corridorTurn]);
+  }
+
   /** A session at the desk made of a few small tasks. */
   *workInCabin() {
     this.state = 'walking';
@@ -172,10 +186,10 @@ export class BossAI extends Agent {
   }
 
   /** Walk around the office and have a look at everybody. */
-  *doRounds() {
+  *doRounds(firstStops = []) {
     this.state = 'patrol';
     this.mutter('bossPatrol', 0.9);
-    const stops = this.sim.random.shuffle(patrol).slice(0, this.sim.random.int(2, 4));
+    const stops = [...firstStops, ...this.sim.random.shuffle(patrol).slice(0, this.sim.random.int(2, 4))];
     for (const [trigger, spot] of [
       ['printer', spots.printer], ['clock', spots.officeEntry], ['notice', spots.noticeboard],
       ['whiteboard', spots.windowView], ['water', spots.waterDispenser],

@@ -130,8 +130,9 @@ export class Hud {
     this.taskTime.classList.toggle('is-late', left < 30);
     const progress = active.progress ? ` ${active.progress.current}/${active.progress.total}` : '';
     setText(this.taskStep, active.label + progress);
-    this.taskMissing.hidden = !mission.missing;
-    if (mission.missing) setText(this.taskMissing, `First get: ${mission.missing}`);
+    const advice = mission.missing ? `First get: ${mission.missing}` : this.#bossIsInTheWay(mission) ? 'The boss is in there. Wait until he leaves.' : '';
+    this.taskMissing.hidden = !advice;
+    setText(this.taskMissing, advice);
     if (this.isExpanded) {
       const key = mission.steps.map((step) => step.done).join();
       if (this.stepsKey !== key) {
@@ -139,6 +140,14 @@ export class Hud {
         this.taskSteps.replaceChildren(...mission.steps.map((step) => el(`li${step.done ? '.is-done' : step.active ? '.is-active' : ''}`, {}, [step.label])));
       }
     }
+  }
+
+  /** The next thing to use is in the cabin, and so is he. */
+  #bossIsInTheWay(mission) {
+    const { boss } = this.game.world;
+    if (mission.status !== 'running' || !mission.wantedAction || !boss || zoneAt(boss)?.id !== 'bossCabin') return false;
+    const object = findObject(mission.focus?.targets[0]?.slice(7));
+    return Boolean(object) && zoneAt(object)?.id === 'bossCabin' && boss.state !== 'phone';
   }
 
   #updateBoss({ boss, meters, myTeamEntry, me, hud, serverTime }) {

@@ -20,6 +20,7 @@ export class CollisionWorld {
     this.doors = doors;
     this.blocks = blocks;
     this.sightWalls = walls.filter((wall) => wall.opaque && wall.height > 1.5);
+    this.viewBlockers = [...walls.filter((wall) => wall.height > 1.5), ...doors];
     this.cover = blocks.filter((block) => block.height >= COVER_HEIGHT);
     this.tallBlocks = blocks.filter((block) => block.height >= 1.6);
     this.grid = new Map();
@@ -105,10 +106,10 @@ export class CollisionWorld {
     return count;
   }
 
-  /** Distance to the first wall along a ray, for the camera. */
+  /** Distance to the first wall or doorway along a ray, for the camera. */
   rayToWall(fromX, fromZ, directionX, directionZ, maxDistance) {
     let nearest = maxDistance;
-    for (const wall of this.walls) {
+    for (const wall of this.viewBlockers) {
       const hit = raySegment(fromX, fromZ, directionX, directionZ, wall);
       if (hit !== null && hit < nearest) nearest = hit;
     }

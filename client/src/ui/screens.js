@@ -78,7 +78,7 @@ export const SCREENS = {
         current = mission.id;
         for (const other of list.querySelectorAll('.mission-item')) other.setAttribute('aria-pressed', String(other === node));
         showSheet(mission);
-        if (matchMedia('(max-width: 720px)').matches) sheet.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (matchMedia('(max-width: 720px)').matches) sheet.closest('.folder-body').scrollTo({ top: 0, behavior: 'smooth' });
       } }, [el('b', {}, [mission.name]), isOpen ? stars(game.saves.starsFor(mission.id), 18) : icon('lock', 20), el('small', {}, [isOpen ? `${DIFFICULTY[mission.difficulty]} · ${mission.reward} points` : 'Finish the one before it first'])]);
       return node;
     };
@@ -236,7 +236,9 @@ export const SCREENS = {
             toggle('Names above people', settings.showNames, set('showNames')),
           ]),
         ]),
-        game.canGoFullscreen && el('div.row', {}, [button('Full screen on or off', () => game.toggleFullscreen(), { iconName: 'full' })]),
+        game.canGoFullscreen
+          ? el('div.row', {}, [button('Full screen on or off', () => game.toggleFullscreen(), { iconName: 'full' })])
+          : el('p.hint', {}, ['Full screen on an iPhone: share button, then "Add to Home Screen".']),
       ]),
     ]);
   },

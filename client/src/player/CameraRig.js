@@ -26,6 +26,8 @@ export class CameraRig {
     this.focus = new THREE.Vector3(0, EYE_HEIGHT, 0);
     /** Extra tilt while a wall is in the way: the camera climbs and looks over it. */
     this.climb = 0;
+    /** How far walls in between are taken away, 0-1. */
+    this.openness = 0;
     this.shake = 0;
     this.sensitivity = 1;
     this.invert = false;
@@ -81,14 +83,13 @@ export class CameraRig {
     const wanted = this.wantedDistance * (isPortrait ? 1.18 : 1);
     const back = { x: -Math.sin(this.yaw), z: -Math.cos(this.yaw) };
     const lookOver = Math.asin(clamp((CEILING_HEIGHT + 0.35 - this.focus.y) / wanted, 0, 1));
-    let climb = 0;
-    if (this.pitch < lookOver) {
-      // Below the ceiling the camera has to stay in the room. No room: climb above the wall.
-      const reach = wanted * Math.cos(this.pitch);
-      const free = this.collision.rayToWall(this.focus.x, this.focus.z, back.x, back.z, reach + 0.3);
-      if (free < reach + 0.25) climb = lookOver - this.pitch;
-    }
+    const reach = wanted * Math.cos(this.pitch);
+    const free = this.collision.rayToWall(this.focus.x, this.focus.z, back.x, back.z, reach + 0.3);
+    const isBlocked = free < reach + 0.25;
+    // Below the ceiling the camera has to stay in the room. No room: climb above the wall.
+    const climb = isBlocked && this.pitch < lookOver ? lookOver - this.pitch : 0;
     this.climb += (climb - this.climb) * (1 - Math.exp(-dt * 7));
+    this.openness += ((isBlocked ? 1 : 0) - this.openness) * (1 - Math.exp(-dt * 8));
     const tilt = this.pitch + this.climb;
     const [sinPitch, cosPitch] = [Math.sin(tilt), Math.cos(tilt)];
     this.distance += (wanted - this.distance) * (1 - Math.exp(-dt * 8));

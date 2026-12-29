@@ -123,6 +123,7 @@
   .title { font-size: clamp(3rem, 17vw, 5rem); }
   .missions { grid-template-columns: 1fr; }
   .mission-sheet { position: static; }
+  .missions > :last-child { order: -1; }
   .folder-body { padding: 0.7rem; }
 }
 @media (max-height: 460px) {
