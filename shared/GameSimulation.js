@@ -698,7 +698,7 @@ export class GameSimulation {
     for (const person of this.people()) {
       people.push([
         person.id, round(person.x), round(person.z), round(person.yaw), person.anim,
-        person.held ?? 0, person.seatId ?? person.seat?.id ?? 0, person.state ?? 0,
+        person.held ?? 0, person.seatId ?? person.seat?.id ?? 0, person.report ? 'reporting' : person.state ?? 0,
       ]);
     }
     return { t: round(this.time), people, team: [...this.players.values()].map((p) => [p.id, p.points, Math.round(p.suspicion), p.strikes]) };

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Office Mayhem: The Boss Is Coming!</title>
+  <meta name="description" content="Prank the boss, dodge the gossip, and do not get caught. A 3D office comedy for one player or up to eight friends.">
+  <meta name="theme-color" content="#f5b81c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="client/assets/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="client/assets/fonts/baloo-2-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="client/styles/base.css">
+  <link rel="stylesheet" href="client/styles/screens.css">
+  <link rel="stylesheet" href="client/styles/hud.css">
+  <script type="importmap">
+    { "imports": { "three": "./client/vendor/three.min.js", "three/addons": "./client/vendor/three-addons.min.js" } }
+  </script>
+</head>
+<body>
+  <main id="game">
+    <canvas id="view" aria-label="The office in 3D"></canvas>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="touch" hidden></div>
+    <div id="hud"></div>
+    <div id="screens"></div>
+    <div id="loading" class="loading" style="position: absolute; inset: 0">
+      <h1 class="title"><span>OFFICE</span><span>MAYHEM</span></h1>
+      <p role="status">Unlocking the office…</p>
+      <progress max="1" value="0"></progress>
+    </div>
+  </main>
+  <noscript>This game needs JavaScript.</noscript>
+  <script type="module" src="client/src/main.js"></script>
+</body>
+</html>

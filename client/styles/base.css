@@ -1,0 +1,88 @@
+/* Colours, type and small parts used everywhere. The look: office stationery. */
+
+@font-face { font-family: 'Baloo 2'; font-weight: 500; font-display: block; src: url('../assets/fonts/baloo-2-500.woff2') format('woff2'); }
+@font-face { font-family: 'Baloo 2'; font-weight: 700; font-display: block; src: url('../assets/fonts/baloo-2-700.woff2') format('woff2'); }
+@font-face { font-family: 'Baloo 2'; font-weight: 800; font-display: block; src: url('../assets/fonts/baloo-2-800.woff2') format('woff2'); }
+
+:root {
+  --ink: #23262f;
+  --ink-soft: #5b606d;
+  --paper: #fffaf0;
+  --paper-line: #e6dcc6;
+  --manila: #f1cf86;
+  --manila-edge: #d3a850;
+  --yellow: #f5b81c;
+  --red: #cf3529;
+  --green: #17794c;
+  --blue: #2459b8;
+  --teal: #14786f;
+  --note: #ffe884;
+  --shadow: 0 0.35rem 1rem rgb(35 26 10 / 0.28);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html { font-size: clamp(14px, 0.55vw + 11px, 18px); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; height: 100%; overflow: hidden; background: #d9e6ea; color: var(--ink);
+  font: 500 1rem/1.35 'Baloo 2', 'Trebuchet MS', sans-serif;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+}
+html { height: 100%; }
+[hidden] { display: none !important; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+#game { position: fixed; inset: 0; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#labels, #hud, #screens, #touch { position: absolute; inset: 0; pointer-events: none; }
+#labels { overflow: hidden; isolation: isolate; }
+
+/* ---- Buttons ------------------------------------------------------------------------------ */
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.9rem; padding: 0.35rem 1.15rem;
+  border: 0; border-radius: 0.55rem; background: var(--paper); color: var(--ink); font-weight: 700; font-size: 1.05rem; line-height: 1.1;
+  box-shadow: inset 0 -0.2rem 0 rgb(35 26 10 / 0.14), 0 0.12rem 0.35rem rgb(35 26 10 / 0.2); transition: transform 90ms ease, filter 120ms ease;
+}
+.button:hover { filter: brightness(1.05); }
+.button:active { transform: translateY(2px); box-shadow: inset 0 0.1rem 0 rgb(35 26 10 / 0.14); }
+.button:disabled { opacity: 0.5; cursor: default; filter: none; transform: none; }
+.button.main { background: var(--yellow); }
+.button.danger { background: var(--red); color: #fff; }
+.button.quiet { background: transparent; box-shadow: inset 0 0 0 2px var(--paper-line); }
+.button.small { min-height: 2.4rem; padding: 0.2rem 0.8rem; font-size: 0.95rem; }
+.icon-button {
+  display: grid; place-items: center; width: 2.9rem; height: 2.9rem; padding: 0; border: 0; border-radius: 50%;
+  background: var(--paper); color: var(--ink); box-shadow: 0 0.12rem 0.4rem rgb(35 26 10 / 0.3); pointer-events: auto;
+}
+.icon-button:active { transform: scale(0.94); }
+
+/* ---- Label tape: white letters on a dark strip --------------------------------------------------- */
+.tape {
+  display: inline-block; padding: 0.1rem 0.6rem 0.02rem; background: var(--ink); color: #fff; border-radius: 0.2rem;
+  font-weight: 700; font-size: 0.82rem; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+}
+.tape.red { background: var(--red); }
+.tape.green { background: var(--green); }
+.tape.blue { background: var(--blue); }
+
+/* ---- Forms -------------------------------------------------------------------------------------------- */
+.field { display: grid; gap: 0.25rem; }
+.field > span { font-weight: 700; }
+input[type='text'], select {
+  width: 100%; min-height: 2.9rem; padding: 0.2rem 0.8rem; border: 2px solid var(--ink-soft); border-radius: 0.5rem; background: #fff; font-size: max(1.05rem, 16px); font-weight: 700;
+  user-select: text; -webkit-user-select: text;
+}
+input[type='range'] { width: 100%; height: 2.4rem; accent-color: var(--blue); }
+input[type='checkbox'] { width: 1.5rem; height: 1.5rem; accent-color: var(--blue); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

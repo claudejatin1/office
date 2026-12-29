@@ -1,0 +1,165 @@
+/* What is on the screen while playing. */
+
+#hud { font-size: 0.95rem; --gap: 0.6rem; }
+#hud > * { position: absolute; }
+#hud button { pointer-events: auto; }
+
+/* ---- Mission card, top left ------------------------------------------------------------------------------ */
+.task { top: calc(var(--gap) + var(--safe-top)); left: calc(var(--gap) + var(--safe-left)); width: min(19rem, 44vw); padding: 0.45rem 0.8rem 0.55rem; text-align: left; border: 0; background: var(--paper); border-radius: 0.35rem 0.35rem 0.6rem 0.6rem; border-top: 0.45rem solid var(--yellow); box-shadow: var(--shadow); }
+.task header { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; font-weight: 700; font-size: 0.86rem; line-height: 1.15; color: var(--ink-soft); }
+.task time { font-weight: 800; font-size: 1.1rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.task time.is-late { color: var(--red); }
+.task .step { font-weight: 700; font-size: 1.05rem; line-height: 1.15; }
+.task .step b { font-weight: 800; color: var(--blue); }
+.task .missing { margin-top: 0.15rem; font-weight: 700; font-size: 0.9rem; line-height: 1.15; color: var(--red); }
+.task ol { display: grid; gap: 0.1rem; margin-top: 0.4rem; padding-top: 0.35rem; border-top: 1px dashed var(--paper-line); font-size: 0.9rem; line-height: 1.2; }
+.task li.is-done { color: var(--green); text-decoration: line-through; }
+.task li.is-active { font-weight: 700; }
+
+/* ---- The boss, top middle ------------------------------------------------------------------------------------ */
+.boss { top: calc(var(--gap) + var(--safe-top)); left: 50%; display: grid; grid-template-columns: 3.4rem minmax(8.5rem, 11.5rem); gap: 0 0.55rem; align-items: center; padding: 0.3rem 0.8rem 0.35rem 0.35rem; background: var(--ink); color: #fff; border-radius: 0.7rem; box-shadow: var(--shadow); transform: translateX(-50%); }
+.boss-face { position: relative; grid-row: span 2; width: 3.4rem; height: 3.4rem; border-radius: 0.5rem; overflow: hidden; background: #6f8fa0; }
+.boss-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
+.boss[data-mood='alert'] .boss-face, .boss[data-mood='alert'] { background: var(--red); }
+.boss[data-mood='alert'] { animation: throb 0.7s ease-in-out infinite alternate; }
+@keyframes throb { to { box-shadow: 0 0 0 0.3rem rgb(207 53 41 / 0.4), var(--shadow); } }
+.boss strong { font-weight: 700; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meter { display: grid; grid-template-columns: 1.2rem 1fr; align-items: center; gap: 0.35rem; }
+.meter > div { height: 0.6rem; border-radius: 1rem; background: rgb(255 255 255 / 0.22); overflow: hidden; }
+.meter > div > i { display: block; height: 100%; width: 100%; background: var(--yellow); transform-origin: 0 50%; transform: scaleX(var(--level, 0)); transition: transform 140ms linear, background 200ms; }
+.meter[data-level='high'] > div > i { background: #ff5a48; }
+
+/* ---- Points and team, top right -------------------------------------------------------------------------------------- */
+.score { top: calc(var(--gap) + var(--safe-top)); right: calc(var(--gap) + var(--safe-right)); display: grid; justify-items: end; gap: 0.35rem; }
+.score-line { display: flex; align-items: center; gap: 0.5rem; }
+.points { padding: 0.05rem 0.8rem 0; font-weight: 800; font-size: 1.5rem; line-height: 1.5; border-radius: 0.6rem; background: var(--paper); box-shadow: var(--shadow); font-variant-numeric: tabular-nums; }
+.strikes { display: flex; gap: 0.15rem; padding: 0.2rem 0.5rem; border-radius: 0.5rem; background: var(--paper); box-shadow: var(--shadow); font-weight: 800; line-height: 1; color: #d8ccb0; }
+.strikes .is-on { color: var(--red); }
+.team { display: grid; gap: 0.2rem; justify-items: end; }
+.team li { display: flex; align-items: center; gap: 0.4rem; padding: 0.05rem 0.6rem; border-radius: 0.5rem; background: rgb(255 250 240 / 0.88); font-weight: 700; font-size: 0.88rem; }
+.team li.is-me { background: var(--note); }
+.team span { font-variant-numeric: tabular-nums; }
+
+/* ---- Buttons ---------------------------------------------------------------------------------------------------------------- */
+.tools { display: flex; gap: 0.4rem; }
+.tools .icon-button { width: 2.7rem; height: 2.7rem; }
+
+/* ---- What can be done here ------------------------------------------------------------------------------------------------------- */
+.prompt { left: 50%; bottom: calc(1.2rem + var(--safe-bottom)); display: grid; justify-items: center; gap: 0.35rem; transform: translateX(-50%); max-width: calc(100vw - 1rem); }
+.prompt-name { padding: 0 0.7rem; border-radius: 0.4rem; background: var(--ink); color: #fff; font-weight: 700; font-size: 0.9rem; }
+.prompt-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; }
+.prompt-actions button { display: flex; align-items: center; gap: 0.5rem; min-height: 2.9rem; padding: 0.2rem 0.9rem; border: 0; border-radius: 0.6rem; background: var(--paper); font-weight: 700; font-size: 1.02rem; line-height: 1.1; box-shadow: var(--shadow); }
+.prompt-actions button.is-chosen { background: var(--yellow); }
+.prompt-actions .risk { display: inline-flex; color: var(--red); }
+.prompt-more { padding: 0.05rem 0.7rem; border-radius: 0.4rem; background: rgb(255 250 240 / 0.9); font-size: 0.86rem; color: var(--ink-soft); }
+.has-touch .prompt .key { display: none; }
+
+.held { left: calc(var(--gap) + var(--safe-left)); bottom: calc(1.2rem + var(--safe-bottom)); display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0.4rem 0.3rem 0.9rem; border-radius: 0.6rem; background: var(--paper); box-shadow: var(--shadow); font-weight: 700; }
+.held button { min-height: 2.4rem; padding: 0 0.8rem; border: 0; border-radius: 0.45rem; background: #f1e7d0; font-weight: 700; }
+
+/* ---- Messages ------------------------------------------------------------------------------------------------------------------------ */
+.notes { top: calc(5.4rem + var(--safe-top)); left: 50%; display: grid; justify-items: center; gap: 0.35rem; width: min(30rem, 92vw); transform: translateX(-50%); }
+.note { padding: 0.35rem 1rem; background: var(--note); box-shadow: 0 0.2rem 0.5rem rgb(35 26 10 / 0.3); font-weight: 700; line-height: 1.2; text-align: center; animation: note-in 200ms ease both; transition: opacity 250ms, transform 250ms; }
+.note.is-leaving { opacity: 0; transform: translateY(-0.5rem); }
+.note.warn { background: var(--red); color: #fff; }
+.note.good { background: #bfe9c9; }
+.note small { display: block; font-weight: 500; }
+@keyframes note-in { from { opacity: 0; transform: translateY(0.6rem) rotate(-1.5deg); } }
+
+.caught { inset: 0; display: grid; place-items: center; background: rgb(150 20 10 / 0.28); }
+.caught .stamp { background: var(--paper); font-size: clamp(2.6rem, 11vw, 5.5rem); }
+
+.chat { left: calc(var(--gap) + var(--safe-left)); bottom: calc(4.6rem + var(--safe-bottom)); width: min(20rem, 60vw); display: grid; gap: 0.4rem; }
+.has-touch .chat { bottom: auto; top: calc(9.5rem + var(--safe-top)); }
+.chat-log { display: grid; gap: 0.15rem; justify-items: start; }
+.chat-log li { max-width: 100%; padding: 0.05rem 0.6rem; border-radius: 0.4rem; background: rgb(35 38 47 / 0.78); color: #fff; font-size: 0.9rem; line-height: 1.3; overflow-wrap: anywhere; transition: opacity 400ms; }
+.chat-log li.is-old { opacity: 0; }
+.chat-log b { color: var(--yellow); font-weight: 700; }
+.chat form { display: flex; gap: 0.35rem; pointer-events: auto; }
+.chat form .button { min-height: 2.9rem; }
+
+.picker { left: 50%; bottom: calc(5.2rem + var(--safe-bottom)); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; width: min(36rem, calc(100vw - 1rem)); padding: 0.5rem; background: var(--manila); border-radius: 0.8rem; box-shadow: var(--shadow); transform: translateX(-50%); }
+.picker button { min-height: 2.9rem; padding: 0.2rem 0.4rem; border: 0; border-radius: 0.5rem; background: var(--paper); font-weight: 700; font-size: 0.95rem; line-height: 1.1; }
+.picker .key { min-width: 1.4rem; margin-right: 0.3rem; font-size: 0.8rem; }
+.has-touch .picker .key { display: none; }
+
+/* ---- Pointers at the edge of the screen --------------------------------------------------------------------------------------------------- */
+.pointer { top: 0; left: 0; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; margin: -1.3rem 0 0 -1.3rem; border-radius: 50%; background: var(--yellow); color: var(--ink); box-shadow: var(--shadow); font-weight: 800; will-change: transform; }
+.pointer.boss-pointer { background: var(--red); color: #fff; }
+.pointer::after { content: ''; position: absolute; inset: -0.55rem; background: conic-gradient(from calc(var(--turn, 0rad) - 0.32rad), currentColor 0 0.64rad, transparent 0); -webkit-mask: radial-gradient(circle, transparent 1.38rem, #000 1.42rem 1.8rem, transparent 1.84rem); mask: radial-gradient(circle, transparent 1.38rem, #000 1.42rem 1.8rem, transparent 1.84rem); color: var(--ink); }
+.danger-edge { inset: 0; box-shadow: inset 0 0 7rem 1rem rgb(207 53 41 / 0.75); opacity: var(--level, 0); }
+
+/* ---- Small games ------------------------------------------------------------------------------------------------------------------------------- */
+.game { left: 50%; bottom: calc(1rem + var(--safe-bottom)); display: grid; gap: 0.5rem; width: min(24rem, calc(100vw - 1rem)); padding: 0.6rem 0.8rem 0.8rem; background: var(--paper); border-top: 0.45rem solid var(--blue); border-radius: 0.4rem 0.4rem 0.8rem 0.8rem; box-shadow: var(--shadow); transform: translateX(-50%); pointer-events: auto; touch-action: none; }
+.game header { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-weight: 800; font-size: 1.1rem; line-height: 1.1; }
+.game p { font-weight: 700; color: var(--ink-soft); line-height: 1.2; }
+.bar { position: relative; height: 1.7rem; border-radius: 0.5rem; background: #e9dec5; overflow: hidden; }
+.bar i { position: absolute; inset: 0; background: var(--green); transform-origin: 0 50%; transform: scaleX(var(--level, 0)); }
+.bar .zone { position: absolute; top: 0; bottom: 0; background: #58b77e; }
+.bar .needle { position: absolute; top: 0; bottom: 0; left: 0; width: 0.35rem; margin-left: -0.18rem; background: var(--ink); }
+.game .big { min-height: 3.6rem; font-size: 1.25rem; font-weight: 800; }
+.arrows, .keys { display: flex; justify-content: center; gap: 0.35rem; }
+.arrows span { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 0.4rem; background: #e9dec5; font-weight: 800; font-size: 1.3rem; }
+.arrows .is-done { background: #58b77e; color: #fff; }
+.arrows .is-next { background: var(--yellow); }
+.keys button { flex: 1; min-height: 3.2rem; border: 0; border-radius: 0.5rem; background: var(--ink); color: #fff; font-weight: 800; font-size: 1.4rem; }
+.keys button.is-lit { background: var(--yellow); color: var(--ink); }
+.dial { justify-self: center; position: relative; width: 8.5rem; height: 8.5rem; border-radius: 50%; background: var(--ink); touch-action: none; cursor: grab; }
+.dial i { position: absolute; left: 50%; top: 50%; width: 0.5rem; height: 3.6rem; margin-left: -0.25rem; border-radius: 0.3rem; background: var(--yellow); transform-origin: 50% 0; transform: rotate(var(--turn, 0rad)); }
+.dial b { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 1.5rem; pointer-events: none; }
+
+/* ---- Names and speech bubbles above heads ----------------------------------------------------------------------------------------------------------- */
+.label { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 0.15rem; width: max-content; max-width: 13rem; will-change: transform; }
+.label-name { padding: 0 0.5rem; border-radius: 0.35rem; background: rgb(35 38 47 / 0.72); color: #fff; font-weight: 700; font-size: 0.8rem; line-height: 1.35; white-space: nowrap; }
+.label.is-boss .label-name { background: var(--red); }
+.label.is-player .label-name { background: var(--blue); }
+.label.is-me .label-name { display: none; }
+.bubble { position: relative; padding: 0.25rem 0.7rem; border-radius: 0.8rem; background: #fff; color: var(--ink); font-weight: 700; font-size: 0.92rem; line-height: 1.18; text-align: center; box-shadow: 0 0.15rem 0.5rem rgb(35 26 10 / 0.3); animation: pop 170ms cubic-bezier(0.2, 1.5, 0.5, 1) both; }
+.bubble::after { content: ''; position: absolute; left: 50%; bottom: -0.35rem; border: 0.4rem solid transparent; border-top-color: #fff; border-bottom: 0; transform: translateX(-50%); }
+.bubble[data-mood='angry'], .bubble[data-mood='shout'] { background: var(--red); color: #fff; font-size: 1.02rem; }
+.bubble[data-mood='angry']::after, .bubble[data-mood='shout']::after { border-top-color: var(--red); }
+.bubble[data-mood='chat'] { background: var(--note); }
+.bubble[data-mood='chat']::after { border-top-color: var(--note); }
+@keyframes pop { from { transform: scale(0.6); opacity: 0; } }
+.mood { font-weight: 800; font-size: 1.6rem; line-height: 0.9; color: var(--yellow); -webkit-text-stroke: 0.3rem var(--ink); paint-order: stroke fill; }
+.mood[data-mood='!'] { color: #ff6a58; font-size: 2.1rem; }
+
+/* ---- Touch controls ------------------------------------------------------------------------------------------------------------------------------------------ */
+.touch-pad { position: absolute; top: 5rem; bottom: 0; pointer-events: auto; touch-action: none; }
+.touch-pad-left { left: 0; width: 45%; }
+.touch-pad-right { right: 0; width: 55%; }
+html:not(.has-touch) #touch { display: none; }
+.stick { position: absolute; left: calc(5.6rem + var(--safe-left)); top: calc(100% - 6.6rem - var(--safe-bottom)); width: 0; height: 0; }
+.stick-ring { position: absolute; width: 104px; height: 104px; margin: -52px; border-radius: 50%; border: 3px solid rgb(255 255 255 / 0.75); background: rgb(35 38 47 / 0.22); }
+.stick.is-running .stick-ring { border-color: var(--yellow); }
+.stick-knob { position: absolute; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: rgb(255 250 240 / 0.94); box-shadow: 0 0.1rem 0.5rem rgb(35 26 10 / 0.4); }
+.touch-buttons { position: absolute; right: calc(0.9rem + var(--safe-right)); bottom: calc(1.1rem + var(--safe-bottom)); display: grid; gap: 0.6rem; }
+.touch-button { display: grid; place-items: center; width: 3.7rem; height: 3.7rem; border: 0; border-radius: 50%; background: rgb(255 250 240 / 0.92); box-shadow: 0 0.15rem 0.6rem rgb(35 26 10 / 0.35); pointer-events: auto; touch-action: none; }
+.touch-button[aria-pressed='true'] { background: var(--yellow); }
+.has-touch .held { bottom: auto; top: calc(6.2rem + var(--safe-top)); left: auto; right: calc(var(--gap) + var(--safe-right)); }
+.has-touch .prompt { bottom: calc(1rem + var(--safe-bottom)); max-width: min(30rem, calc(100vw - 17rem)); }
+.has-touch .prompt-more { display: none; }
+
+@media (max-width: 720px) {
+  .boss { grid-template-columns: 2.7rem minmax(6.4rem, 8.4rem); left: auto; right: calc(var(--gap) + var(--safe-right)); transform: none; font-size: 0.9rem; }
+  .boss-face { width: 2.7rem; height: 2.7rem; }
+  .task { width: min(15.5rem, 46vw); padding: 0.3rem 0.6rem 0.4rem; }
+  .task .step { font-size: 0.98rem; }
+  .score { top: calc(4.4rem + var(--safe-top)); }
+  .notes { top: calc(10.6rem + var(--safe-top)); }
+  .has-touch .held { top: calc(10rem + var(--safe-top)); }
+  .has-touch .chat { top: calc(11rem + var(--safe-top)); }
+  .has-touch .prompt { bottom: calc(10.8rem + var(--safe-bottom)); max-width: calc(100vw - 1rem); }
+  .picker { grid-template-columns: repeat(2, minmax(0, 1fr)); bottom: calc(11rem + var(--safe-bottom)); }
+  .game { bottom: calc(1.4rem + var(--safe-bottom)); }
+}
+@media (max-height: 460px) {
+  #hud { font-size: 0.88rem; --gap: 0.4rem; }
+  .task { width: min(17rem, 34vw); padding: 0.25rem 0.7rem 0.35rem; }
+  .task .step { font-size: 0.98rem; }
+  .notes { top: calc(4.2rem + var(--safe-top)); }
+  .boss-face { width: 2.7rem; height: 2.7rem; }
+  .boss { grid-template-columns: 2.7rem minmax(8rem, 10rem); }
+  .has-touch .chat { top: calc(6.6rem + var(--safe-top)); }
+  .has-touch .held { top: calc(5.2rem + var(--safe-top)); }
+}

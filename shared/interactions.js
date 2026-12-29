@@ -5,6 +5,8 @@ import { ITEMS } from './items.js';
 import { OBJECT_TYPES, isActionAvailable } from './objects.js';
 import { peopleActions } from './people.js';
 
+const TALK_METRES = 1.3;
+
 /**
  * Works out what a player can do from where they stand.
  *
@@ -49,6 +51,8 @@ export function listInteractions(view, player) {
 
   for (const person of view.people) {
     if (person.id === player.id) continue;
+    // Talking needs a little less distance, unless the mission is about this person.
+    if (distance(person, player) > TALK_METRES && !view.focus?.has(`person:${person.id}`)) continue;
     consider(`person:${person.id}`, person.name, person, 1.5, peopleActions(person, player), 0.15);
   }
 

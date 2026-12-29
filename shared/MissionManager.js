@@ -142,6 +142,9 @@ export class MissionManager {
         progress: i === index ? STEP_KINDS[step.kind].progress?.(step, state) ?? null : null,
       })),
       missing: this.missingItem()?.name ?? null,
+      /** The item or action to highlight when there are several to choose from. */
+      wantedItem: this.missingItem()?.item ?? (this.step?.kind === 'take' ? this.step.item : null),
+      wantedAction: this.step?.kind === 'prank' ? this.step.action : null,
       focus: this.focus(),
     };
   }

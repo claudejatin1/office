@@ -122,8 +122,8 @@ place('tallCabinet', -0.2, -1.08, { w: 0.36, d: 1.2, h: 2.0, face: 'W' });
   place('highTable', x, y, { w: 0.62, d: 0.62, h: 1.05 });
   [[-0.6, 0], [0.6, 0], [0, 0.6]].forEach(([dx, dy]) => place('stool', x + dx, y + dy, { w: 0.3, d: 0.3, h: 0.72, solid: false }));
 });
-place('wallNiche', 3.55, -4.92, { w: 0.42, d: 1.15, h: 0.45, face: 'W', colour: 'yellow' });
-place('wallNiche', 3.55, -6.15, { w: 0.42, d: 1.15, h: 0.45, face: 'W', colour: 'blue' });
+place('wallNiche', 3.41, -4.92, { w: 0.42, d: 1.15, h: 0.45, face: 'W', colour: 'yellow' });
+place('wallNiche', 3.41, -6.15, { w: 0.42, d: 1.15, h: 0.45, face: 'W', colour: 'blue' });
 place('plant', -6.0, -0.85, { w: 0.4, d: 0.4, h: 1.2 });
 place('sanitiser', -4.55, -2.55, { w: 0.3, d: 0.3, h: 1.1 });
 

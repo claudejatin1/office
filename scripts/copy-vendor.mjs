@@ -20,15 +20,14 @@ await build({ ...shared, entryPoints: ['node_modules/three/build/three.module.js
 
 /** Extra parts of Three.js that the game uses. */
 const ADDONS = `
-  export { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-  export { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-  export { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
-  export { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-  export { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
-  export { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
   export { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 `;
-await build({ ...shared, stdin: { contents: ADDONS, resolveDir: '.' }, external: ['three'], outfile: `${VENDOR}/three-addons.min.js` });
+/** The addons import "three" itself. Leave that import alone so the engine is not included twice. */
+const keepThreeOutside = {
+  name: 'keep-three-outside',
+  setup: ({ onResolve }) => onResolve({ filter: /^three$/ }, () => ({ path: 'three', external: true })),
+};
+await build({ ...shared, stdin: { contents: ADDONS, resolveDir: '.' }, plugins: [keepThreeOutside], outfile: `${VENDOR}/three-addons.min.js` });
 
 await build({ ...shared, stdin: { contents: "export { Peer } from 'peerjs';", resolveDir: '.' }, outfile: `${VENDOR}/peerjs.min.js` });
 

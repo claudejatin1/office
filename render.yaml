@@ -1,0 +1,9 @@
+# One-click hosting on Render: New → Blueprint → choose this repository.
+services:
+  - type: web
+    name: office-mayhem
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/status
