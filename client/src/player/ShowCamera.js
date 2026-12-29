@@ -92,6 +92,11 @@ export class ShowCamera {
     for (const [turn, extra] of [[0, 0], [0.15, 0.12], [-0.15, 0.12]]) {
       free = min(free, this.collision.rayToObstacle(x, z, sin(angle + turn), cos(angle + turn), FARTHEST + GAP) + extra);
     }
+    // Arms need room as well, so check beside the star too.
+    for (const side of [-0.32, 0.32]) {
+      const [fromX, fromZ] = [x + cos(angle) * side, z - sin(angle) * side];
+      free = min(free, this.collision.rayToObstacle(fromX, fromZ, sin(angle), cos(angle), FARTHEST + GAP) + 0.1);
+    }
     for (const other of this.others) {
       const { along, beside } = alongLine(this.anchor, angle, other);
       if (along > 0.2 && beside < 0.5) free = min(free, along - 0.1);

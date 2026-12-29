@@ -7,6 +7,7 @@ import { GeometryBatch } from './GeometryBatch.js';
 const HEIGHT = 2.2;
 const OPEN_ANGLE = 1.62;
 const OPEN_DISTANCE = 1.05;
+const HIDE_DISTANCE = 3.2;
 
 const HANDLE = { colour: '#c3c8ce', finish: 'metal' };
 const FRAME_COLOUR = { wood: '#8a5a30', woodGlass: '#b57a43', dark: '#3a2a20', blackGlass: '#17181c', frosted: '#20232a' };
@@ -36,6 +37,11 @@ export class Doors {
       scene.add(group);
       this.moving.push({ door, group, heading, middle, amount: 0, isOpen: false });
     }
+  }
+
+  /** During a scene an open door must not hide the star. Pass null to show all doors again. */
+  hideNear(star) {
+    for (const { group, middle } of this.moving) group.visible = !star || Math.hypot(star.x - middle.x, star.z - middle.z) > HIDE_DISTANCE;
   }
 
   /** @param {Iterable<{x:number,z:number}>} people everybody who may open a door */

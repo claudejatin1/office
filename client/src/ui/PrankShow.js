@@ -68,6 +68,7 @@ export class PrankShow {
     this.shownIrritation = this.game.irritationBefore;
     this.node.hidden = false;
     this.node.classList.remove('is-gag');
+    this.game.office.doors.hideNear(star);
     this.game.onScreenChange();
     this.game.audio.play('whoosh');
   }
@@ -117,6 +118,7 @@ export class PrankShow {
     this.hasDrummed = false;
     this.earned = null;
     this.node.hidden = true;
+    this.game.office.doors.hideNear(null);
     this.game.irritationBefore = this.game.world.meters.irritation;
     this.game.onScreenChange();
     const waiting = this.waiting;

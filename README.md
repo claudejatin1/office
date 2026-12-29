@@ -9,6 +9,9 @@ Play alone or with up to eight friends, on a computer, tablet or phone.
 - **A living office**: a boss who sees, hears and remembers, ten coworkers with their own habits, and Shankar, who keeps the tea coming
 - **Real online multiplayer**: one shared office, one boss, everybody sees the same thing
 
+When a prank goes off, the game cuts to a full-screen scene: first the prank, then the victim's face. Nobody can be caught
+while it plays, and the mission clock waits. Tap to skip it, or switch *Show pranks full screen* off in the settings.
+
 ## Start it
 
 You need [Node.js](https://nodejs.org) 20 or newer.
