@@ -1,0 +1,287 @@
+import { AGENT } from '../constants.js';
+import { distance, headingTo, lerp, lerpAngle, turnTowards } from '../geometry.js';
+import { LINES, fill } from '../dialogue.js';
+
+/**
+ * A character controlled by the computer.
+ *
+ * Behaviour is written as "scripts": generator functions that read like a to-do list.
+ * Every `yield` waits for the next simulation step and returns the time that passed.
+ *
+ *   *goForWater() {
+ *     yield* this.walkTo(spots.waterDispenser);
+ *     yield* this.wait(3, 'drink');
+ *   }
+ *
+ * `start()` drops whatever the agent is doing, `interrupt()` pauses it for a moment.
+ */
+export class Agent {
+  constructor(sim, profile, position) {
+    this.sim = sim;
+    this.profile = profile;
+    this.id = profile.id;
+    this.name = profile.name;
+    this.kind = 'coworker';
+    this.x = position.x;
+    this.z = position.z;
+    this.yaw = 0;
+    this.anim = 'idle';
+    this.held = null;
+    this.seat = null;
+    this.state = 'idle';
+    this.busyUntil = 0;
+    this.scripts = [];
+    this.running = null;
+    this.walkCount = 0;
+    this.lastSpoke = -10;
+  }
+
+  /** Override: what the agent does when nothing else is going on. */
+  *routine() {
+    yield* this.wait(1);
+  }
+
+  /** Stop everything and do this instead. */
+  start(script) {
+    const dropped = this.scripts;
+    this.scripts = [script];
+    // The script that is running right now is tidied up at the end of update().
+    for (const old of dropped) if (old !== this.running) old.return();
+  }
+
+  /** Do this first, then carry on. Only for things done on the spot. */
+  interrupt(script) {
+    this.scripts.push(script);
+  }
+
+  update(dt) {
+    for (let guard = 0; guard < 6; guard++) {
+      if (this.scripts.length === 0) this.scripts.push(this.routine());
+      const current = this.scripts.at(-1);
+      this.running = current;
+      const { done } = current.next(dt);
+      this.running = null;
+      const index = this.scripts.indexOf(current);
+      if (index < 0) {
+        // It was replaced by start() while it was running.
+        if (!done) current.return();
+        return;
+      }
+      if (!done) return;
+      this.scripts.splice(index, 1);
+    }
+  }
+
+  // ---- Building blocks for scripts -------------------------------------------
+
+  /** Stay here for a while, optionally with an animation. */
+  *wait(seconds, anim = null) {
+    const before = this.anim;
+    let left = seconds;
+    if (anim) this.anim = anim;
+    try {
+      while (left > 0) {
+        left -= yield;
+        if (anim) this.anim = anim;
+      }
+    } finally {
+      if (anim) this.anim = this.seat ? 'sit' : before === anim ? 'idle' : before;
+    }
+  }
+
+  /** Turn on the spot to look at something. */
+  *face(target, seconds = 0.35) {
+    if (this.seat) return;
+    let left = seconds;
+    while (left > 0) {
+      const dt = yield;
+      left -= dt;
+      this.yaw = turnTowards(this.yaw, headingTo(this, target), 9 * dt);
+    }
+  }
+
+  /**
+   * Walk somewhere around walls, furniture and other people.
+   * @returns {boolean} false when the place cannot be reached
+   */
+  *walkTo(target, { speed = AGENT.walkSpeed, anim = 'walk', near = 0.12 } = {}) {
+    if (this.seat) yield* this.standUp();
+    let path = this.sim.navigation.findPath(this, target);
+    if (!path) return false;
+    const walk = ++this.walkCount;
+    let index = 0;
+    let stuckFor = 0;
+    let retries = 0;
+
+    while (index < path.length) {
+      const dt = yield;
+      if (walk !== this.walkCount) return false;
+      const point = path[index];
+      const gap = distance(this, point);
+      const isLast = index === path.length - 1;
+      if (gap < (isLast ? near : 0.22)) { index++; continue; }
+
+      const before = { x: this.x, z: this.z };
+      this.#stepTowards(point, Math.min(speed * dt, gap), dt);
+      this.anim = this.held && anim === 'walk' ? 'walk' : anim;
+
+      const moved = distance(before, this);
+      stuckFor = moved < speed * dt * 0.25 ? stuckFor + dt : 0;
+      if (stuckFor > 0.7) {
+        if (++retries > 3) return distance(this, target) < 1;
+        path = this.sim.navigation.findPath(this, target) ?? [target];
+        index = 0;
+        stuckFor = 0;
+      }
+    }
+    this.anim = 'idle';
+    return true;
+  }
+
+  /** Keep walking after something that moves. Ends when close enough or out of time. */
+  *chase(getTarget, { speed = AGENT.hurrySpeed, near = 1.1, seconds = 8, anim = 'run' } = {}) {
+    if (this.seat) yield* this.standUp();
+    let left = seconds;
+    let path = null;
+    let index = 0;
+    let refresh = 0;
+    while (left > 0) {
+      const dt = yield;
+      left -= dt;
+      refresh -= dt;
+      const target = getTarget();
+      if (!target) return false;
+      if (distance(this, target) <= near) { this.anim = 'idle'; return true; }
+      if (refresh <= 0 || !path || index >= path.length) {
+        path = this.sim.navigation.findPath(this, target);
+        index = 0;
+        refresh = 0.5;
+        if (!path) return false;
+      }
+      const point = path[index];
+      const gap = distance(this, point);
+      if (gap < 0.25) { index++; continue; }
+      this.#stepTowards(point, Math.min(speed * dt, gap), dt);
+      this.anim = anim;
+    }
+    this.anim = 'idle';
+    return false;
+  }
+
+  #stepTowards(point, step, dt) {
+    let dx = (point.x - this.x) || 1e-6;
+    let dz = point.z - this.z;
+    const length = Math.hypot(dx, dz) || 1;
+    dx /= length;
+    dz /= length;
+
+    // Keep to the right when somebody is in the way.
+    let side = 0;
+    for (const other of this.sim.people()) {
+      if (other === this || other.seat) continue;
+      const ox = other.x - this.x;
+      const oz = other.z - this.z;
+      const gap = Math.hypot(ox, oz);
+      if (gap > 1 || gap < 1e-6) continue;
+      if ((ox * dx + oz * dz) / gap > 0.3) side = Math.max(side, 1 - gap);
+    }
+    const moveX = dx - dz * side * 1.4;
+    const moveZ = dz + dx * side * 1.4;
+    const moveLength = Math.hypot(moveX, moveZ) || 1;
+    this.x += (moveX / moveLength) * step;
+    this.z += (moveZ / moveLength) * step;
+    this.sim.collision.resolve(this, AGENT.radius);
+    this.yaw = turnTowards(this.yaw, Math.atan2(moveX, moveZ), 8 * dt);
+  }
+
+  /** Walk to a seat and sit down. Returns false when somebody else is in it. */
+  *sitAt(seat, anim = 'sit') {
+    if (this.seat === seat) { this.anim = anim; return true; }
+    yield* this.walkTo(seat.approach);
+    const occupant = this.sim.seatOccupants.get(seat.id);
+    if (occupant && occupant !== this.id) return false;
+    this.sim.seatOccupants.set(seat.id, this.id);
+    this.seat = seat;
+    yield* this.#slide(seat, seat.heading, 0.45);
+    this.anim = anim;
+    return true;
+  }
+
+  *standUp() {
+    const seat = this.seat;
+    if (!seat) return;
+    this.anim = 'idle';
+    yield* this.#slide(seat.approach, seat.heading, 0.35);
+    this.leaveSeat();
+  }
+
+  leaveSeat() {
+    if (!this.seat) return;
+    if (this.sim.seatOccupants.get(this.seat.id) === this.id) this.sim.seatOccupants.delete(this.seat.id);
+    this.seat = null;
+  }
+
+  *#slide(target, heading, seconds) {
+    const from = { x: this.x, z: this.z, yaw: this.yaw };
+    let time = 0;
+    try {
+      while (time < seconds) {
+        time += yield;
+        const amount = Math.min(1, time / seconds);
+        this.x = lerp(from.x, target.x, amount);
+        this.z = lerp(from.z, target.z, amount);
+        this.yaw = lerpAngle(from.yaw, heading, amount);
+      }
+    } finally {
+      this.x = target.x;
+      this.z = target.z;
+      this.yaw = heading;
+    }
+  }
+
+  // ---- Talking ------------------------------------------------------------------
+
+  /** Say something. `key` picks a random line from dialogue.js, or pass the text itself. */
+  say(key, words = {}, { seconds = 3.2, mood = 'talk' } = {}) {
+    const lines = LINES[key];
+    const text = fill(lines ? this.sim.random.pick(lines) : key, words);
+    this.lastSpoke = this.sim.time;
+    this.sim.speak(this, text, seconds, mood);
+    return text;
+  }
+
+  /** Mutter something now and then, but not all the time. */
+  mutter(key, chance = 0.35, words = {}) {
+    if (this.sim.time - this.lastSpoke < 7 || !this.sim.random.chance(chance)) return;
+    this.say(key, words);
+  }
+
+  /** Stand still and listen to somebody. */
+  *listenTo(speaker, seconds) {
+    let left = seconds;
+    while (left > 0) {
+      const dt = yield;
+      left -= dt;
+      if (!this.seat) {
+        this.yaw = turnTowards(this.yaw, headingTo(this, speaker), 7 * dt);
+        this.anim = 'talk';
+      }
+    }
+    if (!this.seat) this.anim = 'idle';
+  }
+
+  /** A prank set by a player has just gone off on this agent. Returns the line they said. */
+  onPrank(effect) {
+    this.interrupt(this.reactOnTheSpot(effect));
+  }
+
+  *reactOnTheSpot(effect) {
+    this.say(this.sim.random.pick(effect.lines), {}, { seconds: 3.8, mood: 'surprised' });
+    yield* this.wait(2.6, effect.pose);
+  }
+
+  /** Zone the agent is in right now. */
+  get place() {
+    return this.sim.zoneOf(this);
+  }
+}

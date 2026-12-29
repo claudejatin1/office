@@ -1,0 +1,151 @@
+import { attendMeeting, call, combo, distract, hold, lookInnocent, lure, pose, prank, relay, take, together, trigger } from './steps.js';
+
+const DESKS = ['pc-arvind', 'pc-pinky', 'pc-bunty', 'pc-kavya', 'pc-harish', 'pc-joy', 'pc-nitin', 'pc-usha', 'pc-rehan', 'pc-tara'];
+
+/** Category D: online missions for two or more players. */
+export const TEAM_MISSIONS = [
+  {
+    id: 'operation-coffee-break', name: 'Operation Coffee Break', difficulty: 2, timeLimit: 300, reward: 350, players: 2,
+    description: 'One talks to the boss, one visits his computer, one makes noise at the printer.',
+    needs: ["Boss's computer", 'Printer'],
+    steps: [
+      distract('Somebody: keep the boss talking', 10),
+      together('Change his wallpaper AND print portraits, within 40 seconds', [['bossComputer', 'wallpaper'], ['printer', 'funnyPrint']], 40, { players: 2 }),
+      trigger('Wait until he falls for one of them', ['wallpaper', 'funnyPrint']),
+    ],
+    npcs: 'They notice that you all look very innocent at the same time.',
+    boss: 'Answers a question about fonts while his desktop turns into a goat.',
+    fail: 'The two pranks must happen close together, by different players.',
+  },
+  {
+    id: 'two-person-tango', name: 'Two-Person Tango', difficulty: 2, timeLimit: 280, reward: 320, players: 2,
+    description: 'He is in his cabin. One of you gets him to talk, the other rearranges his files right beside him.',
+    needs: ["Boss's files"],
+    steps: [
+      distract('Keep the boss talking', 14),
+      prank('Shuffle his files', 'bossFiles', 'shuffle'),
+      trigger('Page 1, page 47...', 'shuffledFiles'),
+    ],
+    npcs: 'The funny one would like to join.',
+    boss: 'Discusses hot dogs while his budget is being shuffled.',
+    fail: 'If the talker walks away, he looks around.',
+  },
+  {
+    id: 'synchronised-stapling', name: 'Synchronised Stapling', difficulty: 3, timeLimit: 260, reward: 360, players: 2,
+    description: 'Olympic-level mischief: borrow two staplers from two desks within five seconds.',
+    needs: ['Two coworker desks'],
+    steps: [
+      together('Borrow two staplers within 5 seconds', [[DESKS, 'takeStapler'], [DESKS, 'takeStapler']], 5, { players: 2 }),
+      trigger('Wait for the double scream', 'missingStapler', { count: 2 }),
+    ],
+    npcs: 'Two people accuse each other at the same time.',
+    boss: 'Gives a speech about trust. And staplers.',
+    fail: 'Count down in the chat: 3, 2, 1, go!',
+  },
+  {
+    id: 'team-printer-chaos', name: 'Team Printer Chaos', difficulty: 2, timeLimit: 240, reward: 330, players: 2,
+    description: 'Give the printer three jobs at once, then get out of there.',
+    needs: ['Printer'],
+    steps: [
+      together('Three printer pranks within 30 seconds', [['printer', 'funnyPrint'], ['printer', 'hundredCopies'], ['printer', 'jam']], 30, { players: 2 }),
+      lookInnocent('Everybody: sit down and type'),
+    ],
+    npcs: 'Paper everywhere. Somebody starts a paper-plane contest.',
+    boss: 'Thinks of the trees.',
+    fail: 'All of you must be sitting when he arrives.',
+  },
+  {
+    id: 'tea-relay', name: 'The Great Tea Relay', difficulty: 2, timeLimit: 320, reward: 340, players: 2,
+    description: 'Pass a mystery coffee from hand to hand, from the pantry to the boss.',
+    needs: ['Coffee machine'],
+    steps: [
+      take('Invent a mystery coffee', 'weirdCoffee', 'coffeeMachine'),
+      relay('Pass it on and bring it to the office', 'weirdCoffee', 'office', 2),
+      prank("Swap it into the boss's mug", 'bossMug', 'mystery'),
+      trigger('Wait for the taste of Monday', 'weirdDrink'),
+    ],
+    npcs: 'They applaud the hand-over.',
+    boss: 'Asks if that is toothpaste.',
+    fail: 'At least two players must have carried it.',
+  },
+  {
+    id: 'the-lookout', name: 'The Lookout', difficulty: 3, timeLimit: 280, reward: 370, players: 2,
+    description: 'One player watches the cabin door from outside while another rigs the chair.',
+    needs: ["Boss's chair"],
+    steps: [
+      hold('Lookouts: stand at the cabin door', ['bossDoor'], 6),
+      together('Rig the chair and set the AC, within 60 seconds', [['bossChair', 'squeak'], ['acPanel', 'heat']], 60),
+      trigger('Wait for him to sit down', 'squeakyChair'),
+    ],
+    npcs: 'They ask the lookout what they are looking out for.',
+    boss: 'Sits. Squeaks. Sweats.',
+    fail: 'Use quick chat: BOSS IS COMING!',
+  },
+  {
+    id: 'standee-switcheroo', name: 'Standee Switcheroo', difficulty: 3, timeLimit: 320, reward: 380, players: 2,
+    description: 'Carry the giant cardboard teacup to his door. It is heavy, but faster with a friend beside you.',
+    needs: ['Cardboard standee'],
+    steps: [
+      take('Pick up the standee in the corridor', 'standee', 'standee'),
+      prank('Stand it outside the cabin door', 'bossDoorway', 'ambush'),
+      trigger('Wait until he opens the door', 'standeeAmbush'),
+    ],
+    npcs: 'They pretend that a walking teacup is normal.',
+    boss: 'Screams. Then nearly promotes it.',
+    fail: 'It is very hard to hide a two-metre teacup.',
+  },
+  {
+    id: 'phone-tree', name: 'Phone Tree', difficulty: 3, timeLimit: 240, reward: 360, players: 2,
+    description: 'Ring his phone from two different desks, one after the other, until he runs in circles.',
+    needs: ['Desk phones'],
+    steps: [
+      together('Call him from two phones within 12 seconds', [['deskPhoneA', 'prankCall'], ['deskPhoneB', 'prankCall']], 12, { players: 2 }),
+      call('Make him answer once more', 1),
+    ],
+    npcs: 'The one who is always on a call is jealous.',
+    boss: 'Says hello to nobody. Three times.',
+    fail: 'Two phones, two players.',
+  },
+  {
+    id: 'human-wall', name: 'The Human Wall', difficulty: 4, timeLimit: 300, reward: 420, players: 2,
+    description: 'Block the way: hold the office entrance and the cabin door together, then strike.',
+    needs: ['Teamwork'],
+    steps: [
+      hold('Stand at the entrance and at the cabin door together', ['officeEntry', 'bossDoor'], 5),
+      prank('Turn his awards around', 'awardShelf', 'turnAround'),
+      trigger('Wait until the trophies ignore him', 'backwardAwards'),
+    ],
+    npcs: 'They ask if this is a yoga class.',
+    boss: 'Feels that even the trophies avoid him.',
+    fail: 'Both places have to be held at the same time.',
+  },
+  {
+    id: 'flash-mob', name: 'Flash Mob', difficulty: 3, timeLimit: 280, reward: 390, players: 2,
+    description: 'Music on. Everybody dances in the middle of the office. Then everybody works. Very hard.',
+    needs: ['Office speaker'],
+    steps: [
+      prank('Play the party song', 'speaker', 'playSong'),
+      pose('Everybody: dance in the office', 'dance', 'office', { count: 8 }),
+      lookInnocent('Everybody: sit down and type', 3),
+    ],
+    npcs: 'The funny one joins in. The serious one closes his eyes.',
+    boss: 'Finds a silent, hard-working office. Suspicious.',
+    fail: 'Everybody has to dance.',
+  },
+  {
+    id: 'grand-heist', name: 'The Grand Heist', difficulty: 5, timeLimit: 540, reward: 600, players: 2,
+    description: 'Lure him to reception, empty his drawers, freeze his cabin and end with a meeting full of cats.',
+    needs: ['Everything'],
+    setup: { event: 'meeting', after: 170 },
+    steps: [
+      lure('Lure the boss out to the corridors', ['shortCorridor', 'sideCorridor', 'mainCorridor', 'lobby', 'cafe', 'atrium']),
+      together('Take his pen AND freeze his cabin within 45 seconds', [['bossDrawer', 'takePen'], ['acPanel', 'freeze']], 45, { players: 2 }),
+      prank('Load the cat slides', 'meetingTv', 'wrongSlides'),
+      attendMeeting('Wait for the meeting'),
+      combo('Two more pranks go off', 2),
+    ],
+    npcs: 'They will tell their grandchildren about this day.',
+    boss: 'Cold, penless and presenting cats.',
+    fail: 'It takes a plan. Talk to each other.',
+  },
+];

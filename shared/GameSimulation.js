@@ -1,0 +1,749 @@
+import { COMPETE_SECONDS, MODES, PLAYER, TICK_SECONDS } from './constants.js';
+import { clamp, createRandom, distance, headingTo } from './geometry.js';
+import { CollisionWorld } from './CollisionWorld.js';
+import { NavigationSystem } from './NavigationSystem.js';
+import { FLOORPLAN, findObject, findSeat, zoneAt } from './floorplan.js';
+import { COWORKERS, PLAYER_DESKS, findCharacter } from './roster.js';
+import { EFFECTS } from './effects.js';
+import { ITEMS } from './items.js';
+import { LINES, fill } from './dialogue.js';
+import { cleanCommand, movePlayer } from './PlayerMotion.js';
+import { BossAI } from './ai/BossAI.js';
+import { CoworkerAI } from './ai/CoworkerAI.js';
+import { PeonAI } from './ai/PeonAI.js';
+import { SuspicionSystem } from './SuspicionSystem.js';
+import { InteractionManager } from './InteractionManager.js';
+import { MissionManager } from './MissionManager.js';
+import { EventDirector } from './EventDirector.js';
+
+/** These pranks are meant for the boss. Coworkers walk past without setting them off. */
+const BOSS_ONLY_TRIGGERS = new Set(['printer', 'clock', 'notice', 'whiteboard', 'nameplate', 'doorway']);
+const CAUGHT_SECONDS = 4.6;
+const CAUGHT_PENALTY = 60;
+const DROP_LIFETIME = 180;
+export const EMOTES = ['wave', 'dance', 'laugh', 'cheer', 'facepalm', 'innocent', 'point', 'highFive'];
+export const QUICK_MESSAGES = ['BOSS IS COMING!', 'DISTRACT HIM!', 'HIDE!', 'GO TO THE PANTRY!', 'I GOT CAUGHT!', 'PRANK READY!', '3, 2, 1, GO!', 'NICE ONE!'];
+
+let sharedWorld = null;
+/** The office never changes, so every session on a server can share one map. */
+function getWorld() {
+  if (!sharedWorld) {
+    const collision = new CollisionWorld(FLOORPLAN);
+    sharedWorld = { collision, navigation: new NavigationSystem(collision, FLOORPLAN.bounds, FLOORPLAN.seats) };
+  }
+  return sharedWorld;
+}
+
+/**
+ * One office session: everybody in it, every object, and the rules.
+ *
+ * The same class runs in the browser for solo play and on the server for online play.
+ * It knows nothing about graphics or networking. It takes messages from players,
+ * advances in fixed steps, and describes the result in `snapshot()`.
+ */
+export class GameSimulation {
+  /**
+   * @param {object} options
+   *   mode        one of MODES
+   *   missionId   mission to start with
+   *   seed        makes the day repeatable
+   *   difficulty  1 is normal, higher means a sharper boss
+   *   events      surprise events on or off
+   *   bossStartsInside  skip his arrival
+   */
+  constructor(options = {}) {
+    this.options = { mode: MODES.SANDBOX, difficulty: 1, events: true, bossStartsInside: true, ...options };
+    this.mode = this.options.mode;
+    this.difficulty = this.options.difficulty;
+    this.time = 0;
+    this.random = createRandom(this.options.seed ?? Math.floor(Math.random() * 1e9));
+    this.collision = getWorld().collision;
+    this.navigation = getWorld().navigation;
+
+    this.players = new Map();
+    this.seatOccupants = new Map();
+    this.drops = new Map();
+    this.nextDropId = 1;
+    this.objects = new Map(FLOORPLAN.objects.map((object) => [object.id, { effects: {} }]));
+    this.openDoors = new Set();
+    this.isDoorOpen = (id) => this.openDoors.has(id);
+    this.objectVersion = 1;
+    this.hudVersion = 1;
+    this.outbox = [];
+
+    this.boss = new BossAI(this);
+    this.peon = new PeonAI(this);
+    this.coworkers = COWORKERS.map((profile) => new CoworkerAI(this, profile));
+    this.visitors = [];
+
+    this.suspicion = new SuspicionSystem(this);
+    this.interactions = new InteractionManager(this);
+    this.missions = new MissionManager(this);
+    this.director = new EventDirector(this, { enabled: this.options.events });
+
+    const sim = this;
+    /** The parts of the world that prompts depend on (see interactions.js). */
+    this.view = {
+      objects: this.objects,
+      seatOccupants: this.seatOccupants,
+      collision: this.collision,
+      get people() { return sim.people(); },
+      get drops() { return sim.drops.values(); },
+    };
+
+    this.phase = 'playing';
+    this.endsAt = this.mode === MODES.COMPETE ? COMPETE_SECONDS : null;
+    /** Endless mode: when this reaches zero the boss has had a nice day. */
+    this.endlessMeter = 60;
+    if (this.options.missionId) this.startMission(this.options.missionId);
+  }
+
+  // ===========================================================================
+  // People
+  // ===========================================================================
+
+  /** Everybody who is in the office right now. */
+  *people() {
+    yield* this.players.values();
+    yield this.boss;
+    yield this.peon;
+    yield* this.coworkers;
+    yield* this.visitors;
+  }
+
+  *agents() {
+    yield this.boss;
+    yield this.peon;
+    yield* this.coworkers;
+    yield* this.visitors;
+  }
+
+  /** Characters who may notice mischief. */
+  *witnesses() {
+    yield* this.coworkers;
+    yield* this.visitors;
+  }
+
+  playerById(id) { return this.players.get(id) ?? null; }
+  coworker(id) { return this.coworkers.find((person) => person.id === id) ?? null; }
+  personById(id) {
+    for (const person of this.people()) if (person.id === id) return person;
+    return null;
+  }
+
+  zoneOf(position) { return zoneAt(position); }
+  objectAt(id) { return findObject(id); }
+
+  audienceNear(person, metres) {
+    let count = 0;
+    for (const other of this.people()) if (other !== person && distance(other, person) <= metres) count++;
+    return count;
+  }
+
+  addPlayer({ id, name, characterId }) {
+    const character = findCharacter(characterId);
+    const taken = new Set([...this.players.values()].map((player) => player.deskId));
+    const deskId = PLAYER_DESKS.find((desk) => !taken.has(desk)) ?? PLAYER_DESKS[0];
+    const player = {
+      id,
+      kind: 'player',
+      name: String(name || character.name).slice(0, 16),
+      characterId: character.id,
+      perks: character.perks,
+      washroom: character.washroom,
+      deskId,
+      x: 0,
+      z: 0,
+      yaw: 0,
+      anim: 'idle',
+      crouching: false,
+      held: null,
+      heldSince: 0,
+      seatId: null,
+      busy: null,
+      caughtUntil: 0,
+      sentToDesk: true,
+      suspicion: 0,
+      strikes: 0,
+      points: 0,
+      emoteName: null,
+      emoteUntil: 0,
+      lastSeq: 0,
+      enteredZoneAt: 0,
+      zoneId: null,
+      peonFriend: false,
+      wire: null,
+      timeCredit: 0.25,
+      stats: { actions: 0, pranks: 0, caught: 0 },
+    };
+    this.players.set(id, player);
+    this.placeAtStart(player);
+    this.touchHud();
+    return player;
+  }
+
+  removePlayer(id) {
+    const player = this.players.get(id);
+    if (!player) return;
+    if (player.seatId) this.seatOccupants.delete(player.seatId);
+    if (player.held) this.dropItem(player.held, player, id);
+    this.players.delete(id);
+    this.suspicion.forget(id);
+    this.touchHud();
+  }
+
+  placeAtStart(player) {
+    const spawn = this.missions.current?.mission.setup?.spawn;
+    const place = spawn ? FLOORPLAN.spots[spawn] : findSeat(player.deskId).approach;
+    if (player.seatId) this.seatOccupants.delete(player.seatId);
+    player.seatId = null;
+    player.x = place.x;
+    player.z = place.z;
+    player.yaw = findSeat(player.deskId).heading + Math.PI;
+    this.collision.resolve(player, PLAYER.radius);
+  }
+
+  // ===========================================================================
+  // Messages from players
+  // ===========================================================================
+
+  handle(playerId, message) {
+    const player = this.players.get(playerId);
+    if (!player || !message) return;
+    switch (message.type) {
+      case 'move':
+        this.#move(player, message.commands);
+        break;
+      case 'interact':
+        this.interactions.begin(player, String(message.target), String(message.action));
+        break;
+      case 'finish':
+        this.interactions.finish(player, Boolean(message.success));
+        break;
+      case 'cancel':
+        this.interactions.cancel(player);
+        break;
+      case 'drop':
+        this.interactions.drop(player);
+        break;
+      case 'emote':
+        if (EMOTES.includes(message.emote)) this.emote(player, message.emote);
+        break;
+      case 'quick':
+        if (QUICK_MESSAGES[message.index]) this.#quickMessage(player, QUICK_MESSAGES[message.index]);
+        break;
+      default:
+        break;
+    }
+  }
+
+  /** Nobody can move faster than real time, however many commands they send. */
+  #move(player, commands) {
+    if (!Array.isArray(commands)) return;
+    for (const raw of commands.slice(0, 40)) {
+      const command = cleanCommand(raw);
+      if (!command || command.seq <= player.lastSeq) continue;
+      player.lastSeq = command.seq;
+      if (player.timeCredit < command.dt) continue;
+      player.timeCredit -= command.dt;
+      this.#applyCommand(player, command);
+    }
+  }
+
+  #applyCommand(player, command) {
+    if (this.isCaught(player)) return;
+    const wantsToMove = Math.hypot(command.mx, command.mz) > 0.05;
+    player.crouching = command.crouch;
+    if (player.seatId) {
+      if (wantsToMove) this.standUp(player);
+      return;
+    }
+    if (player.busy) {
+      if (wantsToMove && !player.busy.automatic) this.interactions.cancel(player);
+      if (player.busy) return;
+    }
+    const heavy = ITEMS[player.held]?.heavy && this.#helpersNear(player) === 0;
+    const body = { x: player.x, z: player.z, yaw: player.yaw, speed: player.perks.speed ?? 1, heavy, washroom: player.washroom };
+    const speed = movePlayer(body, command, this.collision);
+    player.x = body.x;
+    player.z = body.z;
+    player.yaw = body.yaw;
+    player.lastMoveAt = this.time;
+    if (speed > 0) {
+      player.emoteUntil = 0;
+      player.movingAs = command.crouch ? 'sneak' : speed > PLAYER.walkSpeed * 1.25 ? 'run' : 'walk';
+      if (player.movingAs === 'run') this.#runningNoise(player);
+    } else {
+      player.movingAs = null;
+    }
+  }
+
+  #helpersNear(player) {
+    let count = 0;
+    for (const other of this.players.values()) if (other !== player && distance(other, player) < 2.2) count++;
+    return count;
+  }
+
+  #runningNoise(player) {
+    if ((player.nextStepNoiseAt ?? 0) > this.time) return;
+    player.nextStepNoiseAt = this.time + 0.9;
+    this.makeNoise({ x: player.x, z: player.z, radius: 4.5 * (player.perks.quiet ?? 1), kind: 'footsteps', source: player.id });
+  }
+
+  #quickMessage(player, text) {
+    this.speak(player, text, 2.8, 'shout');
+    this.tellEveryone('chat', { from: player.name, playerId: player.id, text, quick: true });
+  }
+
+  emote(player, name) {
+    if (this.isCaught(player) || player.busy) return;
+    player.emoteName = name;
+    player.emoteUntil = this.time + (name === 'dance' ? 4 : 2.2);
+    this.emit('emoted', { playerId: player.id, emote: name });
+    this.playSound(`emote:${name}`, player);
+  }
+
+  // ===========================================================================
+  // Seats, items, objects
+  // ===========================================================================
+
+  sitDown(player, seat) {
+    if (!seat || this.seatOccupants.has(seat.id)) return;
+    this.seatOccupants.set(seat.id, player.id);
+    player.seatId = seat.id;
+    player.x = seat.x;
+    player.z = seat.z;
+    player.yaw = seat.heading;
+    player.crouching = false;
+    this.playSound('chair', seat);
+    this.emit('satDown', { playerId: player.id, seatId: seat.id });
+  }
+
+  standUp(player) {
+    const seat = findSeat(player.seatId);
+    if (!seat) return;
+    this.seatOccupants.delete(seat.id);
+    player.seatId = null;
+    player.x = seat.approach.x;
+    player.z = seat.approach.z;
+    this.collision.resolve(player, PLAYER.radius);
+  }
+
+  giveItem(player, item) {
+    player.held = item;
+    player.heldSince = this.time;
+    this.touchHud();
+  }
+
+  dropItem(item, position, by) {
+    const id = String(this.nextDropId++);
+    this.drops.set(id, { id, item, x: position.x, z: position.z, by, at: this.time });
+    this.touchObject(null);
+  }
+
+  touchObject() { this.objectVersion++; }
+  touchHud() { this.hudVersion++; }
+
+  /** Leave a prank on an object. */
+  arm(objectId, effectId, by) {
+    const state = this.objects.get(objectId);
+    const effect = EFFECTS[effectId];
+    if (!state || !effect) return;
+    for (const other of effect.cancels ?? []) delete state.effects[other];
+    state.effects[effectId] = { by, at: this.time };
+    this.touchObject(objectId);
+    this.emit('prankSet', { objectId, effect: effectId, playerId: by });
+    if (effect.trigger === 'now') this.#goOffNow(objectId, effectId, by);
+  }
+
+  disarm(objectId, effectId) {
+    const state = this.objects.get(objectId);
+    if (state && effectId) delete state.effects[effectId];
+    this.touchObject(objectId);
+  }
+
+  isArmed(trigger) {
+    for (const state of this.objects.values()) {
+      for (const id of Object.keys(state.effects)) if (EFFECTS[id].trigger === trigger) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Somebody is about to use something. Sets off a prank that was waiting for it.
+   * @returns {Array} the pranks that went off
+   */
+  triggerPranks(trigger, victim, objectId = null) {
+    if (BOSS_ONLY_TRIGGERS.has(trigger) && victim !== this.boss) return [];
+    for (const [id, state] of this.objects) {
+      if (objectId && id !== objectId) continue;
+      for (const [effectId, info] of Object.entries(state.effects)) {
+        const effect = EFFECTS[effectId];
+        if (effect.trigger !== trigger) continue;
+        // One prank at a time, so each gets its own moment.
+        delete state.effects[effectId];
+        this.touchObject(id);
+        this.#prankWentOff({ id: effectId, ...effect }, info.by, victim, findObject(id));
+        victim.onPrank(effect);
+        return [{ id: effectId, by: info.by, ...effect }];
+      }
+    }
+    return [];
+  }
+
+  #prankWentOff(effect, by, victim, object) {
+    const player = this.playerById(by);
+    if (player) {
+      player.stats.pranks++;
+      this.awardPoints(player, effect.points, effect.name);
+    }
+    if (effect.sound) this.playSound(effect.sound, object);
+    if (effect.noisy) this.makeNoise({ x: object.x, z: object.z, radius: effect.noisy, kind: 'prank', source: by });
+    if (victim !== this.boss) this.boss.irritation = clamp(this.boss.irritation + effect.irritation * 0.5, 0, 100);
+    this.endlessMeter = Math.min(100, this.endlessMeter + effect.irritation * 1.6);
+    this.tellEveryone('prank', { effect: effect.id, name: effect.name, victimId: victim?.id ?? null, by, x: object.x, z: object.z });
+    this.emit('prankTriggered', { effect: effect.id, victimId: victim?.id ?? null, playerId: by });
+  }
+
+  /** Lights, music and other pranks that everybody notices at once. */
+  #goOffNow(objectId, effectId, by) {
+    const effect = { id: effectId, ...EFFECTS[effectId] };
+    const object = findObject(objectId);
+    const bossNotices = !['scolding', 'meeting'].includes(this.boss.state) && this.loudnessAt(object, effect.noisy ?? 6, this.boss) > 0.05;
+    this.#prankWentOff(effect, by, bossNotices ? this.boss : null, object);
+    if (bossNotices) {
+      this.boss.onPrank(effect);
+    } else {
+      this.coworkers.find((person) => distance(person, object) < 9 && person.isFree)?.say(this.random.pick(effect.lines));
+    }
+  }
+
+  // ===========================================================================
+  // Sound and vision
+  // ===========================================================================
+
+  /** 0 = silent, 1 = right next to it. Walls muffle sound. */
+  loudnessAt(source, radius, listener) {
+    const muffled = radius * 0.86 ** Math.min(6, this.collision.wallsBetween(source, listener));
+    return clamp(1 - distance(source, listener) / muffled, 0, 1);
+  }
+
+  makeNoise(noise) {
+    const loudness = this.loudnessAt(noise, noise.radius, this.boss);
+    if (loudness > 0) this.boss.hear(noise, loudness);
+    for (const person of this.coworkers) {
+      if (person.state === 'sleeping' && distance(person, noise) < noise.radius * 0.5 && this.random.chance(0.5)) {
+        person.state = 'routine';
+        person.start(person.reactOnTheSpot({ lines: LINES.wakeUp, pose: 'shocked' }));
+      }
+    }
+  }
+
+  isDark(position) {
+    if (!this.objects.get('lightSwitch').effects.lightsOff) return false;
+    const lights = zoneAt(position)?.lights;
+    return lights === 'office' || lights === 'cabin';
+  }
+
+  commentOnWeather(person) {
+    const { effects } = this.objects.get('acPanel');
+    if (effects.freezing) person.mutter('coldAc', 0.25);
+    if (effects.boiling) person.mutter('hotAc', 0.25);
+  }
+
+  #updateDoors() {
+    this.openDoors.clear();
+    for (const door of FLOORPLAN.doors) {
+      if (door.locked) continue;
+      const middle = { x: (door.x1 + door.x2) / 2, z: (door.z1 + door.z2) / 2 };
+      for (const person of this.people()) {
+        if (distance(person, middle) < 1.05) { this.openDoors.add(door.id); break; }
+      }
+    }
+  }
+
+  // ===========================================================================
+  // Special actions used by InteractionManager
+  // ===========================================================================
+
+  callBoss(player) {
+    const phone = findObject('bossPhone');
+    this.playSound(this.objects.get('bossPhone').effects.chickenRing ? 'chicken' : 'phoneRing', phone);
+    const { boss } = this;
+    const canHear = boss.isInCabin || distance(boss, FLOORPLAN.spots.bossDoor) < 18;
+    if (canHear && !['scolding', 'meeting'].includes(boss.state)) boss.start(boss.answerPhone());
+    else this.tell(player, 'hint', { text: 'It rings and rings. He is too far away to hear it.' });
+  }
+
+  announce(player, text) {
+    this.tellEveryone('announcement', { from: player.name, text });
+    this.playSound('announcement', findObject('receptionMic'));
+    const crowd = this.random.shuffle(this.coworkers.filter((person) => person.isFree)).slice(0, 6);
+    crowd.forEach((person, i) => person.start(person.gatherAt(FLOORPLAN.assembly[i * 2], 16)));
+    if (!['scolding', 'meeting'].includes(this.boss.state)) {
+      this.boss.irritation = clamp(this.boss.irritation + 8, 0, 100);
+      if (this.random.chance(0.6)) this.boss.start(this.boss.investigate(FLOORPLAN.spots.receptionDesk));
+    }
+  }
+
+  startTour(player, person) {
+    person.start(person.followGuide(player, 120));
+  }
+
+  crossWires(player, person) {
+    this.say(player, `${person.name}! Somebody is looking for you. It sounded important.`);
+    const first = player.wire && this.coworker(player.wire);
+    if (first && first !== person) {
+      player.wire = null;
+      person.interrupt(person.listenTo(player, 2));
+      first.start(first.meetInConfusion(person));
+      this.awardPoints(player, 40, 'crossed the wires');
+    } else {
+      player.wire = person.id;
+      person.say('Me? Who? Where? ...I will wait right here.');
+      person.interrupt(person.listenTo(player, 2));
+    }
+  }
+
+  blame(player, other) {
+    const amount = Math.min(35, player.suspicion);
+    this.suspicion.add(player, -amount, null);
+    this.suspicion.add(other, amount, `${player.name} blamed you`);
+    this.say(player, `It was ${other.name}! I saw everything!`);
+    this.tellEveryone('hint', { text: `${player.name} blamed ${other.name}!` });
+  }
+
+  moveBreakfastToBoss() {
+    const effect = this.objects.get('snackShelf').effects.rubberBreakfast;
+    if (effect) this.playSound('boing', this.peon);
+  }
+
+  // ===========================================================================
+  // Getting caught
+  // ===========================================================================
+
+  isCaught(player) { return player.caughtUntil > this.time; }
+
+  catchPlayer(player, reason) {
+    if (this.isCaught(player) || this.phase !== 'playing') return;
+    if (player.busy) this.interactions.cancel(player);
+    player.caughtUntil = this.time + CAUGHT_SECONDS;
+    player.sentToDesk = false;
+    player.stats.caught++;
+    if (this.mode !== MODES.SANDBOX) {
+      player.strikes++;
+      player.points = Math.max(0, player.points - CAUGHT_PENALTY);
+    }
+    if (player.held === 'bossPen') this.disarm('bossDrawer', 'missingPen');
+    if (player.held && ITEMS[player.held].shady) this.giveItem(player, null);
+    this.suspicion.countOffence(player.id);
+    this.boss.scold(player);
+    this.say(player, 'playerCaught');
+    this.playSound('caught', player);
+    this.tellEveryone('caught', { playerId: player.id, name: player.name, reason, strikes: player.strikes });
+    this.emit('caught', { playerId: player.id });
+    if (this.mode === MODES.ENDLESS && player.strikes >= 3) this.#checkEndless(true);
+  }
+
+  /** After the scolding: back to your desk. */
+  #releaseCaught(player) {
+    if (player.sentToDesk || this.isCaught(player)) return;
+    player.sentToDesk = true;
+    if (player.seatId) this.seatOccupants.delete(player.seatId);
+    player.seatId = null;
+    const seat = findSeat(player.deskId);
+    Object.assign(player, seat.approach);
+    this.collision.resolve(player, PLAYER.radius);
+    this.tell(player, 'sentToDesk', {});
+    if (!this.seatOccupants.has(seat.id)) this.sitDown(player, seat);
+  }
+
+  // ===========================================================================
+  // Points, messages, events
+  // ===========================================================================
+
+  awardPoints(player, amount, reason) {
+    const points = Math.round(amount * (player.perks.score ?? 1));
+    player.points += points;
+    if (reason) this.tell(player, 'points', { points, reason });
+  }
+
+  /** A line for a player's character. `key` as in Agent.say(). */
+  say(player, key, words = {}) {
+    const text = fill(LINES[key] ? this.random.pick(LINES[key]) : key, words);
+    this.speak(player, text, 3, 'talk');
+  }
+
+  speak(person, text, seconds, mood) { this.tellEveryone('speech', { id: person.id, text, seconds, mood }); }
+  playSound(name, position) { this.tellEveryone('sound', { name, x: position?.x ?? 0, z: position?.z ?? 0 }); }
+  tell(player, type, data) { if (player) this.outbox.push({ to: player.id, type, ...data }); }
+  tellEveryone(type, data) { this.outbox.push({ to: null, type, ...data }); }
+
+  /** Something happened that missions may be waiting for. */
+  emit(type, data) { this.missions.handle({ type, ...data }); }
+
+  // ===========================================================================
+  // Rounds
+  // ===========================================================================
+
+  /** Start (or restart) a mission with a tidy office. */
+  startMission(missionId) {
+    if (!this.missions.start(missionId)) return false;
+    const { mission } = this.missions.current;
+    for (const state of this.objects.values()) { state.effects = {}; delete state.taken; }
+    this.drops.clear();
+    this.touchObject();
+    this.director.clear();
+    if (mission.setup?.event) this.director.schedule(mission.setup.event, mission.setup.after);
+    if (mission.setup?.peon) this.peon.setScene(mission.setup.peon);
+    this.phase = 'playing';
+    for (const player of this.players.values()) {
+      Object.assign(player, { strikes: 0, busy: null, held: null, caughtUntil: 0, sentToDesk: true, suspicion: 0 });
+      this.suspicion.forget(player.id);
+      this.placeAtStart(player);
+      this.tell(player, 'moved', {});
+    }
+    this.boss.irritation = 0;
+    this.boss.wariness = 0;
+    return true;
+  }
+
+  #checkRounds(dt) {
+    if (this.phase !== 'playing') return;
+    if (this.mode === MODES.COMPETE && this.time >= this.endsAt) {
+      this.phase = 'ended';
+      this.tellEveryone('roundEnded', { ranking: this.ranking() });
+    }
+    if (this.mode === MODES.ENDLESS && this.players.size > 0) {
+      const pressure = 1.0 + Math.min(1.6, this.time / 300);
+      if (this.time > 25) this.endlessMeter = Math.max(0, this.endlessMeter - pressure * dt);
+      this.#checkEndless(false);
+    }
+  }
+
+  #checkEndless(outOfStrikes) {
+    if (this.phase !== 'playing' || (!outOfStrikes && this.endlessMeter > 0)) return;
+    this.phase = 'ended';
+    this.tellEveryone('roundEnded', {
+      ranking: this.ranking(),
+      seconds: Math.round(this.time),
+      reason: outOfStrikes ? 'Three strikes. HR would like a word.' : 'The boss had a calm, pleasant day. How could you let this happen?',
+    });
+  }
+
+  ranking() {
+    return [...this.players.values()]
+      .map(({ id, name, characterId, points, stats }) => ({ id, name, characterId, points, pranks: stats.pranks, caught: stats.caught }))
+      .sort((a, b) => b.points - a.points);
+  }
+
+  // ===========================================================================
+  // One step of the world
+  // ===========================================================================
+
+  step(dt = TICK_SECONDS) {
+    this.time += dt;
+    this.#updateDoors();
+    for (const player of this.players.values()) this.#updatePlayer(player, dt);
+    for (const agent of [...this.agents()]) agent.update(dt);
+    this.interactions.update();
+    this.suspicion.update(dt);
+    this.missions.update(dt);
+    this.director.update(dt);
+    this.#fadeEffects();
+    this.boss.irritation = Math.max(0, this.boss.irritation - 0.25 * dt);
+    this.#checkRounds(dt);
+  }
+
+  #updatePlayer(player, dt) {
+    player.timeCredit = Math.min(0.4, player.timeCredit + dt * 1.1);
+    this.#releaseCaught(player);
+    const zoneId = zoneAt(player)?.id ?? null;
+    if (zoneId !== player.zoneId) {
+      player.zoneId = zoneId;
+      player.enteredZoneAt = this.time;
+    }
+    player.anim = this.#playerAnimation(player);
+  }
+
+  #playerAnimation(player) {
+    if (this.isCaught(player)) return 'caught';
+    if (player.busy) return player.seatId ? 'talkSit' : player.crouching ? 'crouchReach' : 'reach';
+    if (player.emoteUntil > this.time) return `emote_${player.emoteName}`;
+    if (player.seatId) return findSeat(player.seatId).kind === 'desk' ? 'type' : 'sit';
+    const moving = this.time - (player.lastMoveAt ?? -1) < 0.18 && player.movingAs;
+    if (moving) return player.movingAs;
+    return player.crouching ? 'crouch' : 'idle';
+  }
+
+  #fadeEffects() {
+    for (const [id, state] of this.objects) {
+      for (const [effectId, info] of Object.entries(state.effects)) {
+        const { lasts } = EFFECTS[effectId];
+        if (lasts && this.time - info.at > lasts) { delete state.effects[effectId]; this.touchObject(id); }
+      }
+    }
+    for (const [id, drop] of this.drops) {
+      if (this.time - drop.at > DROP_LIFETIME) { this.drops.delete(id); this.touchObject(); }
+    }
+  }
+
+  // ===========================================================================
+  // Describing the world to the players
+  // ===========================================================================
+
+  /** Everything that changes all the time, as compactly as reasonable. */
+  snapshot() {
+    const people = [];
+    for (const person of this.people()) {
+      people.push([
+        person.id, round(person.x), round(person.z), round(person.yaw), person.anim,
+        person.held ?? 0, person.seatId ?? person.seat?.id ?? 0, person.state ?? 0,
+      ]);
+    }
+    return { t: round(this.time), people, team: [...this.players.values()].map((p) => [p.id, p.points, Math.round(p.suspicion), p.strikes]) };
+  }
+
+  /** What one player needs to know about themselves. */
+  playerView(id) {
+    const player = this.players.get(id);
+    if (!player) return null;
+    return {
+      seq: player.lastSeq, x: player.x, z: player.z, yaw: player.yaw,
+      held: player.held, seatId: player.seatId, busy: Boolean(player.busy), caught: this.isCaught(player),
+      watched: this.suspicion.isWatched(id), deskId: player.deskId,
+    };
+  }
+
+  /** Objects with something special about them, and items on the floor. */
+  objectView() {
+    const objects = {};
+    for (const [id, state] of this.objects) {
+      const effects = Object.keys(state.effects);
+      if (effects.length || state.taken) objects[id] = { effects, ...(state.taken ? { taken: true } : {}) };
+    }
+    return { objects, drops: [...this.drops.values()].map(({ id, item, x, z }) => ({ id, item, x: round(x), z: round(z) })) };
+  }
+
+  /** Slow-changing information for the HUD. */
+  hudView() {
+    return {
+      mode: this.mode,
+      phase: this.phase,
+      mission: this.missions.view(),
+      event: this.director.active ? { name: this.director.active.name, title: this.director.active.title } : null,
+      endsAt: this.endsAt,
+      players: [...this.players.values()].map(({ id, name, characterId, deskId }) => ({ id, name, characterId, deskId })),
+    };
+  }
+
+  /** Numbers that move slowly: how annoyed he is, and the endless-mode meter. */
+  meterView() {
+    return { irritation: Math.round(this.boss.irritation), alert: this.boss.isAlert, endless: Math.round(this.endlessMeter) };
+  }
+
+  /** Point a player's character at something, for tests and tutorials. */
+  lookAt(player, target) { player.yaw = headingTo(player, target); }
+}
+
+const round = (value) => Math.round(value * 100) / 100;

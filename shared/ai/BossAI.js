@@ -1,0 +1,431 @@
+import { AGENT } from '../constants.js';
+import { clamp, distance, headingTo, turnTowards } from '../geometry.js';
+import { FLOORPLAN, findSeat } from '../floorplan.js';
+import { BOSS } from '../roster.js';
+import { EFFECTS } from '../effects.js';
+import { Agent } from './Agent.js';
+
+const { spots, patrol } = FLOORPLAN;
+
+/**
+ * Mr. Khurana.
+ *
+ * He works in his cabin, goes on rounds, talks to people, follows strange noises and hunts
+ * for whoever pranked him. Whether he notices a player is decided by SuspicionSystem;
+ * this class decides what he does about it.
+ */
+export class BossAI extends Agent {
+  constructor(sim) {
+    super(sim, BOSS, sim.options.bossStartsInside ? spots.bossVisitor : spots.corridorMid);
+    this.kind = 'boss';
+    this.seatAtDesk = findSeat('boss');
+    this.state = 'arriving';
+    /** 0 calm … 100 about to explode. This is the score of the whole office. */
+    this.irritation = 0;
+    /** Grows with every incident and makes him more careful for the rest of the day. */
+    this.wariness = 0;
+    /** While this lasts he is actively looking for the culprit. */
+    this.alertUntil = 0;
+    this.hasDrink = false;
+    this.breakfastWaiting = false;
+    this.teaDueAt = 60;
+    this.arrived = false;
+    /** The player he is listening to, if any. */
+    this.listeningTo = null;
+  }
+
+  get isAlert() { return this.sim.time < this.alertUntil; }
+  get isInCabin() { return this.place?.id === 'bossCabin'; }
+
+  /** He is easier to fool while his attention is somewhere else. */
+  get attention() {
+    if (this.state === 'phone') return 0.55;
+    if (this.state === 'listening') return 0.5;
+    if (this.state === 'relaxing') return 0.6;
+    if (this.state === 'working' || this.state === 'reading') return 0.8;
+    return this.isAlert ? 1.5 : 1;
+  }
+
+  // ---- Daily routine -------------------------------------------------------------
+
+  *routine() {
+    if (!this.arrived) {
+      this.state = 'arriving';
+      if (!this.isInCabin) {
+        yield* this.walkTo(spots.officeEntry);
+        this.say('bossArrives');
+        yield* this.wait(1.6, 'talk');
+      }
+      this.arrived = true;
+    }
+    for (;;) {
+      yield* this.workInCabin();
+      yield* this.doRounds();
+    }
+  }
+
+  /** A session at the desk made of a few small tasks. */
+  *workInCabin() {
+    this.state = 'walking';
+    if (distance(this, spots.bossDoor) < 14) yield* this.checkWhileWalking('nameplate', spots.bossDoor);
+    yield* this.sitAtDesk();
+    const tasks = this.sim.random.int(3, 5);
+    for (let done = 0; done < tasks; done++) {
+      const choices = [
+        [this.useComputer, 5, 'computer'],
+        [this.makeCall, 3, 'ring'],
+        [this.readFiles, 3, 'files'],
+        [this.openDrawer, 1.5, 'drawer'],
+        [this.relax, 1.5, 'awards', 'tv'],
+        [this.drink, this.hasDrink ? 6 : 0, 'drink'],
+        [this.eatBreakfast, this.breakfastWaiting ? 8 : 0, 'breakfast'],
+      ];
+      // A prank that is ready should not have to wait all day.
+      const weighted = choices.map(([task, weight, ...triggers]) =>
+        [task, weight > 0 && triggers.some((trigger) => this.sim.isArmed(trigger)) ? weight + 14 : weight]);
+      yield* this.sim.random.weighted(weighted).call(this);
+      if (this.sim.isArmed('climate')) this.sim.triggerPranks('climate', this);
+      yield* this.wait(0.8, 'sit');
+    }
+    if (!this.hasDrink && this.sim.time > this.teaDueAt) {
+      this.say('bossNoTea');
+      this.teaDueAt = this.sim.time + 70;
+      yield* this.wait(1.5, 'talkSit');
+    }
+  }
+
+  *sitAtDesk() {
+    this.state = 'walking';
+    const seated = yield* this.sitAt(this.seatAtDesk);
+    if (!seated) {
+      // Somebody is in HIS chair.
+      const culprit = this.sim.playerById(this.sim.seatOccupants.get('boss'));
+      if (culprit) { this.sim.catchPlayer(culprit, 'sitting in his chair'); return; }
+    }
+    this.state = 'working';
+    this.sim.triggerPranks('sit', this);
+    yield* this.wait(0.6, 'sit');
+  }
+
+  *useComputer() {
+    this.state = 'working';
+    yield* this.wait(1.6, 'type');
+    this.sim.triggerPranks('computer', this);
+    this.mutter('bossWork');
+    yield* this.wait(this.sim.random.range(5, 9), 'type');
+  }
+
+  *makeCall() {
+    this.state = 'phone';
+    this.sim.playSound('phoneRing', this.sim.objectAt('bossPhone'));
+    yield* this.wait(1.4, 'sit');
+    this.sim.triggerPranks('ring', this);
+    this.say('bossPhone');
+    yield* this.wait(4.5, 'phoneSit');
+    this.mutter('bossPhone', 0.8);
+    yield* this.wait(this.sim.random.range(4, 7), 'phoneSit');
+    this.state = 'working';
+  }
+
+  *readFiles() {
+    this.state = 'reading';
+    yield* this.wait(1.8, 'read');
+    this.sim.triggerPranks('files', this);
+    this.mutter('bossFiles', 0.6);
+    yield* this.wait(this.sim.random.range(4, 7), 'read');
+    this.state = 'working';
+  }
+
+  *openDrawer() {
+    yield* this.wait(1.6, 'reachSit');
+    this.sim.triggerPranks('drawer', this);
+    yield* this.wait(1.6, 'sit');
+  }
+
+  *relax() {
+    this.state = 'relaxing';
+    this.sim.triggerPranks('awards', this);
+    this.sim.triggerPranks('tv', this);
+    this.mutter('bossRelax', 0.7);
+    yield* this.wait(this.sim.random.range(4, 6), 'relax');
+    this.state = 'working';
+  }
+
+  *drink() {
+    this.state = 'drinking';
+    yield* this.wait(1.3, 'drinkSit');
+    const pranks = this.sim.triggerPranks('drink', this);
+    if (pranks.length === 0) this.mutter('bossDrink', 0.8);
+    yield* this.wait(2.4, pranks.length ? 'sit' : 'drinkSit');
+    this.hasDrink = false;
+    this.sim.touchObject('bossMug');
+    this.state = 'working';
+  }
+
+  *eatBreakfast() {
+    this.state = 'drinking';
+    yield* this.wait(1.4, 'drinkSit');
+    this.sim.triggerPranks('breakfast', this);
+    yield* this.wait(2, 'drinkSit');
+    this.breakfastWaiting = false;
+    this.state = 'working';
+  }
+
+  /** Walk around the office and have a look at everybody. */
+  *doRounds() {
+    this.state = 'patrol';
+    this.mutter('bossPatrol', 0.9);
+    const stops = this.sim.random.shuffle(patrol).slice(0, this.sim.random.int(2, 4));
+    for (const [trigger, spot] of [
+      ['printer', spots.printer], ['clock', spots.officeEntry], ['notice', spots.noticeboard],
+      ['whiteboard', spots.windowView], ['water', spots.waterDispenser],
+    ]) {
+      if (this.sim.isArmed(trigger)) stops.unshift({ ...spot, trigger });
+    }
+    for (const stop of stops) {
+      yield* this.checkWhileWalking('doorway', stop);
+      this.state = 'patrol';
+      if (stop.trigger) {
+        yield* this.wait(0.7, 'idle');
+        this.sim.triggerPranks(stop.trigger, this);
+        yield* this.wait(1.2, 'idle');
+      }
+      yield* this.lookAround(this.sim.random.range(2, 3.5));
+      if (this.sim.random.chance(0.45)) yield* this.talkToSomeone();
+    }
+  }
+
+  /** Walk somewhere and set off pranks that wait beside the cabin door. */
+  *checkWhileWalking(trigger, target) {
+    const watcher = this.#passingDoor();
+    const walk = this.walkTo(target);
+    for (;;) {
+      const dt = yield;
+      if (watcher()) this.sim.triggerPranks('doorway', this);
+      const { done } = walk.next(dt);
+      if (done) break;
+    }
+    if (distance(this, spots.bossDoor) < 1.5) this.sim.triggerPranks(trigger, this);
+  }
+
+  #passingDoor() {
+    return () => distance(this, spots.bossDoor) < 1.6 && this.sim.isArmed('doorway');
+  }
+
+  *lookAround(seconds) {
+    const start = this.yaw;
+    let time = 0;
+    while (time < seconds) {
+      const dt = yield;
+      time += dt;
+      this.anim = 'look';
+      this.yaw = turnTowards(this.yaw, start + Math.sin((time / seconds) * Math.PI * 2) * 1.3, 3 * dt);
+    }
+    this.anim = 'idle';
+  }
+
+  *talkToSomeone() {
+    const nearby = this.sim.coworkers
+      .filter((coworker) => distance(coworker, this) < 6 && coworker.isFree)
+      .sort((a, b) => distance(a, this) - distance(b, this))[0];
+    if (!nearby) return;
+    this.state = 'talking';
+    yield* this.chase(() => nearby, { speed: AGENT.walkSpeed, near: 1.25, seconds: 5, anim: 'walk' });
+    yield* this.face(nearby);
+    nearby.interrupt(nearby.listenTo(this, 3.6));
+    this.say('bossTalk', { name: nearby.name });
+    yield* this.wait(3.6, 'talk');
+    this.state = 'patrol';
+  }
+
+  // ---- Reactions ---------------------------------------------------------------------
+
+  /** A prank went off. The angrier he gets, the more likely he starts hunting. */
+  onPrank(effect) {
+    this.irritation = clamp(this.irritation + effect.irritation, 0, 100);
+    this.wariness = clamp(this.wariness + 3, 0, 60);
+    this.interrupt(this.reactAndMaybeHunt(effect));
+  }
+
+  *reactAndMaybeHunt(effect) {
+    yield* this.reactOnTheSpot(effect);
+    const anger = 0.25 + this.irritation / 160 + this.wariness / 200;
+    if (this.sim.random.chance(anger)) this.start(this.huntForPrankster());
+  }
+
+  /** Something made a noise. Loudness is 0-1. */
+  hear(noise, loudness) {
+    if (this.state === 'scolding' || this.state === 'meeting' || loudness < 0.12) return;
+    if (this.state === 'investigating' && this.sim.random.chance(0.5)) return;
+    if (this.state === 'phone' && loudness < 0.45) return;
+    if (noise.kind === 'footsteps' && loudness < 0.4) return;
+    this.start(this.investigate(noise));
+  }
+
+  *investigate(place, { hurry = false, playerId = null } = {}) {
+    this.state = 'investigating';
+    this.alertUntil = Math.max(this.alertUntil, this.sim.time + 10);
+    this.say('bossInvestigate', {}, { mood: 'suspicious' });
+    if (!this.seat) yield* this.face(place, 0.5);
+    yield* this.walkTo(place, { speed: hurry ? AGENT.hurrySpeed : AGENT.walkSpeed * 1.25, near: 0.9 });
+    this.sim.emit('bossArrivedAt', { zone: this.place?.id });
+    yield* this.lookAround(3.2);
+    const suspect = playerId && this.sim.playerById(playerId);
+    if (suspect && distance(suspect, this) < 6) yield* this.lookAround(1.5);
+    this.mutter('bossNothing', 0.9);
+    yield* this.wait(1);
+  }
+
+  *huntForPrankster() {
+    this.state = 'searching';
+    this.alertUntil = this.sim.time + 22;
+    this.say('bossHunt', {}, { mood: 'angry' });
+    yield* this.wait(1.2, 'angry');
+    yield* this.walkTo(spots.bossDoor, { speed: AGENT.hurrySpeed, anim: 'run' });
+    yield* this.lookAround(2.4);
+    const suspect = this.sim.suspicion.mostSuspected();
+    const stops = this.sim.random.shuffle(patrol.slice(0, 6)).slice(0, 2);
+    if (suspect) stops.unshift({ x: suspect.lastSeenX, z: suspect.lastSeenZ });
+    for (const stop of stops) {
+      yield* this.walkTo(stop, { speed: AGENT.walkSpeed * 1.35, near: 0.8 });
+      yield* this.lookAround(2.2);
+    }
+  }
+
+  /** Somebody told on a player. */
+  receiveReport(player, place) {
+    this.wariness = clamp(this.wariness + 5, 0, 60);
+    this.start(this.investigate(place, { hurry: true, playerId: player.id }));
+  }
+
+  /** The suspicion meter crossed the first warning. */
+  growSuspicious(player) {
+    if (this.sim.time - this.lastSpoke > 4) this.say('bossSuspicious', { name: player.name }, { mood: 'suspicious' });
+    this.alertUntil = Math.max(this.alertUntil, this.sim.time + 8);
+    if (!this.seat && (this.state === 'patrol' || this.state === 'talking')) {
+      this.interrupt(this.stareAt(player));
+    }
+  }
+
+  *stareAt(player) {
+    let left = 1.6;
+    while (left > 0) {
+      const dt = yield;
+      left -= dt;
+      this.anim = 'suspicious';
+      this.yaw = turnTowards(this.yaw, headingTo(this, player), 6 * dt);
+    }
+  }
+
+  scold(player) {
+    this.start(this.scoldScript(player));
+  }
+
+  *scoldScript(player) {
+    this.state = 'scolding';
+    this.leaveSeat();
+    const again = this.sim.suspicion.offences(player.id) > 1;
+    yield* this.chase(() => player, { near: 1.2, seconds: 3.5 });
+    yield* this.face(player, 0.25);
+    this.say(again ? 'bossRepeat' : 'bossCatch', { name: player.name }, { seconds: 4, mood: 'angry' });
+    yield* this.wait(3.6, 'scold');
+    this.alertUntil = this.sim.time + 6;
+    this.wariness = clamp(this.wariness + 4, 0, 60);
+  }
+
+  // ---- Conversations with players ----------------------------------------------------------
+
+  /** A player asks a pointless question. He has to listen. */
+  beDistracted(player, seconds) {
+    this.start(this.listenPolitely(player, seconds));
+  }
+
+  *listenPolitely(player, seconds) {
+    const wasSeated = Boolean(this.seat);
+    this.state = 'listening';
+    this.listeningTo = this.sim.players.has(player.id) ? player.id : null;
+    this.say('bossListen');
+    let left = seconds;
+    try {
+      while (left > 0) {
+        const dt = yield;
+        left -= dt;
+        this.state = 'listening';
+        if (!wasSeated) this.yaw = turnTowards(this.yaw, headingTo(this, player), 7 * dt);
+        this.anim = wasSeated ? 'talkSit' : 'listen';
+        if (distance(this, player) > 3.4) break;
+      }
+    } finally {
+      this.listeningTo = null;
+    }
+    this.say('bossListenEnd');
+    yield* this.wait(1.2, wasSeated ? 'talkSit' : 'talk');
+  }
+
+  /** A player or the peon hands him something to drink. */
+  receiveDrink(item, by) {
+    this.hasDrink = true;
+    this.teaDueAt = this.sim.time + 150;
+    if (EFFECTS[item.drink]) this.sim.arm('bossMug', item.drink, by);
+    this.sim.touchObject('bossMug');
+  }
+
+  /** The phone on his desk rings, so he hurries back to it. */
+  *answerPhone() {
+    this.state = 'walking';
+    const seated = yield* this.sitAt(this.seatAtDesk);
+    if (!seated) return;
+    this.sim.triggerPranks('sit', this);
+    this.state = 'phone';
+    yield* this.wait(0.8, 'phoneSit');
+    this.sim.emit('callAnswered', {});
+    this.say('Hello? Hello?! ...Who is breathing? WHO IS BREATHING?', {}, { mood: 'angry' });
+    this.sim.triggerPranks('ring', this);
+    yield* this.wait(4, 'phoneSit');
+    this.irritation = clamp(this.irritation + 4, 0, 100);
+    this.state = 'working';
+  }
+
+  // ---- Office events -----------------------------------------------------------------------------
+
+  /** Walk from desk to desk and check what is on every screen. */
+  *inspectScreens() {
+    this.state = 'patrol';
+    this.alertUntil = this.sim.time + 30;
+    this.say('Screen inspection! Hands off the mouse!', {}, { mood: 'angry' });
+    yield* this.wait(1.5, 'point');
+    for (const stop of this.sim.random.shuffle(patrol.slice(0, 6)).slice(0, 4)) {
+      yield* this.checkWhileWalking('doorway', stop);
+      this.state = 'patrol';
+      yield* this.lookAround(3);
+      this.mutter('bossPatrol', 0.6);
+    }
+  }
+
+  *joinDrill(point, seconds) {
+    this.state = 'patrol';
+    this.say('drill');
+    yield* this.walkTo(point, { speed: AGENT.walkSpeed * 1.3 });
+    yield* this.wait(seconds, 'idle');
+  }
+
+  *holdMeeting(seconds = 30) {
+    this.state = 'meeting';
+    this.say('bossMeeting', {}, { seconds: 4 });
+    yield* this.wait(1.4, 'talk');
+    yield* this.walkTo(spots.meetingFront, { speed: AGENT.walkSpeed * 1.2 });
+    this.yaw = Math.PI;
+    yield* this.wait(5, 'talk');
+    this.sim.emit('meetingStarted', {});
+    this.sim.triggerPranks('meeting', this);
+    let left = seconds;
+    while (left > 0) {
+      this.state = 'meeting';
+      this.mutter('bossMeetingTalk', 0.9);
+      const pause = this.sim.random.range(4, 6);
+      yield* this.wait(pause, 'present');
+      left -= pause;
+    }
+    this.sim.emit('meetingEnded', {});
+  }
+}
