@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PrintSheet } from './PrintSheet.js';
+import { COMPANY_PRINTS, COMPANY_SHEET_SIZE } from './companyPrints.js';
 import { SURFACES, createSurfaceTexture } from './surfaces.js';
 import { createCanvas } from './canvas.js';
 
@@ -27,7 +28,8 @@ const cutaway = (isPerson) => /* glsl */ `
     hidden = max(hidden, uOpen * (1.0 - smoothstep(flatReach - 0.7, flatReach - 0.34, ahead)) * smoothstep(0.95, 1.12, vWorldPlace.y));`}
     hidden = max(hidden, 1.0 - smoothstep(0.3, 0.62, length(fromCamera)));
     float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-    if (hidden * min(uCutaway, 1.0) > grain) discard;
+    // The small margin keeps single dots from falling out of things that are hardly hidden.
+    if (hidden * min(uCutaway, 1.0) > grain * 0.92 + 0.06) discard;
   }
 `;
 
@@ -39,6 +41,7 @@ const cutaway = (isPerson) => /* glsl */ `
  *   overhead         the same, for things on the ceiling (hidden when looking from above)
  *   person           characters: like solid, with a soft bright edge
  *   print            pictures from the print sheet
+ *   signs            signs of the other companies, from a sheet of their own
  *   floor:<surface>  repeating textures (see surfaces.js), also wall: and ceiling:
  *   glass            see-through panes, glass:<surface> with a pattern
  *   shade, light     soft dark and bright patches on the floor
@@ -49,6 +52,7 @@ export class MaterialLibrary {
     this.anisotropy = anisotropy;
     this.environment = quality.shiny ? environment : null;
     this.sheet = new PrintSheet(quality, anisotropy);
+    this.signs = new PrintSheet(quality, anisotropy, COMPANY_PRINTS, COMPANY_SHEET_SIZE);
     this.materials = new Map();
     this.textures = new Map();
     this.uniforms = {
@@ -72,6 +76,7 @@ export class MaterialLibrary {
     for (const material of this.materials.values()) material.dispose();
     for (const texture of this.textures.values()) texture.dispose();
     this.sheet.texture.dispose();
+    this.signs.texture.dispose();
   }
 
   #create(name) {
@@ -80,7 +85,8 @@ export class MaterialLibrary {
       case 'solid':
       case 'overhead': return this.#patch(this.#base({ vertexColors: true }), { perVertex: true });
       case 'person': return this.#patch(this.#base({ vertexColors: true }), { perVertex: true, isPerson: true });
-      case 'print': return this.#patch(this.#base({ map: this.sheet.texture, vertexColors: true, alphaTest: 0.5, roughness: 0.6 }), { perVertex: true });
+      case 'print':
+      case 'signs': return this.#patch(this.#base({ map: this[kind === 'print' ? 'sheet' : 'signs'].texture, vertexColors: true, alphaTest: 0.5, roughness: 0.6 }), { perVertex: true });
       case 'floor': return this.#base({ map: this.texture(surface), vertexColors: true, roughness: SURFACES[surface].roughness });
       case 'wall': return this.#patch(this.#base({ map: this.texture(surface), vertexColors: true, roughness: SURFACES[surface].roughness }), {});
       // Ceilings face away from the light, so they glow a little by themselves.

@@ -83,7 +83,7 @@ export class GeometryBatch {
 
   // ---- Shapes ---------------------------------------------------------------------------
 
-  /** Box with softly rounded edges. x/y/z is the centre of the bottom. */
+  /** Box with softly rounded edges. x/y/z is the centre of the bottom. `bevel: 0` saves triangles on small things. */
   box(x, y, z, width, height, depth, options = {}) {
     const bevel = Math.min(options.bevel ?? 0.012, width / 2.2, height / 2.2, depth / 2.2);
     this.add(bevelledBox(x, y + height / 2, z, width, height, depth, bevel), options);
@@ -203,6 +203,7 @@ function bevelledBox(cx, cy, cz, width, height, depth, bevel) {
       const corners = [side, side | u, side | u | v, side | v];
       quad(...corners.map((corner) => indexOf(corner, axis)), side === 0);
     }
+    if (bevel === 0) continue;
     // The four edges that run along this axis.
     const other = [(axis + 1) % 3, (axis + 2) % 3];
     for (const su of [0, u]) {
@@ -214,7 +215,7 @@ function bevelledBox(cx, cy, cz, width, height, depth, bevel) {
       }
     }
   }
-  for (let corner = 0; corner < 8; corner++) {
+  for (let corner = 0; corner < 8 && bevel > 0; corner++) {
     const odd = ((corner & 1) + ((corner >> 1) & 1) + ((corner >> 2) & 1)) % 2;
     if (odd) indices.push(indexOf(corner, 0), indexOf(corner, 1), indexOf(corner, 2));
     else indices.push(indexOf(corner, 0), indexOf(corner, 2), indexOf(corner, 1));

@@ -4,6 +4,7 @@ import { CollisionWorld } from './CollisionWorld.js';
 import { NavigationSystem } from './NavigationSystem.js';
 import { FLOORPLAN, findObject, findSeat, zoneAt } from './floorplan.js';
 import { COWORKERS, PLAYER_DESKS, findCharacter } from './roster.js';
+import { NEIGHBOURS } from './neighbours.js';
 import { EFFECTS } from './effects.js';
 import { ITEMS } from './items.js';
 import { LINES, fill } from './dialogue.js';
@@ -11,6 +12,7 @@ import { cleanCommand, movePlayer } from './PlayerMotion.js';
 import { BossAI } from './ai/BossAI.js';
 import { CoworkerAI } from './ai/CoworkerAI.js';
 import { PeonAI } from './ai/PeonAI.js';
+import { NeighbourAI } from './ai/NeighbourAI.js';
 import { SuspicionSystem } from './SuspicionSystem.js';
 import { InteractionManager } from './InteractionManager.js';
 import { MissionManager } from './MissionManager.js';
@@ -50,9 +52,10 @@ export class GameSimulation {
    *   difficulty  1 is normal, higher means a sharper boss
    *   events      surprise events on or off
    *   bossStartsInside  skip his arrival
+   *   neighbours  people in the other companies on the floor
    */
   constructor(options = {}) {
-    this.options = { mode: MODES.SANDBOX, difficulty: 1, events: true, bossStartsInside: true, ...options };
+    this.options = { mode: MODES.SANDBOX, difficulty: 1, events: true, bossStartsInside: true, neighbours: true, ...options };
     this.mode = this.options.mode;
     this.difficulty = this.options.difficulty;
     this.time = 0;
@@ -75,6 +78,7 @@ export class GameSimulation {
     this.peon = new PeonAI(this);
     this.coworkers = COWORKERS.map((profile) => new CoworkerAI(this, profile));
     this.visitors = [];
+    this.neighbours = this.options.neighbours ? NEIGHBOURS.map((profile) => new NeighbourAI(this, profile)) : [];
 
     this.suspicion = new SuspicionSystem(this);
     this.interactions = new InteractionManager(this);
@@ -109,6 +113,7 @@ export class GameSimulation {
     yield this.peon;
     yield* this.coworkers;
     yield* this.visitors;
+    yield* this.neighbours;
   }
 
   *agents() {
@@ -116,12 +121,14 @@ export class GameSimulation {
     yield this.peon;
     yield* this.coworkers;
     yield* this.visitors;
+    yield* this.neighbours;
   }
 
   /** Characters who may notice mischief. */
   *witnesses() {
     yield* this.coworkers;
     yield* this.visitors;
+    yield* this.neighbours;
   }
 
   playerById(id) { return this.players.get(id) ?? null; }
@@ -483,11 +490,13 @@ export class GameSimulation {
 
   #updateDoors() {
     this.openDoors.clear();
+    const walking = [...this.people()].filter((person) => !person.seat && !person.seatId);
     for (const door of FLOORPLAN.doors) {
       if (door.locked) continue;
-      const middle = { x: (door.x1 + door.x2) / 2, z: (door.z1 + door.z2) / 2 };
-      for (const person of this.people()) {
-        if (distance(person, middle) < 1.05) { this.openDoors.add(door.id); break; }
+      const x = (door.x1 + door.x2) / 2;
+      const z = (door.z1 + door.z2) / 2;
+      for (const person of walking) {
+        if (Math.abs(person.x - x) < 1.05 && Math.hypot(person.x - x, person.z - z) < 1.05) { this.openDoors.add(door.id); break; }
       }
     }
   }

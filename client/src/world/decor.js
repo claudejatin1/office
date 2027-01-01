@@ -1,44 +1,107 @@
-import { FLOORPLAN, HEADING, at } from '../../../shared/floorplan.js';
+import { FLOORPLAN, HEADING, at, inOffice, zoneAt } from '../../../shared/floorplan.js';
 import { CEILING_HEIGHT } from '../../../shared/constants.js';
+import { isOtherOffice } from './structure.js';
 
 const { atrium } = FLOORPLAN;
 const LAMP = { colour: '#fff6e0', finish: 'glow' };
+const INK = '#23262d';
 
-/** Lamps, pictures, signs and everything else that hangs on walls and ceilings. */
-export function buildDecor(batchAt, sheet) {
-  const world = new Decorator(batchAt, sheet);
-  hangLamps(world);
-  hangPictures(world);
-  putUpSigns(world);
-  dressAtrium(world);
+/** Lamps, pictures, signs and everything else that hangs on walls and ceilings of the shared areas and our office. */
+export function buildDecor(batchAt, sheets) {
+  const floor = new Decorator(batchAt, sheets, at);
+  const office = new Decorator(batchAt, sheets, inOffice);
+  lightOffice(office);
+  lightSharedAreas(floor);
+  decorateOffice(office);
+  decorateSharedAreas(floor);
+  putUpDoorSigns(floor);
+  dressAtrium(floor);
 }
 
 class Decorator {
-  constructor(batchAt, sheet) {
+  /** @param {(x: number, y: number) => {x:number,z:number}} place  turns plan positions into world positions */
+  constructor(batchAt, { sheet, signs }, place) {
     this.batchAt = batchAt;
     this.sheet = sheet;
+    this.signs = signs;
+    this.place = place;
   }
 
   /** Draw around a plan position. */
   here(x, y, heading, draw) {
-    const { x: wx, z: wz } = at(x, y);
+    const { x: wx, z: wz } = this.place(x, y);
     const batch = this.batchAt(wx, wz);
     batch.inside(wx, 0, wz, heading, () => draw(batch));
   }
+
+  /** The same for things on the ceiling. They disappear when the camera looks down from above it. */
+  overhead(x, y, heading, draw) {
+    this.here(x, y, heading, (batch) => {
+      batch.usualGroup = 'overhead';
+      draw(batch);
+      batch.usualGroup = 'solid';
+    });
+  }
+
+  /** A picture on a wall. x/y is a point on the wall's middle line, `face` the way it looks. */
+  picture(x, y, face, height, width, print, { frame = null, offset = 0.088, finish = 'satin', isSign = false } = {}) {
+    this.here(x, y, HEADING[face], (batch) => {
+      const uv = (isSign ? this.signs : this.sheet).uv(print);
+      const tall = width / uv.ratio;
+      if (frame) batch.box(0, height - tall / 2 - 0.035, offset - 0.004, width + 0.07, tall + 0.07, 0.03, { colour: frame, finish: 'satin', bevel: 0.008 });
+      batch.panel(0, height, offset + (frame ? 0.013 : 0), width, tall, { group: isSign ? 'signs' : 'print', uv, finish });
+    });
+  }
+
+  // ---- Lamps ----------------------------------------------------------------------------
 
   /** Soft circle of light on the floor. */
   pool(x, y, size = 2.6) {
     this.here(x, y, 0, (batch) => batch.panel(0, 0.02, 0, size, size, { facing: 'up', group: 'light', uv: { u1: 0, v1: 0, u2: 0.5, v2: 1 } }));
   }
 
-  /** A picture on a wall. x/y is a point on the wall's middle line, `face` the way it looks. */
-  picture(x, y, face, height, width, print, { frame = null, offset = 0.088, finish = 'satin' } = {}) {
-    this.here(x, y, HEADING[face], (batch) => {
-      const uv = this.sheet.uv(print);
-      const tall = width / uv.ratio;
-      if (frame) batch.box(0, height - tall / 2 - 0.035, offset - 0.004, width + 0.07, tall + 0.07, 0.03, { colour: frame, finish: 'satin', bevel: 0.008 });
-      batch.panel(0, height, offset + (frame ? 0.013 : 0), width, tall, { group: 'print', uv, finish });
+  roundLight(x, y, size = 0.24) {
+    this.overhead(x, y, 0, (batch) => {
+      batch.cylinder(0, CEILING_HEIGHT - 0.035, 0, size, 0.035, { colour: '#ffffff', finish: 'satin', sides: 24 });
+      batch.cylinder(0, CEILING_HEIGHT - 0.045, 0, size * 0.88, 0.012, { ...LAMP, sides: 24 });
     });
+    this.pool(x, y, 3);
+  }
+
+  ringLight(x, y, height = 2.62) {
+    this.overhead(x, y, 0, (batch) => {
+      batch.ring(0, height, 0, 0.42, 0.035, { colour: '#17181c', finish: 'satin' });
+      batch.ring(0, height - 0.03, 0, 0.42, 0.02, LAMP);
+      for (const angle of [0, 2.1, 4.2]) batch.bar([Math.cos(angle) * 0.42, height, Math.sin(angle) * 0.42], [Math.cos(angle) * 0.1, CEILING_HEIGHT, Math.sin(angle) * 0.1], 0.004, { colour: '#17181c', sides: 4 });
+    });
+    this.pool(x, y, 2.8);
+  }
+
+  yellowTile(x, y) {
+    this.overhead(x, y, 0, (batch) => {
+      batch.box(0, CEILING_HEIGHT - 0.05, 0, 1.0, 0.05, 1.0, { colour: '#f5b81c', finish: 'softGlow', bevel: 0.01 });
+      batch.box(0, CEILING_HEIGHT - 0.06, 0, 0.8, 0.02, 0.8, { colour: '#ffd45e', finish: 'softGlow', bevel: 0.006 });
+    });
+  }
+
+  /** White dome on a cord. */
+  domeLight(x, y) {
+    this.overhead(x, y, 0, (batch) => {
+      batch.bar([0, CEILING_HEIGHT, 0], [0, 2.4, 0], 0.005, { colour: INK, sides: 4 });
+      batch.turned(0, 2.12, 0, [[0.24, 0], [0.235, 0.05], [0.19, 0.17], [0.09, 0.26], [0.03, 0.29]], { colour: '#fbfaf5', finish: 'gloss', sides: 22 });
+      batch.sphere(0, 2.14, 0, 0.085, LAMP);
+    });
+    this.pool(x, y, 2.4);
+  }
+
+  /** White glass ball on a cord. */
+  globe(x, y, height, size) {
+    this.overhead(x, y, 0, (batch) => {
+      batch.bar([0, 2.84, 0], [0, height + size, 0], 0.005, { colour: '#17181c', sides: 4 });
+      batch.sphere(0, height, 0, size, { ...LAMP, sides: 18 });
+      batch.cylinder(0, height + size * 0.9, 0, 0.03, 0.05, { colour: '#17181c' });
+    });
+    this.pool(x, y, 2.2);
   }
 }
 
@@ -46,99 +109,68 @@ class Decorator {
 // Lamps
 // ---------------------------------------------------------------------------
 
-function hangLamps(office) {
+function lightOffice(office) {
   const top = CEILING_HEIGHT;
-  // Everything up here disappears when the camera looks down from above the ceiling.
-  const world = {
-    pool: (...place) => office.pool(...place),
-    here: (x, y, heading, draw) => office.here(x, y, heading, (batch) => {
-      batch.usualGroup = 'overhead';
-      draw(batch);
-      batch.usualGroup = 'solid';
-    }),
-  };
-  const roundLight = (x, y, size = 0.24) => {
-    world.here(x, y, 0, (batch) => {
-      batch.cylinder(0, top - 0.035, 0, size, 0.035, { colour: '#ffffff', finish: 'satin', sides: 24 });
-      batch.cylinder(0, top - 0.045, 0, size * 0.88, 0.012, { ...LAMP, sides: 24 });
-    });
-    world.pool(x, y, 3);
-  };
-  const ringLight = (x, y, height = 2.62) => {
-    world.here(x, y, 0, (batch) => {
-      batch.ring(0, height, 0, 0.42, 0.035, { colour: '#17181c', finish: 'satin' });
-      batch.ring(0, height - 0.03, 0, 0.42, 0.02, LAMP);
-      for (const angle of [0, 2.1, 4.2]) batch.bar([Math.cos(angle) * 0.42, height, Math.sin(angle) * 0.42], [Math.cos(angle) * 0.1, top, Math.sin(angle) * 0.1], 0.004, { colour: '#17181c', sides: 4 });
-    });
-    world.pool(x, y, 2.8);
-  };
-  const yellowTile = (x, y) => world.here(x, y, 0, (batch) => {
-    batch.box(0, top - 0.05, 0, 1.0, 0.05, 1.0, { colour: '#f5b81c', finish: 'softGlow', bevel: 0.01 });
-    batch.box(0, top - 0.06, 0, 0.8, 0.02, 0.8, { colour: '#ffd45e', finish: 'softGlow', bevel: 0.006 });
-  });
-
-  // Office 324 and its rooms
-  for (const x of [7.4, 9.6, 11.8, 13.5]) for (const y of [16.1, 18.0, 19.8]) roundLight(x, y);
-  for (const [x, y] of [[12.0, 21.75], [13.6, 21.75], [7.8, 12.9], [7.8, 14.4], [10.8, 13.4], [12.9, 13.4]]) roundLight(x, y);
+  for (const x of [7.4, 9.6, 11.8, 13.5]) for (const y of [16.1, 18.0, 19.8]) office.roundLight(x, y);
+  for (const [x, y] of [[12.0, 21.75], [13.6, 21.75], [7.8, 12.9], [7.8, 14.4], [10.8, 13.4], [12.9, 13.4]]) office.roundLight(x, y);
+  // Air vents
   for (const [x, y] of [[8.5, 19.0], [12.6, 17.0], [9.6, 17.0]]) {
-    world.here(x, y, 0, (batch) => {
+    office.overhead(x, y, 0, (batch) => {
       batch.box(0, top - 0.05, 0, 0.9, 0.05, 0.9, { colour: '#f7f7f4', finish: 'satin' });
       for (const z of [-0.3, 0.3]) batch.box(0, top - 0.058, z, 0.7, 0.015, 0.05, { colour: '#5a606b' });
       batch.box(0, top - 0.056, 0, 0.42, 0.012, 0.42, { colour: '#dcded9' });
     });
   }
-  world.here(9.66, 22.1, 0, (batch) => {
+  // The boss has a golden one.
+  office.overhead(9.66, 22.1, 0, (batch) => {
     batch.bar([0, top, 0], [0, 2.45, 0], 0.006, { colour: '#8a5a30', sides: 5 });
     batch.turned(0, 2.2, 0, [[0.26, 0], [0.2, 0.18], [0.05, 0.26]], { colour: '#d9a441', finish: 'metal' });
     batch.cylinder(0, 2.2, 0, 0.22, 0.01, LAMP);
   });
-  world.pool(9.66, 22.1, 2.8);
+  office.pool(9.66, 22.1, 2.8);
+}
 
-  // Corridors
-  for (let y = 1.4; y < 43.5; y += 3.3) { ringLight(0.93, y); if (y + 1.65 < 43.5) yellowTile(0.93, y + 1.65); }
-  for (const x of [3.2, 6.4]) ringLight(x, 27.15);
-  yellowTile(4.8, 27.15);
-  for (const y of [22.3, 24.8]) ringLight(6.75, y);
-  yellowTile(6.75, 23.55);
-  roundLight(3.6, 4.8);
+function lightSharedAreas(floor) {
+  const top = CEILING_HEIGHT;
+  // Main corridor: rings and yellow tiles in turn
+  for (let y = 2.3; y < 44.5; y += 3.3) { floor.ringLight(0.93, y); if (y + 1.65 < 44.5) floor.yellowTile(0.93, y + 1.65); }
+  // First, second and last passage on the right
+  for (const x of [3.6, 6.2, 8.7]) floor.ringLight(x, 4.08);
+  for (const x of [4.9, 7.45]) floor.yellowTile(x, 4.08);
+  for (const x of [3.2, 6.6]) floor.ringLight(x, 27.15);
+  floor.yellowTile(4.9, 27.15);
+  for (const y of [22.3, 24.8]) floor.ringLight(7.55, y);
+  floor.yellowTile(7.55, 23.55);
+  for (const x of [3.3, 5.5]) floor.ringLight(x, 44.25);
+  floor.yellowTile(4.4, 44.25);
+  floor.ringLight(6.95, 43.2);
 
-  // Reception: white domes under the wooden ceiling
-  for (const [x, y] of [[-1.05, -1.0], [-1.05, -1.7], [-1.05, -2.4], [-3.4, -1.9], [1.3, -2.9], [2.9, -2.6]]) {
-    world.here(x, y, 0, (batch) => {
-      batch.bar([0, top, 0], [0, 2.4, 0], 0.005, { colour: '#23262d', sides: 4 });
-      batch.turned(0, 2.12, 0, [[0.24, 0], [0.235, 0.05], [0.19, 0.17], [0.09, 0.26], [0.03, 0.29]], { colour: '#fbfaf5', finish: 'gloss', sides: 22 });
-      batch.sphere(0, 2.14, 0, 0.085, LAMP);
-    });
-    world.pool(x, y, 2.4);
-  }
+  // Reception and lobby: white domes under the wooden ceiling
+  for (const [x, y] of [[3.35, -0.95], [4.15, -0.95], [4.95, -0.95], [1.5, -2.9], [8.0, -1.9], [8.4, -4.3], [7.8, -6.6], [1.0, -0.6]]) floor.domeLight(x, y);
 
   // Café: a black grid, a yellow band and white globes
-  for (let x = -3.2; x <= 3.4; x += 1.1) world.here(x, -6.1, 0, (batch) => batch.box(0, 2.84, 0, 0.05, 0.08, 4.55, { colour: '#17181c' }));
-  for (let y = -7.7; y <= -4.5; y += 0.8) world.here(0, y, 0, (batch) => batch.box(0, 2.84, 0, 8.6, 0.06, 0.05, { colour: '#17181c' }));
-  world.here(0, -4.3, 0, (batch) => batch.box(0, 2.68, 0, 9.0, 0.3, 0.16, { colour: '#f5b81c', finish: 'satin' }));
-  for (const [x, y, height, size] of [[-1.75, -5.2, 2.05, 0.17], [1.35, -5.35, 2.2, 0.2], [-1.75, -6.95, 2.2, 0.2], [0.2, -6.5, 1.95, 0.15], [2.3, -7.1, 2.1, 0.17], [-0.3, -5.0, 2.3, 0.13], [0.6, -7.2, 2.35, 0.13]]) {
-    world.here(x, y, 0, (batch) => {
-      batch.bar([0, 2.84, 0], [0, height + size, 0], 0.005, { colour: '#17181c', sides: 4 });
-      batch.sphere(0, height, 0, size, { ...LAMP, sides: 18 });
-      batch.cylinder(0, height + size * 0.9, 0, 0.03, 0.05, { colour: '#17181c' });
-    });
-    world.pool(x, y, 2.2);
-  }
+  for (let x = 2.35; x <= 6.7; x += 0.86) floor.overhead(x, -3.93, 0, (batch) => batch.box(0, 2.84, 0, 0.05, 0.08, 3.5, { colour: '#17181c' }));
+  for (let y = -5.2; y <= -2.6; y += 0.85) floor.overhead(4.5, y, 0, (batch) => batch.box(0, 2.84, 0, 5.8, 0.06, 0.05, { colour: '#17181c' }));
+  floor.overhead(4.5, -2.5, 0, (batch) => batch.box(0, 2.68, 0, 5.9, 0.3, 0.16, { colour: '#f5b81c', finish: 'satin' }));
+  for (const [x, y, height, size] of [[2.9, -3.55, 2.1, 0.19], [4.4, -3.55, 2.2, 0.17], [5.9, -3.55, 2.05, 0.19], [3.6, -4.5, 2.3, 0.13], [5.2, -4.6, 2.2, 0.15], [6.4, -4.3, 2.35, 0.12]]) floor.globe(x, y, height, size);
+
+  // Shared meeting rooms
+  for (const [x, y] of [[3.0, 1.95], [5.6, 1.6], [7.9, 1.6]]) floor.roundLight(x, y, 0.3);
 
   // Pantry, washrooms and their passage
-  for (const x of [5.45, 5.85, 6.25]) {
-    world.here(x, -5.95, 0, (batch) => {
-      batch.bar([0, top, 0], [0, 2.2, 0], 0.005, { colour: '#23262d', sides: 4 });
+  for (const x of [11.5, 11.9, 12.3]) {
+    floor.overhead(x, -7.15, 0, (batch) => {
+      batch.bar([0, top, 0], [0, 2.2, 0], 0.005, { colour: INK, sides: 4 });
       batch.turned(0, 1.98, 0, [[0.15, 0], [0.05, 0.2], [0.03, 0.24]], { colour: '#f5b81c', finish: 'satin' });
       batch.cylinder(0, 1.985, 0, 0.125, 0.008, LAMP);
     });
   }
-  world.pool(5.85, -5.95, 3.2);
-  for (const [x, y] of [[4.7, -6.9], [7.1, -7.0], [7.0, -5.0], [9.6, -5.2], [11.2, -5.3], [10.5, -7.2], [7.3, -1.6], [9.0, -1.2], [5.2, -3.45], [8.0, -3.45], [10.8, -3.45]]) roundLight(x, y, 0.2);
+  floor.pool(11.9, -7.15, 3.2);
+  for (const [x, y] of [[10.75, -8.1], [13.2, -8.2], [13.1, -6.2], [11.0, -3.9], [13.9, -4.4], [13.9, -2.6], [11.0, 0.4], [13.9, 0.9], [13.9, -0.9], [10.4, -1.75], [11.7, -1.75]]) floor.roundLight(x, y, 0.2);
 
   // Copper wire lamps above the green lounge
   for (const [x, y, height] of [[1.6, 16.75, 2.05], [1.72, 17.55, 2.25]]) {
-    world.here(x, y, 0.4, (batch) => {
+    floor.overhead(x, y, 0.4, (batch) => {
       const wire = { colour: '#d08a4f', finish: 'metal', sides: 5 };
       const ring = [0, 1, 2, 3].map((i) => [Math.cos(i * 1.571) * 0.19, height, Math.sin(i * 1.571) * 0.19]);
       for (let i = 0; i < 4; i++) for (const end of [[0, height + 0.26, 0], [0, height - 0.22, 0], ring[(i + 1) % 4]]) batch.bar(ring[i], end, 0.006, wire);
@@ -152,37 +184,21 @@ function hangLamps(office) {
 // Pictures and murals
 // ---------------------------------------------------------------------------
 
-function hangPictures(world) {
-  world.picture(6.15, 18.05, 'E', 1.96, 6.75, 'muralBlue');
-  world.picture(12.82, 22.65, 'S', 2.02, 3.75, 'valuesWall');
-  world.picture(6.15, 13.55, 'E', 2.0, 3.5, 'circuitMural');
-  world.picture(9.47, 12.75, 'E', 1.62, 1.95, 'colourSquares');
-  world.picture(9.47, 14.35, 'E', 1.62, 1.95, 'colourSquares');
-  world.picture(9.47, 13.55, 'W', 1.7, 1.9, 'colourSquares', { frame: '#23262d' });
-
-  ['poster1', 'poster2', 'poster4', 'poster6'].forEach((print, i) => world.picture(8.62 + i * 0.72, 20.9, 'S', 1.98, 0.62, print, { frame: '#23262d' }));
-  ['art1', 'art2', 'art3', 'art4'].forEach((print, i) => world.picture(1.85, 9.75 + i * 0.86, 'W', 1.72, 0.62, print, { frame: '#23262d' }));
-  world.picture(14.45, 17.58, 'W', 1.75, 0.6, 'poster5', { frame: '#23262d' });
-  world.picture(12.9, 11.85, 'N', 1.8, 0.62, 'poster3', { frame: '#23262d' });
-  world.picture(7.45, 23.5, 'W', 1.75, 0.72, 'poster4', { frame: '#ffffff' });
-  world.picture(9.55, 23.1, 'S', 1.72, 0.52, 'calendar', { frame: '#8a5a30' });
-  world.picture(2.12, 20.35, 'W', 1.72, 0.7, 'art3', { frame: '#c98f56' });
-
-  world.picture(0, -8, 'N', 1.75, 1.5, 'roundSign');
-  world.picture(-2.3, -0.4, 'S', 1.95, 0.95, 'roundSign');
-  world.picture(3.7, -2.15, 'W', 1.8, 0.62, 'poster6', { frame: '#23262d' });
-  world.picture(5.0, -2.7, 'S', 1.75, 0.62, 'art2', { frame: '#ffffff' });
-
-  // Big clock on the brick wall, stuck at quarter past fun.
-  world.picture(0.93, 44, 'S', 1.95, 1.15, 'clockBrick');
-  world.here(0.93, 44, HEADING.S, (batch) => {
-    batch.bar([0, 1.95, 0.1], [0.17, 2.1, 0.1], 0.014, { colour: '#23262d' });
-    batch.bar([0, 1.95, 0.108], [0.36, 1.95, 0.108], 0.009, { colour: '#23262d' });
-    batch.cylinder(0, 1.93, 0.11, 0.025, 0.04, { colour: '#c1121f', sides: 10 });
-  });
+function decorateOffice(office) {
+  office.picture(6.15, 18.05, 'E', 1.96, 6.75, 'muralBlue');
+  office.picture(12.82, 22.65, 'S', 2.02, 3.75, 'valuesWall');
+  office.picture(6.15, 13.55, 'E', 2.0, 3.5, 'circuitMural');
+  office.picture(9.47, 12.75, 'E', 1.62, 1.95, 'colourSquares');
+  office.picture(9.47, 14.35, 'E', 1.62, 1.95, 'colourSquares');
+  office.picture(9.47, 13.55, 'W', 1.7, 1.9, 'colourSquares', { frame: INK });
+  ['poster1', 'poster2', 'poster4', 'poster6'].forEach((print, i) => office.picture(8.62 + i * 0.72, 20.9, 'S', 1.98, 0.62, print, { frame: INK }));
+  office.picture(14.45, 17.58, 'W', 1.75, 0.6, 'poster5', { frame: INK });
+  office.picture(12.9, 11.85, 'N', 1.8, 0.62, 'poster3', { frame: INK });
+  office.picture(9.55, 23.1, 'S', 1.72, 0.52, 'calendar', { frame: '#8a5a30' });
+  office.picture(6.83, 20.9, 'S', 2.62, 0.62, 'signExit', { offset: 0.11, finish: 'glow' });
 
   // Festive lights along the top of the values wall.
-  world.here(12.82, 22.65, HEADING.S, (batch) => {
+  office.here(12.82, 22.65, HEADING.S, (batch) => {
     const colours = ['#ff5a5f', '#f5b81c', '#3ddc84', '#58b4e8'];
     let last = null;
     for (let i = 0; i <= 26; i++) {
@@ -195,42 +211,87 @@ function hangPictures(world) {
   });
 }
 
-// ---------------------------------------------------------------------------
-// Signs
-// ---------------------------------------------------------------------------
+function decorateSharedAreas(floor) {
+  // Main corridor: a small gallery, and a clock that is stuck at quarter past fun
+  ['art1', 'art2', 'art3', 'art4'].forEach((print, i) => floor.picture(1.85, 8.45 + i * 0.82, 'W', 1.72, 0.62, print, { frame: INK }));
+  floor.picture(2.12, 20.35, 'W', 1.72, 0.7, 'art3', { frame: '#c98f56' });
+  floor.picture(8.25, 22.1, 'W', 1.75, 0.66, 'poster4', { frame: '#ffffff' });
+  floor.picture(0.93, 45, 'S', 1.95, 1.15, 'clockBrick');
+  floor.here(0.93, 45, HEADING.S, (batch) => {
+    batch.bar([0, 1.95, 0.1], [0.17, 2.1, 0.1], 0.014, { colour: INK });
+    batch.bar([0, 1.95, 0.108], [0.36, 1.95, 0.108], 0.009, { colour: INK });
+    batch.cylinder(0, 1.93, 0.11, 0.025, 0.04, { colour: '#c1121f', sides: 10 });
+  });
 
-const DOOR_SIGNS = {
-  PANTRY: 'signPantry', LADIES: 'signLadies', GENTS: 'signGents', STAIRS: 'signStairs', 'MEETING ROOM': 'signMeeting', 'TRAINING ROOM': 'signTraining', 324: 'sign324',
-};
+  // Lobby
+  floor.picture(7.7, -7.97, 'N', 1.75, 1.5, 'roundSign');
+  floor.picture(8.25, -0.18, 'S', 1.95, 0.95, 'roundSign');
+  floor.picture(9.75, -4.85, 'W', 1.8, 0.62, 'poster6', { frame: INK });
+  floor.picture(9.75, -3.9, 'W', 1.8, 0.62, 'motto3', { frame: INK, isSign: true });
+  floor.picture(12.4, -1.75, 'W', 1.75, 0.62, 'art2', { frame: '#ffffff' });
 
-function putUpSigns(world) {
-  for (const door of FLOORPLAN.doors) {
-    const print = DOOR_SIGNS[door.sign];
-    if (!print) continue;
-    const [x, z] = [(door.x1 + door.x2) / 2, (door.z1 + door.z2) / 2];
-    const heading = Math.atan2(door.x2 - door.x1, door.z2 - door.z1) - Math.PI / 2;
-    const batch = world.batchAt(x, z);
-    const uv = world.sheet.uv(print);
-    const height = print === 'sign324' ? 0.42 : 0.32;
-    for (const side of [0, Math.PI]) {
-      batch.inside(x, 0, z, heading + side, () => {
-        batch.box(0, 2.62 - height / 2 - 0.02, 0.09, height * uv.ratio + 0.04, height + 0.04, 0.03, { colour: '#23262d', finish: 'satin' });
-        batch.panel(0, 2.62, 0.107, height * uv.ratio, height, { group: 'print', uv, finish: 'softGlow' });
-      });
-    }
+  // Meeting rooms: a screen in the big one, a poster in the small one
+  floor.picture(9.75, 1.6, 'W', 1.62, 1.5, 'screenSlides', { frame: INK, finish: 'softGlow' });
+  floor.picture(4.15, 1.95, 'W', 1.75, 0.66, 'motto1', { frame: INK, isSign: true });
+
+  // Red signs above the fire extinguishers
+  for (const { type, x, z, heading } of FLOORPLAN.furniture) {
+    if (type !== 'extinguisher') continue;
+    const uv = floor.sheet.uv('fireSign');
+    const batch = floor.batchAt(x, z);
+    batch.inside(x, 0, z, heading, () => batch.panel(0, 1.25, -0.115, 0.24, 0.24 / uv.ratio, { group: 'print', uv }));
   }
-  world.picture(6.83, 20.9, 'S', 2.62, 0.62, 'signExit', { offset: 0.11, finish: 'glow' });
-
-  // Red signs above the fire extinguishers.
-  for (const [x, y, face] of [[0, 1.3, 'E'], [0, 9.45, 'E'], [0, 18.15, 'E'], [0, 27.6, 'E'], [0, 34.9, 'E'], [1.85, 43.7, 'W'], [7.45, 21.35, 'W'], [3.7, -7.2, 'W']]) world.picture(x, y, face, 1.25, 0.24, 'fireSign');
 
   // Stand-up banner in the short corridor.
-  world.here(6.32, 24.1, HEADING.E, (batch) => {
+  floor.here(7.12, 24.1, HEADING.E, (batch) => {
     batch.box(0, 0, 0, 0.86, 0.06, 0.24, { colour: '#c3c8ce', finish: 'metal' });
-    batch.panel(0, 1.02, 0.02, 0.82, 1.88, { group: 'print', uv: world.sheet.uv('banner') });
+    batch.panel(0, 1.02, 0.02, 0.82, 1.88, { group: 'print', uv: floor.sheet.uv('banner') });
     batch.inside(0, 0, 0.012, Math.PI, () => batch.panel(0, 1.02, 0, 0.82, 1.88, { colour: '#e9e6dc' }));
     batch.bar([-0.42, 1.98, 0.015], [0.42, 1.98, 0.015], 0.012, { colour: '#c3c8ce', finish: 'metal' });
   });
+}
+
+// ---------------------------------------------------------------------------
+// Signs above doors
+// ---------------------------------------------------------------------------
+
+const DOOR_SIGNS = {
+  PANTRY: 'signPantry', LADIES: 'signLadies', GENTS: 'signGents', 'MEETING ROOM': 'signMeeting', 'TRAINING ROOM': 'signTraining', 324: 'sign324',
+};
+const SHARED_ROOM_SIGNS = { huddleDoor: 'signHuddle', conferenceDoor: 'signConference' };
+
+function putUpDoorSigns(floor) {
+  for (const door of FLOORPLAN.doors) {
+    const [x, z] = [(door.x1 + door.x2) / 2, (door.z1 + door.z2) / 2];
+    const heading = Math.atan2(door.x2 - door.x1, door.z2 - door.z1) - Math.PI / 2;
+    const batch = floor.batchAt(x, z);
+    const above = (sheet, group, print, height, sides = [0, Math.PI]) => {
+      const uv = sheet.uv(print);
+      for (const side of sides) {
+        batch.inside(x, 0, z, heading + side, () => {
+          batch.box(0, 2.62 - height / 2 - 0.02, 0.09, height * uv.ratio + 0.04, height + 0.04, 0.03, { colour: INK, finish: 'satin' });
+          batch.panel(0, 2.62, 0.107, height * uv.ratio, height, { group, uv, finish: 'softGlow' });
+        });
+      }
+    };
+
+    if (SHARED_ROOM_SIGNS[door.id]) above(floor.signs, 'signs', SHARED_ROOM_SIGNS[door.id], 0.3);
+    else if (DOOR_SIGNS[door.sign]) above(floor.sheet, 'print', DOOR_SIGNS[door.sign], door.sign === '324' ? 0.42 : 0.32);
+    else if (door.id === `unit${door.unit}`) {
+      // Only on the side of the corridor, and a second one that sticks out so you can read it from afar.
+      const isCorridor = (side) => !isOtherOffice(zoneAt({ x: x + Math.sin(heading + side) * 0.5, z: z + Math.cos(heading + side) * 0.5 }));
+      const outside = isCorridor(0) ? 0 : Math.PI;
+      above(floor.signs, 'signs', `company${door.unit}`, 0.3, [outside]);
+      const uv = floor.signs.uv(`company${door.unit}`);
+      const half = Math.hypot(door.x2 - door.x1, door.z2 - door.z1) / 2;
+      batch.inside(x, 0, z, heading + outside, () => {
+        batch.inside(half + 0.12, 2.24, 0.36, Math.PI / 2, () => {
+          batch.box(0, -0.12, 0, 0.62, 0.24, 0.03, { colour: INK, finish: 'satin' });
+          for (const side of [0, Math.PI]) batch.inside(0, 0, 0, side, () => batch.panel(0, 0, 0.0165, 0.6, 0.6 / uv.ratio, { group: 'signs', uv, finish: 'softGlow' }));
+        });
+      });
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -285,7 +346,7 @@ function dressAtrium(world) {
   });
 
   // Small ceiling lights along the curve
-  for (let angle = -0.4; angle < 0.6; angle += 0.13) {
+  for (let angle = atrium.start + 0.12; angle < atrium.end; angle += 0.19) {
     const spot = onArc((atrium.inner + atrium.outer) / 2, angle);
     const lamp = world.batchAt(spot.x, spot.z);
     lamp.cylinder(spot.x, CEILING_HEIGHT - 0.02, spot.z, 0.13, 0.02, { ...LAMP, sides: 16, group: 'overhead' });

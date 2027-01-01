@@ -23,6 +23,10 @@ export const PEOPLE_ACTIONS = Object.freeze({
     chat: { label: 'Chat', game: 'instant', seconds: 0.6, cooldown: 5 },
     wires: { label: 'Say: "Somebody is looking for you"', game: 'instant', seconds: 0.8, cooldown: 12 },
   },
+  neighbour: {
+    chat: { label: 'Say hello', game: 'instant', seconds: 0.4, cooldown: 4 },
+    askBoss: { label: 'Ask: "Have you seen our boss?"', game: 'instant', seconds: 0.5, cooldown: 4 },
+  },
   hr: {
     chat: { label: 'Ask about the handbook', game: 'instant', seconds: 0.6, cooldown: 8 },
   },

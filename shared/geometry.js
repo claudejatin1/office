@@ -67,6 +67,16 @@ export function segmentHitsRect(ax, az, bx, bz, rect) {
   return true;
 }
 
+/** Is a position inside an area with this outline? */
+export function isInOutline(points, { x, z }) {
+  let isInside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [a, b] = [points[i], points[j]];
+    if ((a.z > z) !== (b.z > z) && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) isInside = !isInside;
+  }
+  return isInside;
+}
+
 /**
  * Repeatable random numbers. The same seed gives every machine the same office day.
  * Returns a function like Math.random, with a few helpers attached.

@@ -24,6 +24,8 @@ export const SURFACES = {
   yellowDots: { metres: 1.5, roughness: 0.35, draw: (pen, size) => drawDotFilm(pen, size, '#f4ecd0', ['#f2c21b', '#f7d65c', '#e0a90a', '#f9e59c']) },
   film: { metres: 1.5, roughness: 0.4, draw: drawFrostedFilm },
   orangeDotsClear: { metres: 1.5, roughness: 0.1, draw: (pen, size) => drawDotFilm(pen, size, null, ['#f08a24', '#f6a94f', '#e56f12', '#f9c98c']) },
+  greenDotsClear: { metres: 1.5, roughness: 0.1, draw: (pen, size) => drawDotFilm(pen, size, null, ['#8dbb3f', '#a9cf5c', '#6fa32e', '#c6dc8e']) },
+  yellowDotsClear: { metres: 1.5, roughness: 0.1, draw: (pen, size) => drawDotFilm(pen, size, null, ['#f2c21b', '#f7d65c', '#e0a90a', '#f9e59c']) },
   frost: { metres: 1.5, roughness: 0.2, draw: (pen, size) => { pen.context.clearRect(0, 0, size, size); pen.gradient('rgba(225,240,243,0.75)', 'rgba(235,246,248,0.45)', 0, 0, size, size); } },
   ceilingGrid: { metres: 1.5, roughness: 0.95, draw: drawCeilingGrid },
   darkCeiling: { metres: 1.5, roughness: 0.9, draw: drawDarkCeiling },

@@ -1,9 +1,12 @@
 import { FLOORPLAN } from '../../../shared/floorplan.js';
+import { findCompany } from '../../../shared/floor/companies.js';
 import { createDice } from './canvas.js';
+import { MASCOTS } from './mascots.js';
 
 const WHITE = '#f6f5f0';
 const DARK = '#23262d';
 const STEEL = '#c3c8ce';
+const SCREENS = ['screenSheet', 'screenMail', 'screenCode', 'screenSlides', 'screenLogin'];
 const COLOURS = {
   yellow: '#f5b81c', blue: '#58b4e8', grey: '#8f98a3', greyBlue: '#7f97ad', orange: '#f08a24', teal: '#1f9e93', white: '#f7f6f1', black: '#23262d',
 };
@@ -11,25 +14,27 @@ const COLOURS = {
 /** Desks whose screens change during the game are finished in props/. */
 const LIVE_SCREENS = new Set(FLOORPLAN.objects.filter((object) => object.type === 'deskComputer').map((object) => object.desk));
 
+/** Builds all fixed furniture, except what stands in the offices of other companies (see OtherOffices.js). */
+export function buildFurniture(batchAt, { sheet, signs }) {
+  FLOORPLAN.furniture.forEach((item, index) => {
+    if (!item.unit) buildPiece(batchAt(item.x, item.z), item, { sheet, signs, dice: createDice(index * 131 + 7) });
+  });
+}
+
 /**
- * Builds all fixed furniture.
+ * Builds one piece of furniture from the floor plan.
  *
  * Every builder draws around the middle of the piece, on the floor, with the front towards +z.
  * For desks, +z is the direction in which the person at the desk looks.
  */
-export function buildFurniture(batchAt, sheet) {
-  FLOORPLAN.furniture.forEach((item, index) => {
-    const isTurned = Math.abs(Math.sin(item.heading)) > 0.5;
-    const size = { w: isTurned ? item.d : item.w, d: isTurned ? item.w : item.d, h: item.h };
-    const batch = batchAt(item.x, item.z);
-    batch.inside(item.x, 0, item.z, item.heading, () => {
-      BUILDERS[item.type](batch, { ...size, item, sheet, dice: createDice(index * 131 + 7) });
-    });
-    if (!NO_SHADOW.has(item.type)) softShadow(batch, item.x, item.z, item.w, item.d);
-  });
+export function buildPiece(batch, item, tools) {
+  const isTurned = Math.abs(Math.sin(item.heading)) > 0.5;
+  const size = { w: isTurned ? item.d : item.w, d: isTurned ? item.w : item.d, h: item.h };
+  batch.inside(item.x, 0, item.z, item.heading, () => BUILDERS[item.type](batch, { ...size, item, ...tools }));
+  if (!NO_SHADOW.has(item.type)) softShadow(batch, item.x, item.z, item.w, item.d);
 }
 
-const NO_SHADOW = new Set(['stallWall', 'handDryer', 'wallNiche', 'extinguisher', 'urinal']);
+const NO_SHADOW = new Set(['stallWall', 'handDryer', 'wallNiche', 'urinal', 'slatPanel', 'stairs', 'extinguisher']);
 
 /** Dark patch on the floor under something. */
 export function softShadow(batch, x, z, width, depth) {
@@ -158,6 +163,60 @@ const BUILDERS = {
     else if (dice.next() > 0.4) batch.inside(-w / 2 + 0.17, h, d * 0.24, Math.PI + 0.3, () => { batch.box(0, 0, 0, 0.12, 0.13, 0.015, { colour: '#8a5a30' }); batch.panel(0, 0.065, 0.0085, 0.1, 0.11, { group: 'print', uv: sheet.uv(dice.pick(['art1', 'art2', 'art3', 'art4'])) }); });
   },
 
+  // ---- Offices of the other companies ---------------------------------------------------------
+  /** A simpler desk, because there are almost three hundred of them. */
+  workstation(batch, { w, d, h, item, sheet, dice }) {
+    const { colours } = findCompany(item.unit);
+    const plain = { finish: 'satin', bevel: 0 };
+    batch.box(0, h - 0.032, 0, w - 0.01, 0.032, d, { colour: WHITE, finish: 'satin', bevel: 0.008 });
+    for (const x of [-1, 1]) batch.box(x * (w / 2 - 0.025), 0, 0, 0.03, h - 0.03, d * 0.9, { ...plain, colour: '#e4e4df' });
+    batch.box(0, h - 0.02, d / 2 - 0.014, w - 0.02, 0.38, 0.03, { colour: colours.wall, finish: 'fabric', bevel: 0.01 });
+    // Computer
+    const shift = dice.range(-0.1, 0.1);
+    batch.box(shift, h, d * 0.2, 0.16, 0.012, 0.14, { ...plain, colour: DARK });
+    batch.box(shift, h, d * 0.2 + 0.03, 0.045, 0.18, 0.025, { ...plain, colour: DARK });
+    batch.box(shift, h + 0.11, d * 0.2, 0.54, 0.33, 0.028, { colour: DARK, finish: 'satin', bevel: 0.008 });
+    batch.inside(shift, h + 0.275, d * 0.2 - 0.0155, Math.PI, () => batch.panel(0, 0, 0, 0.51, 0.3, { group: 'print', uv: sheet.uv(dice.pick(SCREENS)), finish: 'softGlow' }));
+    batch.box(-0.04, h, -d * 0.2, 0.4, 0.018, 0.14, { ...plain, colour: '#2b2e36' });
+    batch.panel(-0.04, h + 0.0195, -d * 0.2, 0.39, 0.13, { facing: 'up', group: 'print', uv: sheet.uv('keyboard', { upsideDown: true }) });
+    batch.box(0.25, h, -d * 0.2, 0.055, 0.025, 0.09, { ...plain, colour: '#3a3e48' });
+    // Whatever people leave on their desks
+    if (dice.next() > 0.4) batch.cylinder(-w / 2 + 0.15, h, dice.range(-0.14, 0.05), 0.038, 0.09, { colour: dice.pick(['#e5533d', '#f5b81c', '#2f6fd6', '#ffffff', colours.wall]), finish: 'gloss', sides: 8 });
+    if (dice.next() > 0.45) batch.panel(w / 2 - 0.2, h + 0.004, -d * 0.02, 0.2, 0.27, { facing: 'up', group: 'print', uv: sheet.uv('paper', { upsideDown: true }) });
+    if (dice.next() > 0.72) leafyPlant(batch, w / 2 - 0.13, h, d * 0.24, 0.24, dice, dice.pick(['#e5533d', '#ffffff', '#f5b81c']));
+    else if (dice.next() > 0.5) batch.box(w / 2 - 0.16, h, d * 0.26, 0.2, dice.range(0.06, 0.2), 0.14, { colour: dice.pick(['#8f98a3', '#c79a63', '#2f6fd6', colours.carpet]), bevel: 0 });
+  },
+
+  managerDesk(batch, { w, d, h, item, sheet, dice }) {
+    const wood = { colour: '#8a5a30', finish: 'satin' };
+    batch.box(0, h - 0.045, 0, w, 0.045, d, { ...wood, finish: 'gloss', bevel: 0.012 });
+    for (const x of [-1, 1]) batch.box(x * (w / 2 - 0.16), 0, 0, 0.28, h - 0.045, d - 0.1, { ...wood, colour: '#7d4d2c' });
+    batch.box(0, 0.1, d / 2 - 0.06, w - 0.3, h - 0.16, 0.025, wood);
+    batch.box(0, h - 0.2, d / 2 - 0.045, w - 0.4, 0.05, 0.012, { colour: findCompany(item.unit).colours.wall, finish: 'satin' });
+    // Laptop
+    batch.box(-0.05, h, -0.04, 0.36, 0.016, 0.25, { colour: '#c3c8ce', finish: 'metal', bevel: 0.005 });
+    batch.inside(-0.05, h + 0.012, 0.085, 0, () => { batch.box(0, 0, 0, 0.36, 0.24, 0.012, { colour: '#c3c8ce', finish: 'metal', bevel: 0.005 }); batch.inside(0, 0.12, -0.008, Math.PI, () => batch.panel(0, 0, 0, 0.33, 0.2, { group: 'print', uv: sheet.uv(dice.pick(SCREENS)), finish: 'softGlow' })); }, { x: 0.22 });
+    papers(batch, w / 2 - 0.3, h, -0.05, 0.25, sheet, 6);
+    leafyPlant(batch, -w / 2 + 0.16, h, d * 0.16, 0.3, dice, '#ffffff');
+  },
+
+  column(batch, { w, d, h }) {
+    batch.box(0, 0, 0, w, h, d, { colour: '#f1efe8', bevel: 0.03 });
+    batch.box(0, 0, 0, w + 0.03, 0.1, d + 0.03, { colour: '#3a3d45', finish: 'satin' });
+  },
+
+  mascot(batch, { item, signs }) {
+    /** Pictures from the sign sheet, on the front or on top of something. */
+    const print = (name, x, y, z, size, facing) => batch.panel(x, y, z, size, facing === 'up' ? size : size * 0.3, { group: 'signs', facing, uv: signs.uv(name) });
+    MASCOTS[item.model](batch, { print });
+  },
+
+  stairs(batch, { w, d, h }) {
+    const steps = 14;
+    for (let i = 0; i < steps; i++) batch.box(-w / 2 + ((i + 0.5) / steps) * w, 0, 0, w / steps, (h * (i + 1)) / steps, d, { colour: i % 2 ? '#b9bec5' : '#aeb4bb', bevel: 0.01 });
+    batch.bar([-w / 2, 1.0, d / 2], [w / 2, h + 1.0, d / 2], 0.025, { colour: '#f5b81c', finish: 'satin' });
+  },
+
   endTable(batch, { w, d, h }) {
     batch.box(0, h - 0.032, 0, w, 0.032, d, { colour: WHITE, finish: 'satin' });
     for (const x of [-1, 1]) for (const z of [-1, 1]) batch.box(x * (w / 2 - 0.06), 0, z * (d / 2 - 0.06), 0.05, h - 0.03, 0.05, { colour: '#e4e4df', finish: 'satin' });
@@ -267,6 +326,41 @@ const BUILDERS = {
     monitor(batch, -w * 0.28, h, -0.14, { sheet, screen: 'screenMail' });
     leafyPlant(batch, w / 2 - 0.16, h, -0.08, 0.36, dice, '#23262d');
     papers(batch, 0.05, h, -0.02, 0.2, sheet, 6);
+  },
+
+  /** White fins on the branding wall. */
+  slatPanel(batch, { w, h, signs }) {
+    const count = Math.floor(w / 0.14);
+    for (let i = 0; i <= count; i++) batch.box(-w / 2 + (i / count) * w, 0, 0, 0.045, h, 0.1, { colour: '#fbfaf5', finish: 'satin' });
+    batch.box(0, 1.72, 0.07, 1.62, 0.64, 0.03, { colour: '#23262f', finish: 'satin' });
+    batch.panel(0, 2.04, 0.088, 1.56, 0.58, { group: 'signs', uv: signs.uv('signReception'), finish: 'softGlow' });
+  },
+
+  sofa(batch, { w, d, h, item }) {
+    const colour = COLOURS[item.colour];
+    for (const x of [-1, 1]) for (const z of [-1, 1]) batch.cylinder(x * (w / 2 - 0.12), 0, z * (d / 2 - 0.1), 0.025, 0.14, { colour: '#c98f56', finish: 'satin', sides: 8 });
+    cushion(batch, 0, 0.13, 0, w - 0.08, 0.16, d - 0.04, colour);
+    cushion(batch, 0, 0.28, -d / 2 + 0.1, w - 0.1, h - 0.28, 0.18, colour);
+    for (const x of [-1, 1]) { cushion(batch, x * w * 0.2, 0.28, 0.05, w * 0.38, 0.14, d - 0.28, colour); cushion(batch, x * (w / 2 - 0.08), 0.2, 0, 0.15, 0.38, d - 0.06, colour); }
+    cushion(batch, w * 0.26, 0.42, -d / 2 + 0.27, 0.34, 0.3, 0.12, '#f5b81c');
+  },
+
+  roundTable(batch, { w, h }) {
+    batch.cylinder(0, h - 0.035, 0, w * 0.5, 0.035, { colour: '#faf9f5', finish: 'gloss', sides: 24 });
+    batch.cylinder(0, 0.02, 0, 0.035, h - 0.05, { colour: DARK, finish: 'satin', sides: 10 });
+    batch.turned(0, 0, 0, [[w * 0.3, 0], [w * 0.3, 0.015], [0.05, 0.035]], { colour: DARK, finish: 'satin' });
+    mug(batch, w * 0.16, h, w * 0.1, '#e5533d');
+  },
+
+  conferenceTable(batch, { w, d, h, sheet, dice }) {
+    batch.box(0, h - 0.05, 0, w, 0.05, d, { colour: '#b9793f', finish: 'gloss', bevel: 0.02 });
+    for (const x of [-1, 1]) batch.box(x * w * 0.3, 0, 0, 0.3, h - 0.05, d * 0.5, { colour: '#2b2e36', finish: 'satin' });
+    batch.box(0, h, 0, w * 0.5, 0.012, 0.16, { colour: DARK, finish: 'satin' });
+    for (let i = 0; i < 4; i++) for (const z of [-1, 1]) {
+      const x = -w / 2 + ((i + 0.5) / 4) * w;
+      if (dice.next() > 0.35) papers(batch, x, h, z * d * 0.32, dice.range(-0.3, 0.3), sheet, 2);
+      if (dice.next() > 0.5) mug(batch, x + 0.22, h, z * d * 0.28, dice.pick(['#ffffff', '#f5b81c', '#2f6fd6']));
+    }
   },
 
   tallCabinet(batch, { w, d, h }) {
@@ -440,7 +534,7 @@ const BUILDERS = {
   },
 
   sinks(batch, { w, d, h, item }) {
-    const zoneColour = item.x > 12 ? '#d96c98' : '#3f86c4';
+    const zoneColour = item.washroom === 'ladies' ? '#d96c98' : '#3f86c4';
     batch.box(0, h - 0.14, 0, w, 0.14, d, { colour: '#eceae4', finish: 'gloss', bevel: 0.02 });
     batch.box(0, 0.1, -0.04, w - 0.05, h - 0.24, d - 0.12, { colour: '#c98f56', finish: 'satin' });
     const count = Math.max(2, Math.round(w / 0.9));

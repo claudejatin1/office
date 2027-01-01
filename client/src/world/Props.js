@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FLOORPLAN, HEADING, findObject } from '../../../shared/floorplan.js';
+import { FLOORPLAN, HEADING, findObject, zoneAt } from '../../../shared/floorplan.js';
 import { GeometryBatch } from './GeometryBatch.js';
 import { monitor, mug } from './furniture.js';
 import { createDice } from './canvas.js';
@@ -59,7 +59,7 @@ export class Props {
     group.rotation.y = heading;
     for (const mesh of batch.build(this.materials.get, { name: object.id })) { mesh.matrixAutoUpdate = true; group.add(mesh); }
     this.root.add(group);
-    this.parts.push({ object, group, heading, home: group.position.clone(), when: part.when ?? null, animate: part.animate ?? null });
+    this.parts.push({ object, zone: zoneAt(object), group, heading, home: group.position.clone(), when: part.when ?? null, animate: part.animate ?? null, isWanted: true });
   }
 
   /** Coworkers' desks: a live screen, a stapler and, sometimes, far too many sticky notes. */
@@ -89,9 +89,8 @@ export class Props {
     for (const part of this.parts) {
       const state = objects.get(part.object.id);
       part.effects = state?.effects ?? {};
-      let isVisible = !part.when || Boolean(part.when(part.effects, state ?? {}));
-      if (part.object.type === 'teaTray') isVisible &&= !isTrayOut;
-      part.group.visible = isVisible;
+      part.isWanted = !part.when || Boolean(part.when(part.effects, state ?? {}));
+      if (part.object.type === 'teaTray') part.isWanted &&= !isTrayOut;
     }
 
     const { panels } = this.office;
@@ -113,9 +112,10 @@ export class Props {
     this.office.chairs.setDrop('boss', effectsOf('bossChair').lowChair ? 0.16 : 0);
   }
 
-  update(dt) {
+  update(dt, camera) {
     this.time += dt;
     for (const part of this.parts) {
+      part.group.visible = part.isWanted && this.office.isInView(part.object, part.zone, camera);
       if (part.group.visible && part.animate) part.animate(part.group, this.time, part, this);
     }
     if (!this.objects) return;

@@ -1,11 +1,13 @@
 import { lerp, lerpAngle } from '../../../shared/geometry.js';
 import { BOSS, COWORKERS, HR, PEON } from '../../../shared/roster.js';
+import { NEIGHBOURS } from '../../../shared/neighbours.js';
 
 const STAFF = new Map([
   [BOSS.id, { kind: 'boss', profile: BOSS }],
   [PEON.id, { kind: 'peon', profile: PEON }],
   [HR.id, { kind: 'hr', profile: HR }],
   ...COWORKERS.map((profile) => [profile.id, { kind: 'coworker', profile }]),
+  ...NEIGHBOURS.map((profile) => [profile.id, { kind: 'neighbour', profile }]),
 ]);
 const KEEP_SAMPLES = 8;
 

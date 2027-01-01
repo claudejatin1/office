@@ -1,9 +1,12 @@
 import * as THREE from 'three';
-import { FLOORPLAN, at, zoneAt } from '../../../shared/floorplan.js';
+import { FLOORPLAN, at, inOffice, zoneAt } from '../../../shared/floorplan.js';
+import { findCompany } from '../../../shared/floor/companies.js';
 import { CEILING_HEIGHT } from '../../../shared/constants.js';
+import { isInOutline } from '../../../shared/geometry.js';
 import { SURFACES } from './surfaces.js';
 
 const FRAME = '#20232a';
+const OUR_UNIT = 324;
 const { atrium } = FLOORPLAN;
 
 /** How each wall look is built. `surface` is a texture, otherwise it is painted. */
@@ -11,18 +14,19 @@ const LOOKS = {
   white: { colour: '#f3f1ea' },
   cream: { colour: '#efe2c4' },
   wood: { surface: 'wood' },
-  darkGreen: { colour: '#24493c' },
   lift: { colour: '#b9bec5', finish: 'brushed' },
   greenGrass: { surface: 'grass', skirting: '#f3f1ea' },
   pantry: { colour: '#f6efdd' },
   tiles: { surface: 'wallTile' },
   skyBlue: { colour: '#8fcdf0' },
-  whiteCupboard: { colour: '#fafaf7', finish: 'satin' },
   brick: { surface: 'brick' },
   twoTone: { colour: '#eadbbd', lower: '#7fb2cf', lowerHeight: 1.05 },
   woodSlats: { surface: 'woodSlats' },
   yellow: { colour: '#f5b81c', finish: 'satin' },
+  teal: { colour: '#1f9e93', finish: 'satin' },
   softGrey: { colour: '#cfd3d7' },
+  /** Walls of the other companies, seen from the corridor. Inside they have their own colours. */
+  paint: { colour: '#e9e4d8' },
   glossGrey: { colour: '#9fa7b0', finish: 'gloss' },
   frameWall: { colour: '#93a5b8' },
   royalBlue: { colour: '#2150c4', lower: '#f4f3ee', lowerHeight: 0.98 },
@@ -38,12 +42,25 @@ const ROOM_LOOKS = {
   gents: { surface: 'wallTile', band: '#3f86c4' },
   bossCabin: { colour: '#e8dcc3', lowerSurface: 'wood', lowerHeight: 1.0 },
   washroomPassage: { colour: '#f4efe2', lower: '#1f9e93', lowerHeight: 0.95 },
+  huddleRoom: { colour: '#f4f1ea', lower: '#1f9e93', lowerHeight: 0.98 },
+  conferenceRoom: { colour: '#eef1f5', lower: '#3f5f92', lowerHeight: 0.98 },
 };
 
-/** Floors, ceilings and walls. */
+/** Is this zone an office of another company? */
+export const isOtherOffice = (zone) => Boolean(zone?.unit) && zone.unit !== OUR_UNIT;
+
+/** Other companies paint the lower half of their walls in their own colour. */
+function lookFrom(zone, wall) {
+  if (ROOM_LOOKS[zone.id]) return ROOM_LOOKS[zone.id];
+  if (isOtherOffice(zone)) return { colour: '#f6f4ee', lower: findCompany(zone.unit).colours.wall, lowerHeight: 0.98 };
+  return LOOKS[wall.look];
+}
+
+/** Floors, ceilings and walls of everything that is always there. The other offices lay their own floor. */
 export function buildStructure(batchAt) {
-  buildFloors(batchAt);
-  buildCeilings(batchAt);
+  const ownZones = FLOORPLAN.zones.filter((zone) => !isOtherOffice(zone));
+  for (const zone of ownZones) layFloor(batchAt, zone);
+  finishFloors(batchAt);
   for (const wall of FLOORPLAN.walls) buildWall(batchAt((wall.x1 + wall.x2) / 2, (wall.z1 + wall.z2) / 2), wall);
 }
 
@@ -51,13 +68,13 @@ export function buildStructure(batchAt) {
 // Floors and ceilings
 // ---------------------------------------------------------------------------
 
+const DEGREES = 180 / Math.PI;
 const arc = (radius, fromDegrees, toDegrees, pieces) =>
   Array.from({ length: pieces + 1 }, (_, i) => {
-    const angle = ((fromDegrees + ((toDegrees - fromDegrees) * i) / pieces) * Math.PI) / 180;
+    const angle = (fromDegrees + ((toDegrees - fromDegrees) * i) / pieces) / DEGREES;
     return { x: atrium.centre.x + radius * Math.cos(angle), z: atrium.centre.z - radius * Math.sin(angle) };
   });
-const rect = (x1, y1, x2, y2) => [at(x1, y1), at(x2, y1), at(x2, y2), at(x1, y2)];
-const plan = (...points) => points.map(([x, y]) => at(x, y));
+const rectangle = (place, x1, y1, x2, y2) => [place(x1, y1), place(x2, y1), place(x2, y2), place(x1, y2)];
 
 /** A flat area with any outline. The texture is laid out in real metres. */
 function area(batch, outline, height, { surface = null, colour = '#ffffff', facing = 'up', kind = 'floor', finish = 'matte', turn = false }) {
@@ -82,63 +99,45 @@ function orient(points, a, b, c) {
 
 const middle = (outline) => outline.reduce((sum, { x, z }) => ({ x: sum.x + x / outline.length, z: sum.z + z / outline.length }), { x: 0, z: 0 });
 
-const LOBBY = [...arc(atrium.outer, 19.2, 36, 6), ...plan([0, -0.4], [1.85, -0.4], [1.85, -1.6], [3.7, -1.6], [3.7, -4.25])];
-const CAFE = [...arc(atrium.outer, 4.3, 19.2, 5), ...plan([3.7, -4.25], [3.7, -8])];
-const OFFICE_FLOOR = [rect(6.15, 11.85, 14.45, 20.9), rect(11.2, 20.9, 14.45, 22.65)];
-const CABIN = rect(8.1, 20.9, 11.2, 23.1);
-const CORRIDORS = [
-  rect(0, -0.4, 1.85, 11.2), rect(0, 11.2, 1.85, 22.4), rect(0, 22.4, 1.85, 33.2), rect(0, 33.2, 1.85, 44),
-  rect(-1.0, 10.5, 0, 12.6), rect(1.85, 4.2, 5.4, 5.4), rect(1.85, 15.9, 2.12, 21.65),
-  rect(1.85, 26, 7.45, 28.3), rect(1.85, 28.3, 2.42, 35.4), rect(1.85, 35.4, 3.0, 37.6), rect(6.05, 20.9, 7.45, 26),
-];
+/** Floor and ceiling of one zone, as described on the plan. */
+export function layFloor(batchAt, zone) {
+  const lift = zone.raised ?? 0;
+  for (const outline of zone.outlines) {
+    const centre = middle(outline);
+    const batch = batchAt(centre.x, centre.z);
+    if (zone.floor) area(batch, outline, lift, { surface: zone.floor, colour: zone.floorColour });
+    if (zone.floor && zone.ceiling) area(batch, outline, CEILING_HEIGHT - lift, { surface: zone.ceiling, colour: zone.ceilingColour, facing: 'down', kind: 'ceiling', turn: zone.ceilingTurned });
+  }
+}
 
-function buildFloors(batchAt) {
-  const floor = (outline, surface, options = {}) => {
+/** Everything on the floor that is more than one even surface. */
+function finishFloors(batchAt) {
+  const floor = (outline, surface, { height = 0, ...options } = {}) => {
     const centre = middle(outline);
     // Light stone is toned down a little, otherwise it glares under the lamps.
-    area(batchAt(centre.x, centre.z), outline, options.height ?? 0, { surface, colour: '#dcd8d0', ...options });
+    area(batchAt(centre.x, centre.z), outline, height, { surface, colour: '#dcd8d0', ...options });
   };
   // Curved atrium: tiles, a black granite edge and the brown threshold at the gate.
-  floor([...arc(atrium.inner + 0.35, -26, 36, 22), ...arc(atrium.outer, 36, -26, 22)], 'beigeTile');
-  floor([...arc(atrium.inner - 0.25, -26, 36, 22), ...arc(atrium.inner + 0.35, 36, -26, 22)], null, { colour: '#1d1f24', finish: 'gloss' });
-  floor([...arc(atrium.outer - 0.2, 17.2, 24.8, 4), ...arc(atrium.outer + 0.5, 24.8, 17.2, 4)], null, { colour: '#5e3f2a', height: 0.004, finish: 'gloss' });
+  const [start, end, gate] = [atrium.start, atrium.end, atrium.gateAngle].map((angle) => angle * DEGREES);
+  const pieces = 30;
+  floor([...arc(atrium.inner + 0.35, start, end, pieces), ...arc(atrium.outer, end, start, pieces)], 'beigeTile');
+  floor([...arc(atrium.inner - 0.25, start, end, pieces), ...arc(atrium.inner + 0.35, end, start, pieces)], null, { colour: '#1d1f24', finish: 'gloss' });
+  floor([...arc(atrium.outer - 0.2, gate - 5.6, gate + 5.6, 4), ...arc(atrium.outer + 0.5, gate + 5.6, gate - 5.6, 4)], null, { colour: '#5e3f2a', height: 0.006, finish: 'gloss' });
+  const ceiling = [...arc(atrium.inner - 0.3, start, end, pieces), ...arc(atrium.outer, end, start, pieces)];
+  const overhead = middle(arc((atrium.inner + atrium.outer) / 2, start, end, 2));
+  area(batchAt(overhead.x, overhead.z), ceiling, CEILING_HEIGHT, { surface: 'ceilingGrid', colour: '#fffaf0', facing: 'down', kind: 'ceiling' });
 
-  floor(LOBBY, 'marble');
-  floor(CAFE, 'cafePattern');
-  for (const outline of CORRIDORS) floor(outline, 'marble');
-  floor(rect(3.7, -4.2, 12.1, -2.7), 'marble');
-  floor(rect(3.7, -8, 8.2, -4.2), 'terrazzo');
-  floor(rect(8.2, -8, 12.1, -4.2), 'ladiesTile');
-  floor(rect(6.2, -2.7, 10, 1), 'gentsTile');
-  for (const outline of OFFICE_FLOOR) floor(outline, 'carpet');
-  floor(CABIN, 'carpet', { colour: '#b9a48f' });
-  floor(rect(9.0, 21.35, 11.0, 22.95), null, { colour: '#8c2f39', height: 0.006 });
-  floor(rect(9.08, 21.43, 10.92, 22.87), null, { colour: '#d9a441', height: 0.008 });
-  floor(rect(9.14, 21.49, 10.86, 22.81), null, { colour: '#8c2f39', height: 0.01 });
+  // The boss's rug
+  floor(rectangle(inOffice, 9.0, 21.35, 11.0, 22.95), null, { colour: '#8c2f39', height: 0.006 });
+  floor(rectangle(inOffice, 9.08, 21.43, 10.92, 22.87), null, { colour: '#d9a441', height: 0.008 });
+  floor(rectangle(inOffice, 9.14, 21.49, 10.86, 22.81), null, { colour: '#8c2f39', height: 0.01 });
 
   // The two dark marble strips that run along the main corridor.
   for (const [x1, x2] of [[0.2, 0.42], [1.43, 1.65]]) {
-    for (const [y1, y2] of [[-0.4, 14], [14, 29], [29, 44]]) floor(rect(x1, y1, x2, y2), 'marble', { colour: '#5b3d2b', height: 0.003 });
+    for (let y = 0.5; y < 44.9; y += 11.125) floor(rectangle(at, x1, y, x2, y + 11.125), 'marble', { colour: '#5b3d2b', height: 0.003 });
   }
   // Green artificial grass beside the wave partition.
-  floor(rect(1.3, 16.1, 2.1, 18.35), 'carpet', { colour: '#5fae3f', height: 0.012 });
-}
-
-function buildCeilings(batchAt) {
-  const ceiling = (outline, surface, colour = '#ffffff', height = CEILING_HEIGHT, turn = false) => {
-    const centre = middle(outline);
-    area(batchAt(centre.x, centre.z), outline, height, { surface, colour, facing: 'down', kind: 'ceiling', turn });
-  };
-  ceiling([...arc(atrium.inner - 0.3, -26, 36, 22), ...arc(atrium.outer, 36, -26, 22)], 'ceilingGrid', '#fffaf0');
-  ceiling(LOBBY, 'woodSlats', '#ffffff', CEILING_HEIGHT, true);
-  ceiling(CAFE, 'darkCeiling');
-  for (const outline of CORRIDORS) ceiling(outline, 'darkCeiling');
-  ceiling(rect(3.7, -4.2, 12.1, -2.7), 'ceilingGrid');
-  ceiling(rect(3.7, -8, 8.2, -4.2), 'ceilingGrid');
-  ceiling(rect(8.2, -8, 12.1, -4.2), 'ceilingGrid', '#fff5f8');
-  ceiling(rect(6.2, -2.7, 10, 1), 'ceilingGrid', '#f3f9ff');
-  for (const outline of OFFICE_FLOOR) ceiling(outline, 'ceilingGrid');
-  ceiling(CABIN, 'ceilingGrid', '#fff6e6');
+  floor(rectangle(at, 1.3, 16.1, 2.1, 18.35), 'carpet', { colour: '#5fae3f', height: 0.012 });
 }
 
 // ---------------------------------------------------------------------------
@@ -174,7 +173,7 @@ function buildSolidWall(batch, length, wall, heading, cx, cz) {
     const zone = zoneAt({ x: cx + Math.sin(direction) * 0.4, z: cz + Math.cos(direction) * 0.4 });
     // Nobody can walk behind an outer wall. Leaving that side out lets the camera look in.
     if (!zone) continue;
-    const look = ROOM_LOOKS[zone.id] ?? LOOKS[wall.look];
+    const look = lookFrom(zone, wall);
     batch.inside(0, 0, 0, turned, () => {
       wallFace(batch, length + half * 2, half, look);
       floorShade(batch, length, half);
@@ -218,7 +217,34 @@ function wallPiece(batch, length, offset, from, to, surface, colour, finish) {
   batch.add(shape, { group: surface ? `wall:${surface}` : 'solid', colour, finish });
 }
 
-/** Office fronts: black frames with patterned film on the glass. */
+/** The unit whose front this wall is, or null. */
+export function frontOf(wall) {
+  if (wall.kind !== 'frosted') return null;
+  const heading = Math.atan2(wall.x2 - wall.x1, wall.z2 - wall.z1) - Math.PI / 2;
+  const [cx, cz] = [(wall.x1 + wall.x2) / 2, (wall.z1 + wall.z2) / 2];
+  for (const side of [0.4, -0.4]) {
+    const zone = zoneAt({ x: cx + Math.sin(heading) * side, z: cz + Math.cos(heading) * side });
+    if (isOtherOffice(zone)) return zone.unit;
+  }
+  return null;
+}
+
+/** The patterned film on the glass of an office front, either see-through or not. */
+export function buildFilm(batch, wall, isClear) {
+  const length = Math.hypot(wall.x2 - wall.x1, wall.z2 - wall.z1);
+  const heading = Math.atan2(wall.x2 - wall.x1, wall.z2 - wall.z1) - Math.PI / 2;
+  const surface = wall.look;
+  const size = SURFACES[surface].metres;
+  batch.inside((wall.x1 + wall.x2) / 2, 0, (wall.z1 + wall.z2) / 2, heading, () => {
+    if (isClear) {
+      batch.panel(0, 1.36, 0, length, 2.52, { group: `glass:${surface}Clear`, uv: { u1: 0, v1: 0, u2: length / size, v2: 2.52 / size } });
+      return;
+    }
+    buildFilmHere(batch, length, surface);
+  });
+}
+
+/** Black frames with glass. The film on the fronts of other offices is added in OtherOffices. */
 function buildGlassWall(batch, length, wall) {
   const isSeeThrough = wall.kind === 'glass';
   const top = CEILING_HEIGHT;
@@ -226,32 +252,43 @@ function buildGlassWall(batch, length, wall) {
   const width = length / panes;
   const frame = { colour: FRAME, finish: 'satin', bevel: 0.008 };
   if (isSeeThrough) {
-    batch.panel(0, 1.22, 0, length, 2.4, { group: `glass:${wall.look}Clear`, uv: { u1: 0, v1: 0, u2: length / 1.5, v2: 1.6 } });
+    const pattern = wall.look === 'clear' ? 'glass' : `glass:${wall.look}Clear`;
+    batch.panel(0, 1.22, 0, length, 2.4, { group: pattern, uv: { u1: 0, v1: 0, u2: length / 1.5, v2: 1.6 } });
     batch.box(0, 0, 0, length, 0.07, 0.07, { colour: '#aeb4bb', finish: 'metal' });
     batch.box(0, 2.42, 0, length + 0.06, 0.1, 0.09, { colour: '#aeb4bb', finish: 'metal' });
     batch.box(0, 2.52, 0, length + 0.06, top - 2.52, 0.12, { colour: '#f3f1ea' });
     return;
   }
-  const surface = wall.look;
-  const size = SURFACES[surface].metres;
-  for (const side of [0, Math.PI]) {
-    batch.inside(0, 0, 0, side, () => {
-      const shape = { positions: [], normals: [], uvs: [], shades: [], indices: [0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4] };
-      for (const y of [0.1, 0.6, 2.62]) for (const x of [-length / 2, length / 2]) { shape.positions.push(x, y, 0.02); shape.normals.push(0, 0, 1); shape.uvs.push(x / size, y / size); shape.shades.push(y < 0.2 ? 0.7 : 1); }
-      batch.add(shape, { group: `wall:${surface}` });
-      floorShade(batch, length, 0.05);
-    });
-  }
+  for (const side of [0, Math.PI]) batch.inside(0, 0, 0, side, () => floorShade(batch, length, 0.05));
+  if (!frontOf(wall)) buildFilmHere(batch, length, wall.look);
   batch.box(0, 0, 0, length + 0.05, 0.12, 0.09, frame);
   batch.box(0, 2.6, 0, length + 0.05, 0.08, 0.09, frame);
   batch.box(0, 2.68, 0, length + 0.05, top - 2.68, 0.08, { colour: '#3a3e46' });
   for (let i = 0; i <= panes; i++) batch.box(-length / 2 + i * width, 0, 0, 0.06, 2.68, 0.09, frame);
 }
 
+/** Film inside our own office. The origin is already on the wall. */
+function buildFilmHere(batch, length, surface) {
+  const size = SURFACES[surface].metres;
+  for (const side of [0, Math.PI]) {
+    batch.inside(0, 0, 0, side, () => {
+      const shape = { positions: [], normals: [], uvs: [], shades: [], indices: [0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4] };
+      for (const y of [0.1, 0.6, 2.62]) for (const x of [-length / 2, length / 2]) { shape.positions.push(x, y, 0.02); shape.normals.push(0, 0, 1); shape.uvs.push(x / size, y / size); shape.shades.push(y < 0.2 ? 0.7 : 1); }
+      batch.add(shape, { group: `wall:${surface}` });
+    });
+  }
+}
+
+/** 1 when the room lies in front of a window (local +z), -1 when it lies behind. */
+function roomSide(wall) {
+  const heading = Math.atan2(wall.x2 - wall.x1, wall.z2 - wall.z1) - Math.PI / 2;
+  const [cx, cz] = [(wall.x1 + wall.x2) / 2, (wall.z1 + wall.z2) / 2];
+  return zoneAt({ x: cx + Math.sin(heading) * 0.5, z: cz + Math.cos(heading) * 0.5 }) ? 1 : -1;
+}
+
 function buildWindow(batch, length, wall) {
   const top = CEILING_HEIGHT;
-  // The room is on the west side of the only window wall.
-  const inside = wall.x1 === wall.x2 ? 1 : -1;
+  const room = roomSide(wall);
   const panes = Math.max(1, Math.round(length / 1.5));
   const width = length / panes;
   const white = { colour: '#f7f7f4', finish: 'satin' };
@@ -263,8 +300,8 @@ function buildWindow(batch, length, wall) {
   for (let i = 0; i < panes; i++) {
     const drop = [0.42, 0.7, 0.35, 0.95, 0.5][i % 5];
     const x = -length / 2 + (i + 0.5) * width;
-    batch.box(x, 2.66 - drop, -0.09 * inside, width * 0.93, drop, 0.012, { colour: '#e6e2d6', finish: 'fabric', bevel: 0.002 });
-    batch.cylinder(x, 2.655 - drop, -0.09 * inside, 0.014, 0.012, { colour: '#b9b4a6', sides: 6 });
+    batch.box(x, 2.66 - drop, 0.09 * room, width * 0.93, drop, 0.012, { colour: '#e6e2d6', finish: 'fabric', bevel: 0.002 });
+    batch.cylinder(x, 2.655 - drop, 0.09 * room, 0.014, 0.012, { colour: '#b9b4a6', sides: 6 });
   }
 }
 
@@ -297,9 +334,10 @@ function buildWave(batch, length) {
 // ---------------------------------------------------------------------------
 
 export function buildSurroundings(batch, sheet) {
+  const [start, end] = [atrium.start * DEGREES, atrium.end * DEGREES];
   // The far side of the round atrium with more floors above and below.
   const ring = (radius, y1, y2, colour, finish = 'matte') => {
-    const points = arc(radius, 38, 332, 40);
+    const points = arc(radius, end + 2, 360 + start - 2, 40);
     for (let i = 0; i < points.length - 1; i++) {
       const [a, b] = [points[i], points[i + 1]];
       const normal = new THREE.Vector3(atrium.centre.x - (a.x + b.x) / 2, 0, atrium.centre.z - (a.z + b.z) / 2).normalize();
@@ -316,15 +354,48 @@ export function buildSurroundings(batch, sheet) {
     ring(atrium.inner, y + 0.05, y + 1.0, '#a9c3cb', 'gloss');
     ring(atrium.outer, y, y + 3.2, level % 2 ? '#e2d5bd' : '#efe6d3');
   }
+  // Bare concrete under the whole floor. It shows in shafts and other places nobody can walk to.
+  for (const [x1, y1, x2, y2] of [[-9.9, 4.9, 15.25, 52], [1.1, -9.2, 15.25, 4.9]]) area(batch, rectangle(at, x1, y1, x2, y2), -0.04, { colour: '#77736b' });
   // Everybody downstairs has gone home; it is just a dark floor with a light rim.
   const bottom = arc(atrium.outer, 0, 351, 40);
   area(batch, bottom, -8, { colour: '#4a4438' });
   area(batch, bottom, 10.8, { colour: '#dff0fa', facing: 'down', finish: 'glow' });
 
-  // City behind the office windows.
-  const from = at(14.45, 22.9);
-  const to = at(14.45, 11.6);
-  batch.inside(from.x + 2.6, 0, (from.z + to.z) / 2, -Math.PI / 2, () => {
-    batch.panel(0, 1.75, 0, Math.abs(from.z - to.z) + 5, 4.3, { group: 'print', uv: sheet.uv('city'), finish: 'softGlow' });
+  // The city outside. Every window has a piece of it in front.
+  const city = sheet.uv('city');
+  const height = 4.3;
+  const full = height * city.ratio;
+  let passed = 0;
+  for (const wall of FLOORPLAN.walls.filter(({ kind }) => kind === 'window')) {
+    const length = Math.hypot(wall.x2 - wall.x1, wall.z2 - wall.z1);
+    const heading = Math.atan2(wall.x2 - wall.x1, wall.z2 - wall.z1) - Math.PI / 2;
+    const room = roomSide(wall);
+    const gap = spaceOutside(wall, heading, room);
+    // Wider than the window, so that nobody can look past the edge.
+    const spare = gap * 0.92;
+    for (let from = 0; from < length; from += full * 0.7) {
+      const width = Math.min(full * 0.7, length - from) + spare;
+      const share = Math.min(1, width / full);
+      const first = ((passed * 0.37) % 1) * (1 - share);
+      passed++;
+      const along = from + (width - spare) / 2 - length / 2;
+      batch.inside((wall.x1 + wall.x2) / 2, 0, (wall.z1 + wall.z2) / 2, heading, () => {
+        batch.inside(along, 0, -gap * room, room > 0 ? 0 : Math.PI, () => {
+          batch.panel(0, 1.75, 0, width, height, { group: 'print', uv: { ...city, u1: city.u1 + (city.u2 - city.u1) * first, u2: city.u1 + (city.u2 - city.u1) * (first + share) }, finish: 'softGlow' });
+        });
+      });
+    }
+  }
+}
+
+/** How far outside a window a picture of the city can hang without cutting through the next office. */
+function spaceOutside(wall, heading, room) {
+  const isFree = (gap) => [-0.1, 0.25, 0.5, 0.75, 1.1].every((share) => {
+    const point = {
+      x: wall.x1 + (wall.x2 - wall.x1) * share - Math.sin(heading) * room * gap,
+      z: wall.z1 + (wall.z2 - wall.z1) * share - Math.cos(heading) * room * gap,
+    };
+    return !FLOORPLAN.zones.some((zone) => zone.outlines.some((outline) => isInOutline(outline, point)));
   });
+  return [2.6, 1.6, 0.9].find(isFree) ?? 0.4;
 }

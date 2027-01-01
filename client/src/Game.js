@@ -1,6 +1,6 @@
 import { BEAT_SECONDS, CEILING_HEIGHT, MODES } from '../../shared/constants.js';
 import { CollisionWorld } from '../../shared/CollisionWorld.js';
-import { FLOORPLAN, findObject } from '../../shared/floorplan.js';
+import { FLOORPLAN, findObject, inOffice } from '../../shared/floorplan.js';
 import { listInteractions } from '../../shared/interactions.js';
 import { findCharacter } from '../../shared/roster.js';
 import { GameEngine } from './core/GameEngine.js';
@@ -94,7 +94,7 @@ export class Game {
     this.props = new Props({ office: this.office, materials: this.materials, scene, particles: this.particles });
     this.office.finish();
     this.office.doors.onMove = (sound, position) => this.audio.play(sound, position);
-    this.characters = new CharacterManager({ scene, materials: this.materials, quality, chairs: this.office.chairs });
+    this.characters = new CharacterManager({ scene, materials: this.materials, quality, office: this.office });
     this.atmosphere = new Atmosphere(this.engine, this.materials);
     this.rig = new CameraRig(this.engine.camera, this.collision);
     if (place) Object.assign(this.rig, place, { distance: place.wantedDistance });
@@ -344,9 +344,10 @@ export class Game {
 
     const people = this.#drawnPeople(isPresent);
     const { show } = this.ui;
+    const focus = !isPresent ? this.menuFocus : show.isActive ? show.star : this.controller.position;
+    this.office.update(dt, { camera, focus, people, occupants: this.world.seatOccupants });
     this.characters.update(dt, this.world, camera, isPresent ? this.controller : null, show.isActive ? show.camera : null);
-    this.office.update(dt, { camera, people, occupants: this.world.seatOccupants });
-    this.props.update(dt);
+    this.props.update(dt, camera);
     this.particles.update(dt, camera);
     this.atmosphere.update(dt, this.world, isPresent ? this.controller.position : camera.position);
     this.engine.lightAround(isPresent && !this.ui.show.isActive ? this.controller.position : this.menuFocus);
@@ -387,7 +388,7 @@ export class Game {
   #flyThroughOffice() {
     const time = performance.now() / 1000;
     const { camera } = this.engine;
-    const middle = { x: 13.2, z: -22.4 };
+    const middle = inOffice(9.76, 17.92);
     const angle = 2.2 + Math.sin(time * 0.05) * 0.75;
     const isPortrait = this.engine.isPortrait;
     const reach = isPortrait ? 6.2 : 5.4;
@@ -550,5 +551,5 @@ const PRANK_SHOWS = {
   freezing: (particles, who) => { for (let i = 0; i < 8; i++) particles.steam(who.x, 1.2, who.z, '#d8f0ff', 0.25); },
   standeeAmbush: (particles, who) => particles.confetti(who.x, 1.6, who.z, 30),
   spilledBin: (particles, who, at) => particles.papers(at.x, 0.6, at.z, 14),
-  disco: (particles) => { for (const x of [9, 12, 15]) particles.confetti(x, 2.6, -23, 40); },
+  disco: (particles) => { for (const x of [7.2, 9.6, 12]) { const place = inOffice(x, 18.4); particles.confetti(place.x, 2.6, place.z, 40); } },
 };

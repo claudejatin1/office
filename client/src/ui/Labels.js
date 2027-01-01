@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { distance } from '../../../shared/geometry.js';
 import { el, setText } from './dom.js';
 
-const NAME_METRES = { boss: 22, peon: 6, hr: 12, coworker: 3.4, player: 40 };
+const NAME_METRES = { boss: 22, peon: 6, hr: 12, coworker: 3.4, neighbour: 3, player: 40 };
 const BUBBLE_METRES = 13;
 const CHECK_SECONDS = 0.18;
 const head = new THREE.Vector3();
@@ -95,15 +95,19 @@ export class Labels {
 
     for (const [id, label] of this.labels) if (!world.people.has(id)) { label.node.remove(); this.labels.delete(id); }
     for (const person of world.people.values()) {
-      const label = this.#labelFor(person);
       const character = characters.get(person.id);
-      if (!character) continue;
       const from = own ?? camera.position;
       const gap = distance(from, person);
+      const isNeighbour = person.kind === 'neighbour';
+      if (!character || (isNeighbour && gap > BUBBLE_METRES)) {
+        if (this.labels.has(person.id)) this.labels.get(person.id).node.hidden = true;
+        continue;
+      }
+      const label = this.#labelFor(person);
       if (isCheck) label.canSee = person.kind === 'player' || gap < 1.5 || collision.canSee(from, person, false, () => true);
       const showsBubble = show.isActive ? label === speaker : label.until > now && label.canSee && gap < (own ? BUBBLE_METRES : 9);
       const showsName = Boolean(own) && saves.settings.showNames && label.canSee && gap < NAME_METRES[person.kind];
-      const mood = label.canSee || gap < 6 ? MOODS[person.state] ?? null : null;
+      const mood = label.canSee || (gap < 6 && !isNeighbour) ? MOODS[person.state] ?? null : null;
       character.headPosition(head).project(camera);
       const isInView = head.z < 1 && Math.abs(head.x) < 1.15 && Math.abs(head.y) < 1.2;
       label.node.hidden = !isInView || !(showsBubble || showsName || mood);

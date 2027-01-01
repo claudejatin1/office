@@ -3,13 +3,15 @@ import { AGENT } from './constants.js';
 const CELL = 0.25;
 const CLEARANCE = AGENT.radius + 0.03;
 const SQRT2 = Math.SQRT2;
+/** Slightly more than 1: of many equally good ways, the search then follows one and ignores the rest. */
+const HASTE = 1.1;
 const NEIGHBOURS = [
   [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
   [1, 1, SQRT2], [1, -1, SQRT2], [-1, 1, SQRT2], [-1, -1, SQRT2],
 ];
 
 /**
- * Walkable grid of the office with A* pathfinding.
+ * Walkable grid of the whole floor with A* pathfinding.
  * Paths avoid walls and furniture and prefer not to brush past chairs.
  */
 export class NavigationSystem {
@@ -112,7 +114,7 @@ export class NavigationSystem {
     const estimate = (index) => {
       const dx = Math.abs((index % this.columns) - goalColumn);
       const dz = Math.abs(Math.floor(index / this.columns) - goalRow);
-      return Math.max(dx, dz) + (SQRT2 - 1) * Math.min(dx, dz);
+      return (Math.max(dx, dz) + (SQRT2 - 1) * Math.min(dx, dz)) * HASTE;
     };
 
     const open = new BinaryHeap();
@@ -128,15 +130,17 @@ export class NavigationSystem {
       this.closed[current] = search;
       const column = current % this.columns;
       const row = Math.floor(current / this.columns);
-      for (const [dc, dr, length] of NEIGHBOURS) {
-        const nextColumn = column + dc;
-        const nextRow = row + dr;
+      // A plain loop, because this runs a hundred thousand times for a long walk.
+      for (let i = 0; i < NEIGHBOURS.length; i++) {
+        const step = NEIGHBOURS[i];
+        const nextColumn = column + step[0];
+        const nextRow = row + step[1];
         if (nextColumn < 0 || nextRow < 0 || nextColumn >= this.columns || nextRow >= this.rows) continue;
         const next = nextRow * this.columns + nextColumn;
         if (this.blocked[next] || this.closed[next] === search) continue;
         // Do not squeeze diagonally past a corner.
-        if (dc && dr && (this.blocked[row * this.columns + nextColumn] || this.blocked[nextRow * this.columns + column])) continue;
-        const cost = this.cost[current] + length * (1 + this.extraCost[next]);
+        if (step[0] && step[1] && (this.blocked[row * this.columns + nextColumn] || this.blocked[nextRow * this.columns + column])) continue;
+        const cost = this.cost[current] + step[2] * (1 + this.extraCost[next]);
         if (this.visit[next] === search && cost >= this.cost[next]) continue;
         this.visit[next] = search;
         this.cost[next] = cost;

@@ -5,6 +5,7 @@ import { mug } from '../world/furniture.js';
  * Models of everything people can carry.
  *   hold  'hand'  in the right hand
  *         'both'  in front of the body with both hands
+ *   swing  how far it is swept from side to side, in radians
  * Drawn around the point where it is held.
  */
 const MODELS = {
@@ -36,6 +37,15 @@ const MODELS = {
   breakfastTray: { hold: 'both', draw: (b) => { tray(b, false); b.turned(0, 0.012, 0, [[0.05, 0], [0.09, 0.02], [0, 0.015]], { colour: '#ffffff', finish: 'gloss' }); b.inside(0, 0.055, 0, 0, () => samosa(b, '#d99a45')); } },
   cups: { hold: 'both', draw: (b) => { for (let i = 0; i < 6; i++) mug(b, 0, -0.02 + i * 0.062, 0, ['#ffffff', '#f5b81c', '#58b4e8'][i % 3]); } },
   standee: { hold: 'both', print: 'standee', size: [0.75, 1.5], lift: 0.05 },
+  parcel: { hold: 'both', draw: (b) => { b.box(0, -0.05, 0.05, 0.36, 0.26, 0.28, { colour: '#c79a63', bevel: 0.01 }); b.box(0, -0.052, 0.05, 0.06, 0.265, 0.285, { colour: '#e6c894', finish: 'satin', bevel: 0.01 }); b.panel(0.1, 0.12, 0.192, 0.11, 0.08, { colour: '#ffffff' }); } },
+  mop: {
+    hold: 'both', swing: 0.45,
+    draw: (b) => {
+      b.bar([0.02, 0.36, -0.12], [0.02, -0.76, 0.42], 0.014, { colour: '#d9a441', finish: 'satin' });
+      b.box(0.02, -0.82, 0.44, 0.34, 0.05, 0.12, { colour: '#2f6fd6', finish: 'satin' });
+      b.box(0.02, -0.85, 0.44, 0.4, 0.045, 0.19, { colour: '#eef0ef', finish: 'fabric', bevel: 0.02 });
+    },
+  },
 };
 
 const circle = (radius) => Array.from({ length: 16 }, (_, i) => [Math.cos((i / 16) * Math.PI * 2) * radius, Math.sin((i / 16) * Math.PI * 2) * radius, 0]);
@@ -69,7 +79,7 @@ export class HeldItems {
     this.meshes = new Map();
   }
 
-  /** @returns {{ meshes: THREE.Mesh[], hold: string, lift: number }} */
+  /** @returns {{ meshes: THREE.Mesh[], hold: string, lift: number, swing: number }} */
   create(name) {
     const model = MODELS[name] ?? MODELS.document;
     if (!this.meshes.has(name)) {
@@ -85,6 +95,6 @@ export class HeldItems {
       this.meshes.set(name, batch.build(this.materials.get, { name }));
     }
     const meshes = this.meshes.get(name).map((mesh) => { const copy = mesh.clone(); copy.matrixAutoUpdate = true; return copy; });
-    return { meshes, hold: model.hold ?? 'hand', lift: model.lift ?? 0 };
+    return { meshes, hold: model.hold ?? 'hand', lift: model.lift ?? 0, swing: model.swing ?? 0 };
   }
 }

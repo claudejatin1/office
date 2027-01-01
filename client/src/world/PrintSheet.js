@@ -5,18 +5,18 @@ import { Pen, createCanvas } from './canvas.js';
 const SHEET_SIZE = 2048;
 const MARGIN = 4;
 
-/** Draws all PRINTS onto one texture and knows where each of them is. */
+/** Draws a set of pictures onto one texture and knows where each of them is. */
 export class PrintSheet {
-  constructor(quality, anisotropy) {
+  constructor(quality, anisotropy, prints = PRINTS, size = SHEET_SIZE) {
     const scale = quality.textureScale;
-    const canvas = createCanvas(SHEET_SIZE * scale, SHEET_SIZE * scale);
+    const canvas = createCanvas(size * scale, size * scale);
     const context = canvas.getContext('2d');
     context.scale(scale, scale);
     const pen = new Pen(context);
     this.places = new Map();
 
-    for (const [name, x, y] of arrange(PRINTS)) {
-      const [width, height, draw] = PRINTS[name];
+    for (const [name, x, y] of arrange(prints, size)) {
+      const [width, height, draw] = prints[name];
       context.save();
       context.translate(x, y);
       context.beginPath();
@@ -25,10 +25,10 @@ export class PrintSheet {
       draw(pen, width, height);
       context.restore();
       this.places.set(name, {
-        u1: (x + 1) / SHEET_SIZE,
-        u2: (x + width - 1) / SHEET_SIZE,
-        v1: 1 - (y + height - 1) / SHEET_SIZE,
-        v2: 1 - (y + 1) / SHEET_SIZE,
+        u1: (x + 1) / size,
+        u2: (x + width - 1) / size,
+        v1: 1 - (y + height - 1) / size,
+        v2: 1 - (y + 1) / size,
         ratio: width / height,
       });
     }
@@ -53,8 +53,8 @@ export class PrintSheet {
  * Finds a place for every picture. The biggest go first; each one takes the free gap it fits
  * best, and what is left of that gap is cut into two smaller ones.
  */
-function arrange(prints) {
-  const gaps = [{ x: MARGIN, y: MARGIN, width: SHEET_SIZE - MARGIN * 2, height: SHEET_SIZE - MARGIN * 2 }];
+function arrange(prints, size) {
+  const gaps = [{ x: MARGIN, y: MARGIN, width: size - MARGIN * 2, height: size - MARGIN * 2 }];
   const bySize = Object.entries(prints).sort(([, a], [, b]) => b[1] * 1.5 + b[0] - (a[1] * 1.5 + a[0]));
   return bySize.map(([name, [w, h]]) => {
     const [width, height] = [w + MARGIN * 2, h + MARGIN * 2];

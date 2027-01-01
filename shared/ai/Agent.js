@@ -181,6 +181,8 @@ export class Agent {
       if (other === this || other.seat) continue;
       const ox = other.x - this.x;
       const oz = other.z - this.z;
+      // Most people are far away. Sort them out quickly.
+      if (ox > 1 || ox < -1 || oz > 1 || oz < -1) continue;
       const gap = Math.hypot(ox, oz);
       if (gap > 1 || gap < 1e-6) continue;
       if ((ox * dx + oz * dz) / gap > 0.3) side = Math.max(side, 1 - gap);

@@ -67,6 +67,25 @@ export const LINES = {
   hint: ['Psst. When he is on the phone, he does not turn around.', 'Crouch behind the desks and he cannot see you.', 'He forgives people who are typing. Sit at your desk when he looks for you.', 'The reception bell can be heard all the way from his cabin.', 'A samosa closes many mouths.', 'Call his desk phone and he runs back to the cabin.'],
   trickedNews: ['Really?! I must tell somebody!', 'WHAT? Are you serious? Sit down. Tell me everything.'],
 
+  // ---- People from the other companies ------------------------------------------------
+  neighbourHello: ['Hi {name}! Lost? Everybody gets lost here.', 'Hello! Sorry, I have a call in... now.', 'Oh, 324! The office with the shouting!', 'Nice to see you, {name}. Did you bring biscuits?', 'Is it lunch yet? My stomach has a meeting.', 'You work for the man with the moustache? Be strong.'],
+  neighbourWork: ['Ship it. No, wait. Ship it. No, wait.', 'Who renamed the file to "final_final_7"?', 'It works on my laptop. So we will ship my laptop.', 'Our Wi-Fi is fast today. Nobody breathe.', 'I need a break from my break.', 'Can somebody water the plant? Can somebody BUY a plant?', 'The client wants it bigger. And smaller.', 'I have nine tabs playing music and I cannot find the tenth.'],
+  neighbourPantry: ['The tea here is the only perk.', 'I came for water. I am leaving with six biscuits.', 'If you stand near the fridge, people tell you everything.', 'Do not tell my boss that I am here. He is also here.'],
+  neighbourPhone: ['Mummy, I am in a meeting. Yes, I ate.', 'Yes, I am on my way. I am almost there. What is the address?', 'No, the OTHER Rahul.', 'Hello? You are breaking up. We are breaking up?', 'Can we do four thirty? Or never? Never is good.'],
+  neighbourMeeting: ['So who is taking notes?', 'This is meeting one of eleven.', 'Let us make a plan to plan the plan.', 'Next slide, please. Next. Next. Go back.', 'I agree with what nobody said.'],
+  neighbourWitness: ['Not our company, not our problem.', 'Is that... normal in your office?', 'I saw nothing. We share the Wi-Fi, not the trouble.', 'Your boss will love that. Ha! No, he will not.', 'And I thought WE were a strange company.'],
+  neighbourChair: ['Excuse me... that is my chair.', 'Hello? I work here. I think. Is this my desk?', 'You look busy. Shall I just... stand?'],
+  neighbourBossCabin: ['The loud one? In his cabin. We can hear him from here.', 'He went into his cabin and closed the door. Enjoy it.'],
+  neighbourBossNear: ['He is RIGHT THERE. Be quiet!', 'Look behind you. Slowly.'],
+  neighbourBossAway: ['The moustache? {place}, a moment ago.', 'I saw him in the {place}. He looked angry. Or hungry.', 'Try the {place}. Actually, do not.'],
+  neighbourManager: ['Do you have an appointment? Me neither.', 'I am the boss here. It is mostly emails.', 'Your boss and I play golf. He loses. He is very loud about it.'],
+  neighbourManagerWork: ['We are disrupting the industry. Which industry? All of them.', 'Yes. No. Maybe. Let me check with my people. I have no people.', 'I need this on one page. One SMALL page.', 'My door is always open. It is broken.'],
+  neighbourReception: ['Welcome to The Beehive! Please do not ring the bell for fun.', 'Hi {name}! Your parcel is here. It is moving. Please take it.', 'Visitors sign here. And here. And here.'],
+  neighbourReceptionWork: ['The Beehive, good morning! ...No, we do not sell honey.', 'Please hold. I will also hold.', 'Third floor, twenty-eight companies, one kettle.'],
+  neighbourGuard: ['ID card? ...Fine. But next time.', 'I see everything. Except what happened yesterday.', 'Nobody passes. Except everybody.', 'Good morning. Good evening. I do both shifts.'],
+  neighbourCleaner: ['Wet floor! WET FLOOR!', 'I just cleaned there. Walk on the ceiling.', 'Twenty-eight offices, and everybody eats over the keyboard.'],
+  neighbourCourier: ['Parcel for... "Kevin"? Nobody is Kevin? Again?', 'Sign here! Anything! Draw a cat!', 'This one says "fragile". I heard it after I dropped it.'],
+
   // ---- The peon --------------------------------------------------------------------
   peonBrew: ['Ginger, cardamom, and a little gossip.', 'Good tea cannot be rushed. Bad managers can wait.'],
   peonServe: ['Tea, tea, hot tea!', 'Careful, it is hotter than the boss\'s temper.', 'One cutting chai, special for you.', 'Drink. You look like Monday.'],

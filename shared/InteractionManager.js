@@ -238,6 +238,10 @@ export class InteractionManager {
       case 'chat':
         this.#chat(player, person, words);
         break;
+      // People from other companies
+      case 'askBoss':
+        person.tellWhereBossIs(player);
+        break;
       // Other players
       case 'give': {
         const item = player.held;
@@ -267,6 +271,7 @@ export class InteractionManager {
       return;
     }
     if (person.kind === 'hr') { person.say('hrTalk'); return; }
+    if (person.kind === 'neighbour') { person.greet(player); return; }
     person.befriend(player, 14);
     person.say(person.id === 'usha' || person.friendshipWith(player) > 40 ? 'hint' : 'chatReply', words);
     person.interrupt(person.listenTo(player, 2.5));

@@ -1,24 +1,30 @@
 import * as THREE from 'three';
 import { Character } from './Character.js';
 import { HeldItems } from './heldItems.js';
+import { FootShades } from './FootShades.js';
 import { findCharacter } from '../../../shared/roster.js';
+import { zoneAt } from '../../../shared/floorplan.js';
 
 const FAR_METRES = 16;
 /** Only people close to the camera cast a real shadow. The others have the soft spot under their feet. */
 const SHADOW_METRES = 10;
+const NEW_PER_FRAME = 2;
 /** Moods in which somebody looks at the player they are dealing with. */
 const WATCHING = new Set(['listen', 'suspicious', 'scold', 'scoldSmall']);
 
 /** Creates, moves and removes the visible characters. */
 export class CharacterManager {
-  constructor({ scene, materials, quality, chairs }) {
+  constructor({ scene, materials, quality, office }) {
     this.root = new THREE.Group();
     this.root.name = 'people';
     scene.add(this.root);
     this.materials = materials;
     this.quality = quality;
-    this.chairs = chairs;
+    this.office = office;
+    /** People from other companies are drawn a little simpler, because there are so many of them. */
+    this.simpleQuality = { ...quality, detail: Math.max(0, quality.detail - 1) };
     this.heldItems = new HeldItems(materials);
+    this.footShades = new FootShades(this.root, materials);
     this.characters = new Map();
     this.frame = 0;
   }
@@ -28,10 +34,10 @@ export class CharacterManager {
   #create(person, world) {
     const profile = person.profile ?? findCharacter(world.playerInfo(person.id)?.characterId);
     const character = new Character({
-      id: profile.id, look: { ...profile.look, washroom: profile.washroom },
-      quality: this.quality, materials: this.materials, heldItems: this.heldItems,
+      // People from other companies share a few dozen bodies.
+      id: profile.body ?? profile.id, look: { ...profile.look, washroom: profile.washroom },
+      quality: person.kind === 'neighbour' ? this.simpleQuality : this.quality, materials: this.materials, heldItems: this.heldItems,
     });
-    character.profileId = profile.id;
     this.root.add(character.group);
     this.characters.set(person.id, character);
     return character;
@@ -50,23 +56,33 @@ export class CharacterManager {
     const own = controller && world.myself;
     const ownPlace = own ? controller.position : null;
     let index = 0;
+    let created = 0;
+    const shown = [];
     for (const person of world.people.values()) {
-      const character = this.characters.get(person.id) ?? this.#create(person, world);
       const isOwn = person === own;
       const place = isOwn ? ownPlace : person;
+      const gap = Math.hypot(camera.position.x - place.x, camera.position.z - place.z);
+      const isVisible = (isOwn || this.#isInView(person, gap, camera)) && !show?.isInTheWay(person, camera);
+      let character = this.characters.get(person.id);
+      if (!character) {
+        // A new body takes a moment to make, so only a few per frame, and only when they are needed.
+        if (!isVisible || (person.kind === 'neighbour' && created >= NEW_PER_FRAME)) continue;
+        created++;
+        character = this.#create(person, world);
+      }
       const anim = isOwn ? controller.anim : person.anim;
       if (isOwn) Object.assign(person, { shownX: ownPlace.x, shownZ: ownPlace.z });
       character.setState({ anim, held: isOwn ? world.me.held : person.held, isSeated: Boolean(isOwn ? world.me.seatId : person.seatId) });
       const seatId = isOwn ? world.me.seatId : person.seatId;
       const yaw = isOwn ? controller.yaw : person.yaw;
       const shownYaw = show ? show.turn(person, yaw) : yaw;
-      if (seatId && shownYaw !== yaw) this.chairs.swivel(seatId, shownYaw);
-      character.setPlace(place.x, place.z, shownYaw, seatId ? this.chairs.dropOf(seatId) : 0);
+      if (seatId && shownYaw !== yaw) this.office.chairs.swivel(seatId, shownYaw);
+      character.setPlace(place.x, place.z, shownYaw, seatId ? this.office.chairs.dropOf(seatId) : 0);
       character.lookTarget = ownPlace && !isOwn && WATCHING.has(anim) ? ownPlace : null;
 
-      const gap = Math.hypot(camera.position.x - place.x, camera.position.z - place.z);
       const isFar = gap > FAR_METRES;
-      character.group.visible = gap < this.quality.drawDistance && !show?.isInTheWay(person, camera);
+      character.group.visible = isVisible;
+      if (isVisible) shown.push(character);
       character.mesh.castShadow = this.quality.shadows > 0 && gap < SHADOW_METRES;
       // Far-away people are animated every third frame.
       character.skipped = (character.skipped ?? 0) + dt;
@@ -75,11 +91,18 @@ export class CharacterManager {
       character.skipped = 0;
       index++;
     }
+    this.footShades.draw(shown);
+  }
+
+  #isInView(person, gap, camera) {
+    if (person.kind === 'neighbour' && gap > this.quality.peopleDistance) return false;
+    return this.office.isInView(person, zoneAt(person), camera);
   }
 
   dispose() {
     for (const character of this.characters.values()) character.dispose();
     this.characters.clear();
+    this.footShades.dispose();
     this.root.removeFromParent();
   }
 }

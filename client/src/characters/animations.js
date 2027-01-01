@@ -167,6 +167,13 @@ export const ANIMATIONS = {
     p.head(-0.22 * sip + 0.04);
     p.face({ lids: 0.1 + sip * 0.5, smile: 0.6 });
   },
+  mop(p, t) {
+    const sweep = sin(t * 2.6);
+    p.bend(0.2, 0.06);
+    p.arm('R', 0.72 + sweep * 0.05, 0.02, 0.95).foldIn('R', 0.34).arm('L', 0.5 - sweep * 0.05, 0.02, 0.8).foldIn('L', 0.34);
+    p.head(0.16, sweep * 0.22);
+    p.face({ y: -0.4, smile: 0.5, brows: 0.2 });
+  },
   phone(p, t) {
     p.arm('R', 1.05, 0.3, 2.42).foldIn('R', 0.12);
     p.head(0.02 + wave(t, 1.9, 0.05), -0.12, -0.12);
@@ -385,6 +392,6 @@ export const ANIMATIONS = {
 };
 
 /** Things that appear in a hand during an animation. */
-export const ANIMATION_PROPS = { phone: 'mobile', phoneWalk: 'mobile', phoneSit: 'receiver', read: 'document', drink: 'tea', drinkSit: 'tea', write: 'marker' };
+export const ANIMATION_PROPS = { phone: 'mobile', phoneWalk: 'mobile', phoneSit: 'receiver', read: 'document', drink: 'tea', drinkSit: 'tea', write: 'marker', mop: 'mop' };
 /** Animations that move the legs by the distance walked: metres per full cycle. */
 export const STRIDE_METRES = { walk: 1.3, phoneWalk: 1.15, run: 2.1, sneak: 1.05 };

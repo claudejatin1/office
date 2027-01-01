@@ -36,7 +36,6 @@ export class Character {
     this.bones.head.scale.setScalar(HEAD_SCALE);
     this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.85, 0), 1.35);
     this.group.add(this.mesh);
-    this.group.add(createFootShade(materials));
 
     this.seed = [...id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 7;
     this.target = new Pose();
@@ -87,12 +86,12 @@ export class Character {
     this.item?.holder.removeFromParent();
     this.item = null;
     if (!name) return;
-    const { meshes, hold, lift } = this.heldItems.create(name);
+    const { meshes, hold, lift, swing } = this.heldItems.create(name);
     const holder = new THREE.Group();
     holder.add(...meshes);
     if (hold === 'both') this.group.add(holder);
     else this.bones.handR.add(holder);
-    this.item = { holder, hold, lift, name };
+    this.item = { holder, hold, lift, swing, name };
   }
 
   update(dt, { isFar = false } = {}) {
@@ -134,6 +133,7 @@ export class Character {
     const { holder } = item;
     if (item.hold === 'both') {
       holder.position.set(0, 0.86 + item.lift + this.current.lift, 0.34);
+      if (item.swing) holder.rotation.y = Math.sin(this.time * 2.6) * item.swing;
       return;
     }
     if (FOLLOWS_HAND.has(item.name)) {
@@ -201,18 +201,4 @@ export class Character {
     this.group.removeFromParent();
     this.mesh.skeleton.dispose();
   }
-}
-
-let footShade = null;
-/** Soft dark spot under the feet. */
-function createFootShade(materials) {
-  if (!footShade) {
-    footShade = new THREE.PlaneGeometry(0.78, 0.78).rotateX(-Math.PI / 2).translate(0, 0.018, 0);
-    const { uv } = footShade.attributes;
-    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5);
-    footShade.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(uv.count * 3).fill(1), 3));
-  }
-  const spot = new THREE.Mesh(footShade, materials.get('shade'));
-  spot.renderOrder = 1;
-  return spot;
 }
