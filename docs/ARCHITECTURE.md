@@ -34,15 +34,26 @@ To make walking feel instant, the browser moves the own character straight away 
 
 | File | Job |
 | --- | --- |
-| `floorplan.js` | The office in metres: walls, doors, furniture, seats, objects, named places and areas |
+| `floorplan.js`, `floor/` | The whole floor in metres: walls, doors, furniture, seats, objects, named places and areas |
 | `GameSimulation.js` | Ties everything together and advances the world |
 | `CollisionWorld.js`, `NavigationSystem.js` | Walls and lines of sight, and finding the way around furniture |
 | `ai/Agent.js` | Walking, sitting and talking. Behaviour is written as generator functions that read like a to-do list |
-| `ai/BossAI.js`, `CoworkerAI.js`, `PeonAI.js`, `HrAI.js` | What each character does with that |
+| `ai/BossAI.js`, `CoworkerAI.js`, `PeonAI.js`, `HrAI.js`, `NeighbourAI.js` | What each character does with that |
+| `neighbours.js` | Who works for the other companies on the floor |
 | `SuspicionSystem.js` | Who sees what, and how sure the boss is |
 | `InteractionManager.js`, `objects.js`, `effects.js`, `items.js` | What can be done with things, and what happens then |
 | `MissionManager.js`, `missions/` | Mission steps, clock and rules |
 | `EventDirector.js` | Surprises: meetings, fire drill, HR visit, power cut, birthday cake |
+
+**shared/floor/** is the plan, one file for each part. Every file draws with the same few commands (`wall`, `door`, `place`, `seat`, `zone`, …, see `drawing.js`).
+
+| File | What it draws |
+| --- | --- |
+| `office324.js` | Our own office |
+| `units.js`, `companies.js` | The other 27 offices desk by desk, and the companies in them |
+| `commonAreas.js`, `pantry.js`, `atrium.js` | Lobby, café, corridors, shared meeting rooms, pantry, washrooms, and the way in |
+
+To change an office, change its entry in `units.js`. The 3D office, the map, the people and the way-finding all follow from it. `npm test` tells you when a desk can no longer be reached.
 
 **client/src/**
 
@@ -58,9 +69,11 @@ To make walking feel instant, the browser moves the own character straight away 
 
 ## Drawing quickly
 
-- Walls, furniture and decoration are merged into a few large meshes per 13-metre square (`GeometryBatch`). Pieces that are far away or off screen are skipped.
-- All pictures, signs and screens share one texture (`PrintSheet`).
-- Every character is a single mesh with a skeleton.
+- Walls, furniture and decoration are merged into a few large meshes (`GeometryBatch`): walls by 20-metre square, everything else by room. Pieces that are far away or off screen are skipped.
+- `Sightlines` works out which rooms can be seen from where the camera is. Nothing in the other rooms is drawn.
+- The insides of other offices are built when somebody can look in for the first time (`OtherOffices`). From further away their fronts show closed film.
+- All pictures, signs and screens share two textures (`PrintSheet`).
+- Every character is a single mesh with a skeleton. The 170 people from other companies share a few dozen bodies.
 - Automatic graphics start with a guess and step down when the picture stutters.
 
 ## Voice chat

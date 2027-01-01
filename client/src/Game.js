@@ -308,7 +308,11 @@ export class Game {
       case 'chat': if (this.session.isOnline) this.ui.hud.openChat(); break;
       case 'emotes': this.ui.hud.openPicker('emotes'); break;
       case 'quickChat': this.ui.hud.openPicker('quick'); break;
-      case 'missions': case 'pause':
+      case 'map':
+        if (this.ui.current === 'map') this.ui.back();
+        else if (this.isPlaying && !this.ui.isOpen && !this.ui.show.isActive) this.ui.open('map');
+        break;
+      case 'pause':
         if (!this.isPlaying) { if (this.ui.trail.length > 1) this.ui.back(); } else if (this.ui.current === 'pause' || this.ui.current === 'room') this.resume(); else if (this.ui.isOpen) { if (!['result', 'roundEnd', 'disconnected'].includes(this.ui.current)) this.ui.back(); } else this.pause();
         break;
       default: break;
@@ -340,6 +344,7 @@ export class Game {
       else this.irritationBefore = this.world.meters.irritation;
     } else {
       this.#flyThroughOffice();
+      this.characters.prepare();
     }
 
     const people = this.#drawnPeople(isPresent);

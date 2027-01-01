@@ -7,6 +7,7 @@ Play alone or with up to eight friends, on a computer, tablet or phone.
 - **62 missions**: 27 of them form a story over five working days, 11 are for teams
 - **Five ways to play**: story, team missions, prank contest, endless mischief, sandbox
 - **A living office**: a boss who sees, hears and remembers, ten coworkers with their own habits, and Shankar, who keeps the tea coming
+- **A whole floor**: 27 other (very silly) companies with 170 people who work, meet, fetch tea and get parcels, plus a map that shows the way
 - **Real online multiplayer**: one shared office, one boss, everybody sees the same thing
 
 When a prank goes off, the game cuts to a full-screen scene: first the prank, then the victim's face. Nobody can be caught
@@ -49,6 +50,7 @@ You can also keep the game on GitHub Pages and only use the server for online ro
 | Use | E, or click a button | tap a button |
 | Other action | Q | tap it |
 | Put down | G | *Put down* |
+| Map of the floor | M | map button |
 | Change view | V | camera button |
 | Emotes, quick chat, chat | F, R, T | round buttons |
 | Pause | Esc | pause button |

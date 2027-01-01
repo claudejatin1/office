@@ -134,3 +134,16 @@
   .menu-column { gap: 0.6rem; }
   .menu-row .button { min-height: 2.6rem; }
 }
+
+/* ---- Map of the floor ------------------------------------------------------------------------------------------------------------------------------- */
+.map-screen { position: relative; height: 100%; background: var(--paper); }
+.map-screen .plan { position: absolute; inset: calc(0.4rem + var(--safe-top)) calc(0.4rem + var(--safe-right)) calc(2.6rem + var(--safe-bottom)) calc(0.4rem + var(--safe-left)); width: calc(100% - 0.8rem - var(--safe-left) - var(--safe-right)); height: calc(100% - 3rem - var(--safe-top) - var(--safe-bottom)); overflow: visible; touch-action: none; cursor: grab; }
+.plan { font-family: 'Baloo 2', 'Trebuchet MS', sans-serif; }
+.plan text { pointer-events: none; }
+.plan .is-chosen { stroke: var(--ink); stroke-width: 0.5; stroke-linejoin: round; }
+.plan-route { fill: none; stroke: var(--red); stroke-width: 0.42; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 0.02 0.95; pointer-events: none; }
+.plan-marks { pointer-events: none; }
+.mark-ring { animation: ring 1.3s ease-out infinite; }
+@keyframes ring { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+.map-tools { position: absolute; top: calc(0.6rem + var(--safe-top)); right: calc(0.6rem + var(--safe-right)); display: flex; gap: 0.4rem; }
+.map-info { position: absolute; left: calc(0.6rem + var(--safe-left)); right: calc(0.6rem + var(--safe-right)); bottom: calc(0.35rem + var(--safe-bottom)); min-height: 2rem; padding: 0.25rem 0.9rem; border-radius: 0.5rem; background: var(--ink); color: #fff; font-weight: 700; line-height: 1.25; text-align: center; }

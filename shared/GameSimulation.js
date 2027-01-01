@@ -27,8 +27,8 @@ export const EMOTES = ['wave', 'dance', 'laugh', 'cheer', 'facepalm', 'innocent'
 export const QUICK_MESSAGES = ['BOSS IS COMING!', 'DISTRACT HIM!', 'HIDE!', 'GO TO THE PANTRY!', 'I GOT CAUGHT!', 'PRANK READY!', '3, 2, 1, GO!', 'NICE ONE!'];
 
 let sharedWorld = null;
-/** The office never changes, so every session on a server can share one map. */
-function getWorld() {
+/** The office never changes, so every session can share one map of what is in the way. */
+export function getWorld() {
   if (!sharedWorld) {
     const collision = new CollisionWorld(FLOORPLAN);
     sharedWorld = { collision, navigation: new NavigationSystem(collision, FLOORPLAN.bounds, FLOORPLAN.seats) };

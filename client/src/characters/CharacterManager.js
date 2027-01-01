@@ -2,13 +2,16 @@ import * as THREE from 'three';
 import { Character } from './Character.js';
 import { HeldItems } from './heldItems.js';
 import { FootShades } from './FootShades.js';
+import { createBody } from './CharacterFactory.js';
 import { findCharacter } from '../../../shared/roster.js';
 import { zoneAt } from '../../../shared/floorplan.js';
+import { NEIGHBOUR_LOOKS } from '../../../shared/neighbours.js';
 
 const FAR_METRES = 16;
 /** Only people close to the camera cast a real shadow. The others have the soft spot under their feet. */
 const SHADOW_METRES = 10;
-const NEW_PER_FRAME = 2;
+/** A new body takes a moment to make. More than this many at once would be felt. */
+const NEW_PER_FRAME = 1;
 /** Moods in which somebody looks at the player they are dealing with. */
 const WATCHING = new Set(['listen', 'suspicious', 'scold', 'scoldSmall']);
 
@@ -27,9 +30,18 @@ export class CharacterManager {
     this.footShades = new FootShades(this.root, materials);
     this.characters = new Map();
     this.frame = 0;
+    this.prepared = 0;
   }
 
   get(id) { return this.characters.get(id) ?? null; }
+
+  /** Make one of the shared bodies ahead of time. Called while the menu is open. */
+  prepare() {
+    const next = NEIGHBOUR_LOOKS[this.prepared];
+    if (!next) return;
+    this.prepared++;
+    createBody(next.id, { ...next.look, washroom: next.washroom }, this.simpleQuality.detail);
+  }
 
   #create(person, world) {
     const profile = person.profile ?? findCharacter(world.playerInfo(person.id)?.characterId);
@@ -65,7 +77,6 @@ export class CharacterManager {
       const isVisible = (isOwn || this.#isInView(person, gap, camera)) && !show?.isInTheWay(person, camera);
       let character = this.characters.get(person.id);
       if (!character) {
-        // A new body takes a moment to make, so only a few per frame, and only when they are needed.
         if (!isVisible || (person.kind === 'neighbour' && created >= NEW_PER_FRAME)) continue;
         created++;
         character = this.#create(person, world);

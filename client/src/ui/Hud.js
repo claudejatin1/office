@@ -53,6 +53,7 @@ export class Hud {
     this.team = el('ul.team');
     this.clock = el('div.points', { hidden: true });
     this.tools = el('div.tools', {}, [
+      iconButton('map', 'Map of the floor (M)', () => this.game.onAction('map')),
       iconButton('smile', 'Emotes (F)', () => this.openPicker('emotes')),
       iconButton('bolt', 'Quick chat (R)', () => this.openPicker('quick')),
       iconButton('camera', 'Change view (V)', () => this.game.onAction('view')),

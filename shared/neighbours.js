@@ -16,7 +16,7 @@ import { COMPANIES, findCompany } from './floor/companies.js';
  */
 
 /** Share of the desks with somebody at them, and how often the boss of a company is in. */
-const FILLED_DESKS = 0.36;
+const FILLED_DESKS = 0.5;
 const BOSS_IS_IN = 0.8;
 /** People who are on their way somewhere when the day starts. */
 const ALREADY_WALKING = 9;

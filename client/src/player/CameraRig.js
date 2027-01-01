@@ -45,7 +45,8 @@ export class CameraRig {
     let best = -Infinity;
     for (let step = 0; step < 24; step++) {
       const angle = (step / 24) * Math.PI * 2;
-      const room = this.collision.rayToWall(position.x, position.z, -Math.sin(angle), -Math.cos(angle), this.wantedDistance + 0.4);
+      // Three lines instead of one, so that the camera does not end up right beside a wall.
+      const room = Math.min(...[-0.24, 0, 0.24].map((aside) => this.collision.rayToWall(position.x, position.z, -Math.sin(angle + aside), -Math.cos(angle + aside), this.wantedDistance + 0.4)));
       const score = room + Math.cos(angle - wanted) * 1.6;
       if (score > best) { best = score; this.yaw = angle; }
     }

@@ -19,6 +19,14 @@ export function el(selector, attributes = {}, children = []) {
   return node;
 }
 
+/** The same for shapes inside an SVG picture. */
+export function svg(tag, attributes = {}, children = []) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [name, value] of Object.entries(attributes)) if (value !== null && value !== undefined) node.setAttribute(name, value);
+  node.append(...children.filter(Boolean));
+  return node;
+}
+
 /** Change text only when it is different, which saves the browser work. */
 export function setText(node, value) {
   const text = String(value);

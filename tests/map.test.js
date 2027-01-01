@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CollisionWorld } from '../shared/CollisionWorld.js';
 import { NavigationSystem } from '../shared/NavigationSystem.js';
-import { FLOORPLAN, zoneAt } from '../shared/floorplan.js';
+import { FLOORPLAN, findSeat, inOffice, zoneAt } from '../shared/floorplan.js';
+import { COMPANIES } from '../shared/floor/companies.js';
+import { NEIGHBOURS } from '../shared/neighbours.js';
+import { GameSimulation } from '../shared/GameSimulation.js';
 import { AGENT, PLAYER } from '../shared/constants.js';
 import { distance } from '../shared/geometry.js';
 
@@ -61,4 +64,51 @@ test('the cabin glass and walls hide what happens inside', () => {
   const insideCabin = FLOORPLAN.spots.bossVisitor;
   assert.equal(collision.canSee(FLOORPLAN.spots.officeMiddle, insideCabin), false);
   assert.equal(collision.canSee(FLOORPLAN.spots.bossDoor, insideCabin, false, (id) => id === 'bossDoor'), true);
+});
+
+test('the floor has every office from 301 to 328, and ours is one of them', () => {
+  const units = new Set(FLOORPLAN.zones.map((zone) => zone.unit).filter(Boolean));
+  for (let unit = 301; unit <= 328; unit++) assert.ok(units.has(unit), `office ${unit} is missing`);
+  assert.deepEqual(COMPANIES.map(({ unit }) => unit).concat(324).sort(), [...units].sort());
+  assert.equal(zoneAt(inOffice(9.8, 18)).unit, 324);
+});
+
+test('every company has a door, desks and somebody at work', () => {
+  for (const { unit, name } of COMPANIES) {
+    assert.ok(FLOORPLAN.doors.some((door) => door.id === `unit${unit}`), `${name} has no door`);
+    const seats = FLOORPLAN.seats.filter((seat) => seat.unit === unit);
+    assert.ok(seats.length >= 3, `${name} has only ${seats.length} seats`);
+    assert.ok(NEIGHBOURS.some((person) => person.unit === unit && seats.some((seat) => seat.id === person.seat)), `nobody is at work at ${name}`);
+  }
+});
+
+test('nobody shares a name tag or a chair', () => {
+  const repeated = (list) => list.filter((value, i) => list.indexOf(value) !== i);
+  assert.deepEqual(repeated(NEIGHBOURS.map(({ id }) => id)), []);
+  const seats = NEIGHBOURS.map(({ seat }) => seat).filter(Boolean);
+  assert.deepEqual(repeated(seats), []);
+  for (const seat of seats) assert.ok(findSeat(seat), `there is no seat ${seat}`);
+});
+
+test('furniture of one office does not stand in another', () => {
+  for (const item of FLOORPLAN.furniture) {
+    if (item.unit) assert.equal(zoneAt(item)?.unit, item.unit, `${item.type} of ${item.unit} stands in ${zoneAt(item)?.id}`);
+  }
+});
+
+test('the neighbours work, walk about and find their way back', () => {
+  const sim = new GameSimulation({ seed: 7 });
+  sim.addPlayer({ id: 'p1', name: 'Test', characterId: 'aman' });
+  const wasOut = new Set();
+  for (let step = 0; step < 20 * 180; step++) {
+    sim.step();
+    sim.outbox.length = 0;
+    for (const person of sim.neighbours) {
+      if (person.isOut) wasOut.add(person.id);
+      assert.ok(Number.isFinite(person.x) && Number.isFinite(person.z), `${person.name} has left the floor`);
+    }
+  }
+  assert.ok(wasOut.size >= 15, `only ${wasOut.size} people ever left their desk`);
+  const lost = sim.neighbours.filter((person) => !person.isOut && !person.seat && person.profile.unit);
+  assert.deepEqual(lost.map(({ name }) => name), []);
 });

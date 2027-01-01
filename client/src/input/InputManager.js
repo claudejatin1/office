@@ -5,7 +5,7 @@ const MOVE_KEYS = {
 };
 /** One-time key presses → action names. */
 const ACTION_KEYS = {
-  KeyE: 'interact', Enter: 'interact', KeyQ: 'nextAction', KeyG: 'drop', KeyV: 'view', KeyT: 'chat', KeyM: 'missions', KeyF: 'emotes', KeyR: 'quickChat',
+  KeyE: 'interact', Enter: 'interact', KeyQ: 'nextAction', KeyG: 'drop', KeyV: 'view', KeyT: 'chat', KeyM: 'map', KeyF: 'emotes', KeyR: 'quickChat',
   Escape: 'pause', KeyP: 'pause', Tab: 'scores',
   Digit1: 'choice1', Digit2: 'choice2', Digit3: 'choice3', Digit4: 'choice4', Digit5: 'choice5', Digit6: 'choice6', Digit7: 'choice7', Digit8: 'choice8', Digit9: 'choice9',
 };
@@ -82,6 +82,7 @@ export class InputManager {
       if (isTyping(event.target)) return;
       if (!this.isEnabled) {
         if (event.code === 'Escape' && !event.repeat) this.onAction('pause');
+        if (event.code === 'KeyM' && !event.repeat) this.onAction('map');
         return;
       }
       if (event.code in MOVE_KEYS || event.code in ACTION_KEYS || event.code === 'Space') event.preventDefault();

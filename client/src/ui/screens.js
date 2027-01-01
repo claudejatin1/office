@@ -5,6 +5,7 @@ import { MAX_NAME_LENGTH, ROOM_CODE_LENGTH, cleanName, cleanRoomCode } from '../
 import { QUALITY, QUALITY_LEVELS } from '../core/quality.js';
 import { clockText, el } from './dom.js';
 import { icon } from './icons.js';
+import { FloorMap } from './FloorMap.js';
 import { DIFFICULTY, button, folder, select, slider, stars, tabs, toggle } from './parts.js';
 
 /**
@@ -254,6 +255,11 @@ export const SCREENS = {
           el('li', {}, ['Set up a prank, then wait. You get most points when somebody falls for it.']),
           el('li', {}, ['Finish a mission early and unseen for three stars.']),
         ])]),
+        el('section', {}, [el('h3', {}, ['The third floor']), el('ul', {}, [
+          el('li', {}, ['The map shows the whole floor, the boss and a dotted line to your next step.']),
+          el('li', {}, ['27 other companies work here too. Say hello, or ask if they have seen your boss.']),
+          el('li', {}, ['They do not tell on you. It is not their boss.']),
+        ])]),
         el('section', {}, [el('h3', {}, ['Do not get caught']), el('ul', {}, [
           el('li', {}, ['The eye meter fills when the boss sees you doing something odd.']),
           el('li', {}, ['Crouch to hide behind desks. Do not run near him.']),
@@ -266,7 +272,7 @@ export const SCREENS = {
           el('li', {}, ['Tap the buttons at the bottom to use things.']), el('li', {}, ['Round buttons: run and crouch.']),
         ])]) : el('section', {}, [el('h3', {}, ['Controls']), el('ul', {}, [
           key('W A S D', 'walk'), key('Shift', 'run'), key('C', 'crouch'), key('E', 'use'), key('Q', 'choose another action'), key('G', 'put down'),
-          key('V', 'change view'), key('F', 'emotes'), key('R', 'quick chat'), key('T', 'chat'), key('Esc', 'pause'),
+          key('M', 'map'), key('V', 'change view'), key('F', 'emotes'), key('R', 'quick chat'), key('T', 'chat'), key('Esc', 'pause'),
         ])]),
         el('section', {}, [el('h3', {}, ['Together']), el('ul', {}, [
           el('li', {}, ['One asks the boss a pointless question, the other visits his cabin.']),
@@ -284,6 +290,7 @@ export const SCREENS = {
     return folder(isOnline ? 'Menu' : 'Tea break', { onclose: () => game.resume(), width: '26rem' }, [
       el('div.stack', {}, [
         button('Back to work', () => game.resume(), { kind: 'main' }),
+        button('Map of the floor', () => ui.open('map')),
         isOnline && button('Room and players', () => ui.open('room')),
         !isOnline && mission && button('Restart mission', () => game.restart()),
         !isOnline && button('Missions', () => ui.open('missions')),
@@ -292,6 +299,11 @@ export const SCREENS = {
         button(isOnline ? 'Leave the room' : 'Go home', () => game.leave(), { kind: 'quiet' }),
       ]),
     ]);
+  },
+
+  /** The whole floor from above. */
+  map({ game, ui }) {
+    return el('div.screen', {}, [new FloorMap(game, () => ui.back()).node]);
   },
 
   result({ game, ui }, result) {
