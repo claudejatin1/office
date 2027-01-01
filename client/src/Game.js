@@ -389,17 +389,16 @@ export class Game {
     return [...list.filter((person) => person.id !== this.world.playerId), this.controller.position];
   }
 
-  /** The camera strolls through the office behind the main menu. */
+  /** The camera strolls along the windows behind the main menu, above everybody's heads. */
   #flyThroughOffice() {
     const time = performance.now() / 1000;
     const { camera } = this.engine;
-    const middle = inOffice(9.76, 17.92);
-    const angle = 2.2 + Math.sin(time * 0.05) * 0.75;
-    const isPortrait = this.engine.isPortrait;
-    const reach = isPortrait ? 6.2 : 5.4;
-    camera.position.set(middle.x + Math.sin(angle) * reach, 2.35 + Math.sin(time * 0.11) * 0.2, middle.z + Math.cos(angle) * reach * 0.62);
-    const aside = isPortrait ? 0 : -1.6;
-    camera.lookAt(middle.x - 1.4 + Math.cos(angle) * aside, 0.95, middle.z + 0.6 - Math.sin(angle) * aside);
+    const along = 0.5 + 0.5 * Math.sin(time * 0.05);
+    const place = inOffice(13.05 - 0.35 * Math.sin(along * Math.PI), 19.9 - along * 3.7);
+    const middle = inOffice(9.3, 18.1);
+    camera.position.set(place.x, 2.35 + Math.sin(time * 0.11) * 0.2, place.z);
+    // On a wide screen the menu covers the left side, so the office moves to the right.
+    camera.lookAt(middle.x, 0.95, middle.z + (this.engine.isPortrait ? 0 : 1.6));
     if (camera.fov !== 62) { camera.fov = 62; camera.updateProjectionMatrix(); }
     this.menuFocus = middle;
     this.materials.uniforms.uCutaway.value = 0;
