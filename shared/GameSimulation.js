@@ -236,6 +236,8 @@ export class GameSimulation {
         break;
       case 'skipShow':
         player.watchingUntil = 0;
+        // Whoever has seen enough of the scolding goes back to work at once.
+        if (this.isCaught(player)) player.caughtUntil = Math.min(player.caughtUntil, this.time + 0.3);
         break;
       case 'emote':
         if (EMOTES.includes(message.emote)) this.emote(player, message.emote);

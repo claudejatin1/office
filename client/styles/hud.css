@@ -174,7 +174,7 @@ html:not(.has-touch) #touch { display: none; }
   .task { width: min(15.5rem, 46vw); padding: 0.3rem 0.6rem 0.4rem; }
   .task .step { font-size: 0.98rem; }
   .score { top: calc(6.3rem + var(--safe-top)); }
-  .notes { top: calc(12rem + var(--safe-top)); }
+  .notes { top: calc(15.4rem + var(--safe-top)); }
   .has-touch .held { top: calc(11.6rem + var(--safe-top)); }
   .has-touch .chat { top: calc(12.6rem + var(--safe-top)); }
   .has-touch .prompt { bottom: calc(10.8rem + var(--safe-bottom)); max-width: calc(100vw - 1rem); }

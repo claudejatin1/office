@@ -493,7 +493,10 @@ const EVENTS = {
   },
   interactionStarted(game, details) { game.ui.miniGames.start(details); },
   interactionEnded(game) { game.ui.miniGames.stop(); },
-  sentToDesk(game) { game.controller.reset(); },
+  sentToDesk(game) {
+    game.controller.reset();
+    game.ui.hud.note('Back at your desk', '', game.input.hasTouch ? 'Push the stick or tap "Stand up" to get going.' : 'Just walk to get up.', 4);
+  },
   moved(game) { game.controller.reset(); },
   caught(game, { playerId, name, reason }) {
     const isMe = playerId === game.world.playerId;

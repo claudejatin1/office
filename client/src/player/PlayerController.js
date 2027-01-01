@@ -23,9 +23,13 @@ export class PlayerController {
     this.reset();
   }
 
-  /** Start of a game: forget everything that was not confirmed. */
+  /**
+   * Start of a game, or the host has put the player somewhere else: forget everything that was not
+   * confirmed. The steps are never counted from the start again, because the host ignores every
+   * step with a number it has already seen. The player would be stuck until the count catches up.
+   */
   reset() {
-    this.sequence = 0;
+    this.sequence = Math.max(this.sequence ?? 0, this.world.me?.seq ?? 0);
     this.pending = [];
     this.unsent = [];
     this.sendIn = 0;

@@ -1,11 +1,12 @@
 import { PLAYER } from './constants.js';
 import { distance, headingTo, wrapAngle } from './geometry.js';
-import { FLOORPLAN } from './floorplan.js';
+import { FLOORPLAN, findSeat } from './floorplan.js';
 import { ITEMS } from './items.js';
 import { OBJECT_TYPES, isActionAvailable } from './objects.js';
 import { peopleActions } from './people.js';
 
 const TALK_METRES = 1.3;
+const STAND_UP = { id: 'stand', label: 'Stand up', game: 'instant', seconds: 0.1, suspicion: 0 };
 
 /**
  * Works out what a player can do from where they stand.
@@ -61,6 +62,10 @@ export function listInteractions(view, player) {
     const label = seat.kind === 'desk' ? 'Sit and pretend to work' : 'Sit down';
     consider(`seat:${seat.id}`, seat.kind === 'desk' ? 'Desk' : 'Seat', seat, 0.9, [{ id: 'sit', label, game: 'instant', seconds: 0.2, suspicion: seat.id === 'boss' ? 2 : 0 }], 0.55);
   }
+
+  // Whoever sits can always get up again. This comes last, so that it never hides anything else.
+  const ownSeat = player.seatId && findSeat(player.seatId);
+  if (ownSeat) found.push({ target: `seat:${ownSeat.id}`, name: 'Your seat', x: ownSeat.x, z: ownSeat.z, y: 0.9, actions: [STAND_UP], score: Infinity });
 
   return found.sort((a, b) => a.score - b.score);
 }

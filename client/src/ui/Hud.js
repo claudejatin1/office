@@ -250,6 +250,9 @@ export class Hud {
   setOptions(options) {
     const [best] = options;
     this.options = options;
+    /** Getting up has a button of its own while something else is offered first. */
+    const last = options.at(-1);
+    this.seat = last !== best && last?.actions[0].id === 'stand' ? last : null;
     const mission = this.game.world.hud?.mission;
     let actions = best?.actions ?? [];
     if (mission) {
@@ -257,7 +260,7 @@ export class Hud {
       actions = [...actions].sort((a, b) => Number(isWanted(b)) - Number(isWanted(a)));
     }
     this.actions = actions;
-    const key = best ? `${best.target}|${actions.map((action) => action.id).join()}|${this.game.world.me?.held}` : '';
+    const key = best ? `${best.target}|${actions.map((action) => action.id).join()}|${this.game.world.me?.held}|${this.seat?.target}` : '';
     if (key === this.promptKey) return;
     this.promptKey = key;
     this.choice = 0;
@@ -276,6 +279,7 @@ export class Hud {
         action.suspicion >= 2 && el('span.risk', { title: 'Risky', 'aria-label': 'risky' }, [icon('eye', 18)]),
       ])),
       ...(isLong ? [el('button', { type: 'button', onclick: () => this.openChoices(best) }, ['More…'])] : []),
+      ...(this.seat ? [el('button', { type: 'button', onclick: () => this.game.use(this.seat.target, 'stand') }, ['Stand up'])] : []),
     );
     setText(this.promptMore, this.#blockedActions(best));
     this.promptMore.hidden = this.promptMore.textContent === '';

@@ -86,6 +86,7 @@ export class InteractionManager {
     this.sim.tell(player, 'interactionEnded', { success: true, target, actionId });
 
     if (kind === 'object') this.#useObject(player, findObject(id), actionId, action);
+    else if (kind === 'seat' && actionId === 'stand') this.sim.standUp(player);
     else if (kind === 'seat') this.sim.sitDown(player, findSeat(id));
     else if (kind === 'drop') this.#pickUp(player, id);
     else if (kind === 'person') this.#usePerson(player, this.sim.personById(id), actionId);
