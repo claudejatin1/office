@@ -179,9 +179,10 @@ function buildSolidWall(batch, length, wall, heading, cx, cz) {
       floorShade(batch, length, half);
     });
   }
-  // Ends and top, seen when a wall stands free or the camera looks from above.
+  // Ends and top, seen when a wall stands free or the camera looks from above. Around a corner
+  // the face of the other wall lies just in front of the end, so the two do not flicker.
   const colour = '#7d7a73';
-  for (const end of [1, -1]) batch.inside((length / 2 + half) * end, 0, 0, (Math.PI / 2) * end, () => batch.panel(0, wall.height / 2, 0, half * 2, wall.height, { colour: LOOKS[wall.look]?.colour ?? '#e9e4d8' }));
+  for (const end of [1, -1]) batch.inside((length / 2 + half - 0.004) * end, 0, 0, (Math.PI / 2) * end, () => batch.panel(0, wall.height / 2, 0, half * 2, wall.height, { colour: LOOKS[wall.look]?.colour ?? '#e9e4d8' }));
   batch.panel(0, wall.height, 0, length + half * 2, half * 2, { facing: 'up', colour });
 }
 
@@ -193,11 +194,13 @@ function floorShade(batch, length, offset) {
 function wallFace(batch, length, offset, look) {
   const top = CEILING_HEIGHT;
   const lower = look.lowerHeight ?? 0;
+  // Rails and skirting end just before the corner, otherwise they would peep out of the next wall.
+  const trim = length - 0.04;
   if (lower > 0) wallPiece(batch, length, offset + 0.012, 0, lower, look.lowerSurface ?? null, look.lower ?? '#ffffff', look.finish);
   wallPiece(batch, length, offset, lower, top, look.surface ?? null, look.surface ? '#ffffff' : look.colour, look.finish);
-  if (lower > 0) batch.box(0, lower - 0.02, offset + 0.014, length, 0.05, 0.03, { colour: look.lowerSurface === 'wood' ? '#8a5a30' : '#ffffff', finish: 'satin', bevel: 0.008 });
-  if (look.band) batch.box(0, 1.62, offset + 0.006, length, 0.1, 0.016, { colour: look.band, finish: 'gloss', bevel: 0.004 });
-  batch.box(0, 0, offset + 0.008, length, 0.09, 0.024, { colour: look.skirting ?? '#3a3d45', finish: 'satin', bevel: 0.006 });
+  if (lower > 0) batch.box(0, lower - 0.02, offset + 0.014, trim, 0.05, 0.03, { colour: look.lowerSurface === 'wood' ? '#8a5a30' : '#ffffff', finish: 'satin', bevel: 0.008 });
+  if (look.band) batch.box(0, 1.62, offset + 0.006, trim, 0.1, 0.016, { colour: look.band, finish: 'gloss', bevel: 0.004 });
+  batch.box(0, 0, offset + 0.008, trim, 0.09, 0.024, { colour: look.skirting ?? '#3a3d45', finish: 'satin', bevel: 0.006 });
 }
 
 function wallPiece(batch, length, offset, from, to, surface, colour, finish) {

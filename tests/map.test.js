@@ -53,6 +53,16 @@ test('the walk from the office to the pantry follows the real route', () => {
   assert.ok(length > 50 && length < 75, `unexpected distance ${length.toFixed(1)} m`);
 });
 
+test('the pantry is an open counter with a way in beside it, not a room behind a door', () => {
+  const { spots } = FLOORPLAN;
+  assert.ok(!FLOORPLAN.doors.some(({ sign }) => sign === 'PANTRY'));
+  assert.equal(zoneAt(spots.pantryChatA).id, 'pantry');
+  assert.ok(collision.canSee(spots.pantryChatA, spots.trayCounter), 'nobody can look over the counter');
+  assert.equal(collision.canSee(spots.pantryChatA, spots.trayCounter, true), false, 'crouching behind the counter should hide you');
+  const around = pathLength([spots.pantryChatA, ...navigation.findPath(spots.pantryChatA, spots.trayCounter)]);
+  assert.ok(around > 1.8 && around < 5, `the way around the counter is ${around.toFixed(1)} m long`);
+});
+
 test('patrol points, assembly points and rooms are inside named areas', () => {
   for (const point of [...FLOORPLAN.patrol, ...FLOORPLAN.assembly]) {
     assert.ok(zoneAt(point), `no area at ${point.x.toFixed(1)}, ${point.z.toFixed(1)}`);

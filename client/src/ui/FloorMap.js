@@ -97,7 +97,9 @@ export class FloorMap {
     const from = this.game.controller.position;
     const gap = ({ x, z }) => Math.hypot(x - from.x, z - from.z);
     const [target] = this.#targets().sort((a, b) => gap(a) - gap(b));
-    const path = target && getWorld().navigation.findPath(from, target);
+    if (!target) return;
+    const { navigation } = getWorld();
+    const path = navigation.findPath(from, navigation.placeBeside(target, from) ?? target);
     if (!path) return;
     const points = [from, ...path].map((place) => this.layout.toPaper(place).map((value) => value.toFixed(2)).join(' '));
     this.marks.before(svg('path', { class: 'plan-route', d: `M${points.join('L')}` }));

@@ -5,8 +5,12 @@ import { SERVICE_WALL } from './commonAreas.js';
  * inside was not in the photos, so it is designed to fit.
  */
 
-/** Corner of the pantry. Everything in it is measured from here. */
-const PANTRY = { x: SERVICE_WALL, y: -9.2, width: 4.5, depth: 3.8 };
+/** The corner of the pantry beside its way in. Everything in it is measured from here. */
+const PANTRY = { x: SERVICE_WALL, y: -7.97, depth: 3.6, width: 2.57 };
+/** Width of the gap beside the counter. There is no door. */
+const WAY_IN = 0.9;
+/** Whoever stands this close in front of the counter is in the pantry, too. */
+const AT_THE_COUNTER = 0.95;
 /** Window front of the building. */
 const OUTSIDE = 15.25;
 
@@ -16,39 +20,45 @@ export function drawPantryAndWashrooms(drawing) {
   drawWashrooms(drawing);
 }
 
-function drawPantry({ wall, door, place, object, spot, zone }) {
+/** x leads into the pantry, y runs along the counter. From the lobby, the way in is on the right. */
+function drawPantry({ wall, place, object, spot, zone }) {
   const { width, depth } = PANTRY;
-  wall('solid', 'pantry', [0, 1.9], [0, 0], [width, 0], [width, depth]);
-  door('pantryDoor', 'wood', [0, 1.9], [0, 2.8], { swing: -1, sign: 'PANTRY' });
-  wall('solid', 'pantry', [0, 2.8], [0, depth]);
+  // It carries on where the green wall of the lobby ends, without overlapping it.
+  wall('solid', 'pantry', [0.115, 0], [depth, 0], [depth, width]);
 
-  place('pantryCounter', 2.65, 0.32, { w: 3.68, d: 0.6, h: 0.92, face: 'N' });
-  place('fridge', 4.16, 1.45, { w: 0.6, d: 0.66, h: 1.85, face: 'W' });
-  place('cupCounter', 4.22, 2.4, { w: 0.5, d: 1.0, h: 0.92, face: 'W' });
-  place('snackShelf', 1.1, 3.58, { w: 1.5, d: 0.36, h: 1.75, face: 'S' });
-  place('prepTable', 2.15, 2.05, { w: 1.1, d: 0.6, h: 0.9 });
-  place('waterDispenser', 2.4, 3.57, { w: 0.34, d: 0.34, h: 1.35, face: 'S' });
-  place('dustbin', 0.35, 1.3, { w: 0.3, d: 0.3, h: 0.6 });
+  // The open counter towards the lobby
+  place('servingCounter', 0.05, (WAY_IN + width) / 2, { w: 0.52, d: width - WAY_IN, h: 1.06, face: 'W' });
+  object('teaTray', 'teaTray', 0.17, 1.25, 1.2, { face: 'W' });
 
-  object('coffeeMachine', 'coffeeMachine', 1.95, 0.38, 1.2);
-  object('teaStation', 'teaStation', 2.85, 0.38, 1.1);
-  object('jars', 'jars', 3.35, 0.28, 1.05);
-  object('teaTray', 'teaTray', 3.9, 0.45, 1.05);
-  object('fridge', 'fridge', 3.9, 1.45, 1.2);
-  object('cupShelf', 'cupShelf', 4.05, 2.65, 1.15);
-  object('microwave', 'microwave', 4.05, 2.1, 1.15);
-  object('snackShelf', 'snackShelf', 1.1, 3.4, 1.2);
+  // Back wall
+  place('pantryCounter', depth - 0.3, (0.7 + width) / 2, { w: 0.6, d: width - 0.7, h: 0.92, face: 'W' });
+  place('fridge', depth - 0.33, 0.36, { w: 0.66, d: 0.6, h: 1.85, face: 'W' });
+  object('coffeeMachine', 'coffeeMachine', depth - 0.24, 2.3, 1.2, { face: 'W' });
+  object('teaStation', 'teaStation', depth - 0.24, 1.72, 1.1, { face: 'W' });
+  object('fridge', 'fridge', depth - 0.69, 0.36, 1.2);
 
-  spot('teaCounter', 2.85, 0.95);
-  spot('coffeeCounter', 1.95, 0.95);
-  spot('trayCounter', 3.6, 0.95);
-  spot('sink', 1.2, 0.95);
-  spot('fridge', 3.55, 1.45);
-  spot('snackShelf', 1.1, 3.0);
-  spot('pantryChatA', 1.15, 2.1);
-  spot('pantryChatB', 3.05, 2.25);
-  spot('pantryChatC', 2.9, 1.6);
-  zone('pantry', 'Pantry', { lights: 'pantry', floor: 'terrazzo' }, [0, 0, width, depth]);
+  // Left and right of the aisle
+  place('waterDispenser', 0.66, width - 0.19, { w: 0.34, d: 0.34, h: 1.35, face: 'S' });
+  place('cupCounter', 1.7, width - 0.25, { w: 1.5, d: 0.5, h: 0.92, face: 'S' });
+  object('microwave', 'microwave', 1.27, width - 0.22, 1.15, { face: 'S' });
+  object('cupShelf', 'cupShelf', 1.75, width - 0.22, 1.15, { face: 'S' });
+  object('jars', 'jars', 2.2, width - 0.25, 1.05, { face: 'S' });
+  place('snackShelf', 1.75, 0.18, { w: 1.4, d: 0.36, h: 1.75, face: 'N' });
+  object('snackShelf', 'snackShelf', 1.75, 0.38, 1.2, { face: 'N' });
+
+  spot('teaCounter', 2.73, 1.72, 'E');
+  spot('coffeeCounter', 2.73, 2.02, 'E');
+  spot('sink', 2.73, 1.06, 'E');
+  spot('trayCounter', 0.62, 1.25, 'W');
+  spot('fridge', 2.62, 0.64, 'E');
+  spot('snackShelf', 1.75, 0.68, 'S');
+  // Two places at the counter, one behind it
+  spot('pantryChatA', -0.5, 1.3);
+  spot('pantryChatB', -0.5, 2.05);
+  spot('pantryChatC', 1.35, 1.3);
+  zone('pantry', 'Pantry', {
+    lights: 'pantry', floor: 'terrazzo', outline: [[0, 0], [depth, 0], [depth, width], [0, width]],
+  }, [-AT_THE_COUNTER, 0, depth, width]);
 }
 
 function drawWashrooms(drawing) {

@@ -87,8 +87,8 @@ export function createDrawing() {
       plan.objects.push({ id, type, ...at(x, y), y: height, ...details });
     },
 
-    /** A place the characters know by name. */
-    spot(name, x, y) { plan.spots[name] = at(x, y); },
+    /** A place the characters know by name, and the way they look when they work there. */
+    spot(name, x, y, face = null) { plan.spots[name] = face ? { ...at(x, y), yaw: HEADING[face] } : at(x, y); },
 
     /**
      * A named area. Used for the HUD, the lights, access rules, missions, and to lay the floor.

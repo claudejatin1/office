@@ -442,32 +442,60 @@ const BUILDERS = {
   },
 
   // ---- Pantry ---------------------------------------------------------------------------------------
+  /** The open front of the pantry: a bar towards the lobby, and a lower worktop on the inside. */
+  servingCounter(batch, { w, d, h, dice }) {
+    const wood = { colour: '#c98f56', finish: 'gloss' };
+    const front = d / 2;
+    batch.box(0, 0.1, 0, w, 0.8, d - 0.12, { colour: '#f3efe4', finish: 'satin' });
+    batch.box(0, 0, -0.01, w - 0.06, 0.1, d - 0.2, { colour: '#3a3d45' });
+    batch.box(0, 0.875, -d / 4 + 0.01, w, 0.045, d / 2, { colour: '#eceae4', finish: 'gloss', bevel: 0.012 });
+    // Bar top on a raised front
+    batch.box(0, 0.1, front - 0.07, w, h - 0.14, 0.1, { colour: '#1f9e93', finish: 'satin' });
+    batch.box(0, h - 0.045, front - 0.13, w + 0.08, 0.045, 0.36, { ...wood, bevel: 0.016 });
+    batch.box(0, h - 0.075, front + 0.005, w - 0.04, 0.02, 0.02, { colour: '#fff1cf', finish: 'glow' });
+    const slats = Math.round(w / 0.16);
+    for (let i = 0; i <= slats; i++) batch.box(-w / 2 + 0.04 + (i / slats) * (w - 0.08), 0.12, front - 0.008, 0.055, h - 0.22, 0.03, { colour: '#c98f56', finish: 'satin' });
+    // Cake under glass, fruit, napkins
+    batch.turned(-w / 2 + 0.3, h, front - 0.14, [[0.07, 0], [0.02, 0.02], [0.02, 0.07], [0.15, 0.085], [0.15, 0.095], [0, 0.095]], { colour: '#ffffff', finish: 'gloss' });
+    batch.cylinder(-w / 2 + 0.3, h + 0.095, front - 0.14, 0.105, 0.075, { colour: '#8a5a30', finish: 'satin', sides: 16 });
+    batch.cylinder(-w / 2 + 0.3, h + 0.17, front - 0.14, 0.108, 0.014, { colour: '#ffb3c7', finish: 'gloss', sides: 16 });
+    batch.sphere(-w / 2 + 0.3, h + 0.2, front - 0.14, 0.022, { colour: '#e5533d', finish: 'gloss', sides: 8 });
+    batch.turned(-w / 2 + 0.78, h, front - 0.14, [[0.07, 0], [0.14, 0.06], [0.135, 0.065], [0.065, 0.012], [0, 0.012]], { colour: '#ffffff', finish: 'gloss' });
+    for (const [x, y, z, colour] of [[-0.045, 0.07, 0.01, '#e5533d'], [0.05, 0.07, 0, '#f5b81c'], [0, 0.07, 0.06, '#7cb342'], [0, 0.125, 0.02, '#e5533d']]) batch.sphere(-w / 2 + 0.78 + x, h + y, front - 0.14 + z, 0.042, { colour, finish: 'gloss', sides: 9 });
+    batch.box(w / 2 - 0.2, h, front - 0.13, 0.13, 0.09, 0.13, { colour: '#23262d', finish: 'satin' });
+    batch.box(w / 2 - 0.2, h + 0.09, front - 0.13, 0.1, 0.02, 0.1, { colour: '#ffffff' });
+    leafyPlant(batch, -w / 2 + 0.16, 0.92, -d / 4, 0.2, dice, '#f5b81c');
+  },
+  /** Kitchen along the back wall: cupboards, sink, and shelves above. */
   pantryCounter(batch, { w, d, h, sheet, dice }) {
+    const sink = w / 2 - 0.45;
     batch.box(0, 0.08, -0.02, w, h - 0.12, d - 0.05, { colour: '#f3efe4', finish: 'satin' });
     batch.box(0, 0, -0.05, w, 0.08, d - 0.14, { colour: '#3a3d45' });
-    cabinetDoors(batch, w - 0.03, 0.1, h - 0.06, d / 2 - 0.035, 9, { colour: '#1f9e93', handle: '#d9a441' });
+    cabinetDoors(batch, w - 0.03, 0.1, h - 0.06, d / 2 - 0.035, Math.round(w / 0.5), { colour: '#1f9e93', handle: '#d9a441' });
     batch.box(0, h - 0.045, 0, w + 0.02, 0.045, d + 0.03, { colour: '#eceae4', finish: 'gloss', bevel: 0.012 });
-    // Sink at the right end (left seen from the front).
-    batch.inside(1.82, h, 0.02, 0, () => {
+    batch.inside(sink, h, 0.02, 0, () => {
       batch.box(0, 0.001, 0, 0.56, 0.006, 0.42, { colour: '#aeb4bb', finish: 'metal' });
       batch.box(0, 0.003, 0.01, 0.46, 0.006, 0.32, { colour: '#6f757e', finish: 'metal' });
       batch.pipe([[0, 0, -0.18], [0, 0.26, -0.18], [0, 0.32, -0.12], [0, 0.3, -0.03]], 0.014, { colour: STEEL, finish: 'metal' });
     });
-    // Wall cupboards and an open shelf.
+    // Cupboards on the left, two open shelves on the right
+    const half = w / 2;
     batch.inside(0, 1.62, -d / 2 + 0.17, 0, () => {
-      batch.box(-1.25, 0, 0, 1.9, 0.66, 0.34, { colour: '#f3efe4', finish: 'satin' });
-      batch.inside(-1.25, 0, 0, 0, () => cabinetDoors(batch, 1.88, 0.01, 0.65, 0.176, 4, { colour: '#f5b81c', handle: '#23262d' }));
-      batch.box(1.0, 0.08, 0, 2.4, 0.035, 0.26, { colour: '#c98f56', finish: 'satin' });
-      for (let i = 0; i < 8; i++) {
-        const x = -0.05 + i * 0.29;
-        if (i % 3 === 0) batch.turned(x, 0.115, 0, [[0.055, 0], [0.06, 0.15], [0.045, 0.18]], { colour: ['#b5382a', '#8a5a30', '#e8b524'][(i / 3) % 3], finish: 'gloss' });
-        else if (i % 3 === 1) mug(batch, x, 0.115, 0, ['#ffffff', '#f5b81c', '#58b4e8'][i % 3], 1.15);
-        else leafyPlant(batch, x, 0.115, 0, 0.22, dice, '#ffffff');
+      batch.box(-half / 2, 0, 0, half - 0.04, 0.66, 0.34, { colour: '#f3efe4', finish: 'satin' });
+      batch.inside(-half / 2, 0, 0, 0, () => cabinetDoors(batch, half - 0.06, 0.01, 0.65, 0.176, 2, { colour: '#f5b81c', handle: '#23262d' }));
+      for (const y of [0.06, 0.4]) {
+        batch.box(half / 2, y, 0, half - 0.06, 0.035, 0.26, { colour: '#c98f56', finish: 'satin' });
+        for (let i = 0; i < 4; i++) {
+          const x = 0.17 + i * ((half - 0.3) / 3);
+          const kind = (i + (y > 0.2 ? 1 : 0)) % 3;
+          if (kind === 0) batch.turned(x, y + 0.035, 0, [[0.055, 0], [0.06, 0.15], [0.045, 0.18]], { colour: ['#b5382a', '#8a5a30', '#e8b524'][i % 3], finish: 'gloss' });
+          else if (kind === 1) mug(batch, x, y + 0.035, 0, ['#ffffff', '#f5b81c', '#58b4e8'][i % 3], 1.15);
+          else leafyPlant(batch, x, y + 0.035, 0, 0.2, dice, '#ffffff');
+        }
       }
     });
-    batch.panel(1.55, 2.3, -d / 2 + 0.02, 0.6, 0.81, { group: 'print', uv: sheet.uv('cafeMenu') });
+    batch.panel(half / 2, 2.62, -d / 2 + 0.085, 0.42, 0.57, { group: 'print', uv: sheet.uv('cafeMenu') });
   },
-
   fridge(batch, { w, d, h, sheet }) {
     batch.box(0, 0.03, -0.03, w, h - 0.03, d - 0.08, { colour: '#dfe3e7', finish: 'brushed', bevel: 0.03 });
     batch.box(0, 0, -0.03, w - 0.06, 0.04, d - 0.14, { colour: '#3a3d45' });
@@ -483,7 +511,8 @@ const BUILDERS = {
     cabinetDoors(batch, w - 0.03, 0.1, h - 0.06, d / 2 - 0.035, 2, { colour: '#1f9e93', handle: '#d9a441' });
     batch.box(0, h - 0.045, 0, w + 0.02, 0.045, d + 0.03, { colour: '#eceae4', finish: 'gloss', bevel: 0.012 });
     for (const y of [1.5, 1.86]) batch.box(0, y, -d / 2 + 0.13, w, 0.03, 0.26, { colour: '#c98f56', finish: 'satin' });
-    ['#ffffff', '#f5b81c', '#58b4e8', '#e5533d', '#ffffff', '#1f9e93'].forEach((colour, i) => mug(batch, -w / 2 + 0.16 + (i % 3) * 0.36, i < 3 ? 1.53 : 1.89, -d / 2 + 0.13, colour, 1.2));
+    const perShelf = Math.max(3, Math.floor(w / 0.36));
+    for (let i = 0; i < perShelf * 2; i++) mug(batch, -w / 2 + 0.16 + (i % perShelf) * ((w - 0.34) / (perShelf - 1)), i < perShelf ? 1.53 : 1.89, -d / 2 + 0.13, ['#ffffff', '#f5b81c', '#58b4e8', '#e5533d', '#1f9e93'][(i * 2) % 5], 1.2);
   },
 
   snackShelf(batch, { w, d, h, sheet, dice }) {
@@ -499,16 +528,6 @@ const BUILDERS = {
         batch.panel(x, y + height / 2, 0.032, 0.166, height - 0.005, { group: 'print', uv: sheet.uv(print) });
       }
     }
-  },
-
-  prepTable(batch, { w, d, h }) {
-    batch.box(0, h - 0.05, 0, w, 0.05, d, { colour: '#c98f56', finish: 'gloss', bevel: 0.015 });
-    for (const x of [-1, 1]) for (const z of [-1, 1]) batch.box(x * (w / 2 - 0.07), 0, z * (d / 2 - 0.07), 0.055, h - 0.05, 0.055, { colour: '#f3efe4', finish: 'satin' });
-    batch.box(0, 0.24, 0, w - 0.12, 0.03, d - 0.12, { colour: '#e2dccb' });
-    batch.turned(-0.36, h, 0.05, [[0.09, 0], [0.17, 0.07], [0.165, 0.075], [0.085, 0.012], [0, 0.012]], { colour: '#ffffff', finish: 'gloss' });
-    for (const [x, y, z, colour] of [[-0.41, 0.08, 0.03, '#e5533d'], [-0.31, 0.08, 0.02, '#f5b81c'], [-0.36, 0.08, 0.12, '#7cb342'], [-0.36, 0.14, 0.05, '#e5533d']]) batch.sphere(x, h + y, z, 0.046, { colour, finish: 'gloss', sides: 10 });
-    batch.box(0.34, h, -0.05, 0.34, 0.02, 0.22, { colour: '#8a5a30', finish: 'satin' });
-    batch.box(0.32, h + 0.02, -0.05, 0.2, 0.075, 0.1, { colour: '#dba25a', bevel: 0.03 });
   },
 
   waterDispenser(batch, { w, d, h }) {

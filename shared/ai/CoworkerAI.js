@@ -273,8 +273,9 @@ const ACTIVITIES = {
   },
 
   *pantry() {
-    const [seatA, seatB] = [spots.pantryChatA, spots.pantryChatB];
-    yield* this.walkTo(this.sim.random.pick([seatA, seatB, spots.pantryChatC, spots.cafeA, spots.cafeB]));
+    // Whoever finds the fridge in a mess has to open it first.
+    const places = this.sim.isArmed('fridge') ? [spots.fridge] : [spots.pantryChatA, spots.pantryChatB, spots.pantryChatC, spots.cafeA, spots.cafeB];
+    yield* this.walkTo(this.sim.random.pick(places));
     this.held = this.sim.random.pick(['tea', 'coffee', 'samosa']);
     this.sim.triggerPranks('fridge', this);
     this.mutter('pantry', 0.8);

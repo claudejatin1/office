@@ -38,7 +38,7 @@ const ROOMS = {
 const CORRIDOR = '#fbf6ea';
 
 /** Shafts for lifts, stairs, pipes and cables. Nobody can go in: [x1, y1, x2, y2] on the plan. */
-const SHAFTS = [[1.85, 21.8, 6.85, 26], [12.1, 42.5, 15.25, 44.9], [6.3, 50.6, 15.25, 52], [8.2, 20.9, 8.95, 23.1], [12, 22.65, 15.25, 23.1]];
+const SHAFTS = [[1.85, 21.8, 6.85, 26], [12.1, 42.5, 15.25, 44.9], [6.3, 50.6, 15.25, 52], [8.2, 20.9, 8.95, 23.1], [12, 22.65, 15.25, 23.1], [13.35, -7.97, 15.25, -5.4], [5.67, -9.5, 15.25, -7.97], [1, -7.97, 5.67, -5.36]];
 const SHAFT = '#ddd6c6';
 
 /** How each kind of wall is drawn: [colour, thickness]. */
@@ -84,7 +84,7 @@ function drawRooms({ toPaper }) {
   }
   for (const [x1, y1, x2, y2] of SHAFTS) {
     const corners = [at(x1, y1), at(x2, y1), at(x2, y2), at(x1, y2)].map(toPaper);
-    group.append(svg('path', { d: line(corners), fill: SHAFT }));
+    group.append(svg('path', { d: line(corners), fill: SHAFT, stroke: INK, 'stroke-width': 0.1 }));
     if (x2 - x1 > 1) group.append(svg('path', { d: line([corners[0], corners[2]], false) + line([corners[1], corners[3]], false), stroke: INK, 'stroke-opacity': 0.25, 'stroke-width': 0.06 }));
   }
   return group;
@@ -198,12 +198,17 @@ function write(rows, { x, y }, border) {
   }));
 }
 
-/** Number and name of a company, as big as its office allows. */
-function unitRows(number, name, room) {
-  const width = room.width - 0.5;
+/** A name in lines that fit into the room. */
+function nameRows(name, room) {
+  const width = room.width - 0.6;
   const longest = Math.max(...name.split(' ').map((word) => widthOf(word, 1)));
   const size = Math.min(1, width / longest);
-  const rows = [{ text: String(number), size: Math.min(1.7, width / 2), weight: 800 }, ...wrap(name, size, width).map((text) => ({ text, size }))];
+  return wrap(name, size, width).map((text) => ({ text, size }));
+}
+
+/** Number and name of a company, as big as its office allows. */
+function unitRows(number, name, room) {
+  const rows = [{ text: String(number), size: Math.min(1.7, (room.width - 0.5) / 2), weight: 800 }, ...nameRows(name, room)];
   const squeeze = Math.min(1, (room.height - 0.3) / rows.reduce((sum, row) => sum + row.size, 0));
   return rows.map((row) => ({ ...row, size: row.size * squeeze }));
 }
@@ -215,7 +220,7 @@ function drawNames({ toPaper }) {
     const company = findCompany(zone.unit);
     if (company && zone.unit !== OUR_UNIT) group.append(write(unitRows(zone.unit, company.name, room), room, colourOf(zone)));
     const name = ROOMS[zone.id]?.[1];
-    if (name) group.append(write(wrap(name, 1, room.width - 0.4).map((text) => ({ text, size: 1 })), room, colourOf(zone)));
+    if (name) group.append(write(nameRows(name, room), room, colourOf(zone)));
   }
   // Names that do not belong in the middle of a zone
   const office = biggestRoom(FLOORPLAN.zones.find(({ id }) => id === 'office'), toPaper);

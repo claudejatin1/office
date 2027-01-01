@@ -123,11 +123,11 @@ export class Props {
     if (this.steamIn > 0) return;
     this.steamIn = 0.22;
     const kettle = findObject('teaStation');
-    this.particles.steam(kettle.x - 0.1, 1.25, kettle.z);
+    this.particles.steam(kettle.x, 1.25, kettle.z - 0.1);
     const coffee = this.objects.get('coffeeMachine')?.effects ?? {};
     if (coffee.gurgling) { const { x, z } = findObject('coffeeMachine'); this.particles.steam(x, 1.4, z, '#d9c2a5', 0.3); }
     const oven = this.objects.get('microwave')?.effects ?? {};
-    if (oven.popcorn) { const { x, z } = findObject('microwave'); this.particles.popcorn(x - 0.15, 1.2, z, 4); }
+    if (oven.popcorn) { const { x, z } = findObject('microwave'); this.particles.popcorn(x, 1.2, z + 0.15, 4); }
   }
 
   /** Short reactions to things that have just happened. */
@@ -314,7 +314,6 @@ const MODELS = {
 
   // ---- Pantry -------------------------------------------------------------------------------------------
   coffeeMachine: {
-    heading: 0,
     parts: [{
       draw(b) {
         b.box(0, 0.92, 0, 0.42, 0.46, 0.34, { colour: '#c1121f', finish: 'gloss', bevel: 0.04 });
@@ -343,8 +342,8 @@ const MODELS = {
   teaTray: {
     parts: [{ when: (effects) => !effects.missingTray, draw: (b) => { b.box(0, 0.925, 0, 0.46, 0.012, 0.32, { colour: STEEL, finish: 'metal' }); for (const [x, z, colour] of [[-0.14, 0.05, '#ffffff'], [0, 0.07, '#c1121f'], [0.14, 0.04, '#ffffff'], [-0.07, -0.08, '#f5b81c'], [0.08, -0.08, '#ffffff']]) mug(b, x, 0.937, z, colour); } }],
   },
-  cupShelf: { heading: HEADING.W, parts: [{ when: (effects) => !effects.missingCups, draw: (b) => { for (const x of [-0.16, 0, 0.16]) for (let i = 0; i < 4; i++) mug(b, x, 0.92 + i * 0.066, 0.02, ['#ffffff', '#f5b81c', '#58b4e8'][(i + Math.round(x * 6) + 3) % 3], 1.05); } }] },
-  microwave: { heading: HEADING.W, fixed: (b) => { b.box(0, 0.92, 0, 0.5, 0.3, 0.36, { colour: '#e9ecef', finish: 'brushed', bevel: 0.02 }); b.box(-0.06, 0.955, 0.182, 0.33, 0.23, 0.012, { colour: '#17181c', finish: 'gloss' }); b.box(0.1, 0.98, 0.195, 0.015, 0.18, 0.02, { colour: STEEL, finish: 'metal' }); }, pictures: [{ x: 0.185, y: 1.15, z: 0.184, width: 0.1, height: 0.062, print: 'microwaveClock', finish: 'glow' }] },
+  cupShelf: { parts: [{ when: (effects) => !effects.missingCups, draw: (b) => { for (const x of [-0.16, 0, 0.16]) for (let i = 0; i < 4; i++) mug(b, x, 0.92 + i * 0.066, 0.02, ['#ffffff', '#f5b81c', '#58b4e8'][(i + Math.round(x * 6) + 3) % 3], 1.05); } }] },
+  microwave: { fixed: (b) => { b.box(0, 0.92, 0, 0.5, 0.3, 0.36, { colour: '#e9ecef', finish: 'brushed', bevel: 0.02 }); b.box(-0.06, 0.955, 0.182, 0.33, 0.23, 0.012, { colour: '#17181c', finish: 'gloss' }); b.box(0.1, 0.98, 0.195, 0.015, 0.18, 0.02, { colour: STEEL, finish: 'metal' }); }, pictures: [{ x: 0.185, y: 1.15, z: 0.184, width: 0.1, height: 0.062, print: 'microwaveClock', finish: 'glow' }] },
   snackShelf: {
     fixed: (b) => { b.turned(0, 0.98, 0.04, [[0.1, 0], [0.19, 0.03], [0, 0.02]], { colour: '#ffffff', finish: 'gloss' }); for (const [x, z] of [[-0.07, 0.02], [0.06, 0], [0, 0.09]]) b.turned(x, 1.0, z, [[0.055, 0], [0.05, 0.025], [0.004, 0.09]], { colour: '#d99a45', sides: 3, smooth: false }); },
     parts: [{ when: (effects) => effects.rubberBreakfast, draw: (b) => b.turned(0.01, 1.06, 0.03, [[0.055, 0], [0.05, 0.025], [0.004, 0.09]], { colour: '#f2a0a8', sides: 3, smooth: false }) }],

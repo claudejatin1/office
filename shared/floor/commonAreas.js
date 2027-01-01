@@ -51,8 +51,9 @@ function drawLobby({ wall, place, seat, object, spot, zone, plan, at }) {
   lounge(place, seat, 'gateB', 0.15, -0.05, 'E', 'orange');
   place('sofa', 8.25, -0.55, { w: 1.7, d: 0.66, h: 0.8, face: 'S', colour: 'teal' });
   [7.85, 8.65].forEach((x, i) => seat(`sofa${i + 1}`, 'lounge', x, -0.6, 'S', { chair: null, approach: [x, -1.15] }));
-  [[-5.65, 'orange'], [-4.8, 'greyBlue'], [-3.85, 'blue'], [-3.0, 'orange']].forEach(([y, colour], i) => lounge(place, seat, `pod${i + 1}`, 9.3, y, 'W', colour));
-  for (const y of [-5.2, -3.4]) place('roundTable', 8.3, y, { w: 0.5, d: 0.5, h: 0.48 });
+  [[-4.85, 'orange'], [-4.2, 'greyBlue'], [-3.55, 'blue'], [-2.9, 'orange']].forEach(([y, colour], i) => lounge(place, seat, `pod${i + 1}`, 9.3, y, 'W', colour));
+  for (const y of [-4.52, -3.22]) place('roundTable', 8.3, y, { w: 0.5, d: 0.5, h: 0.48 });
+  place('dustbin', 9.52, -5.28, { w: 0.3, d: 0.3, h: 0.6 });
 
   const gateSide = arcPoints(ATRIUM.outer, 1.45, 36.6, 7);
   zone('lobby', 'Reception', {

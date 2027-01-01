@@ -63,18 +63,7 @@ export class Bot {
     const canUse = () => listInteractions(this.sim.view, this.player).some((option) => option.target === target);
     for (let attempt = 0; attempt < 8; attempt++) {
       const goal = getPosition();
-      let best = null;
-      for (let step = 0; step < 24; step++) {
-        const angle = (step / 24) * Math.PI * 2;
-        for (const radius of [0.55, 0.8, 1.1, 1.35]) {
-          const x = goal.x + Math.cos(angle) * radius;
-          const z = goal.z + Math.sin(angle) * radius;
-          if (!this.sim.collision.isFree(x, z, 0.3)) continue;
-          if (!this.sim.collision.canSee({ x, z }, goal, false, () => true)) continue;
-          const cost = radius + distance(this.player, { x, z }) * 0.05;
-          if (!best || cost < best.cost) best = { x, z, cost };
-        }
-      }
+      const best = this.sim.navigation.placeBeside(goal, this.player);
       yield* this.goTo(best ?? goal, { near: 0.3, ...this.gait });
       this.player.yaw = headingTo(this.player, getPosition());
       yield;

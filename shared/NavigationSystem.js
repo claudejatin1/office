@@ -99,6 +99,25 @@ export class NavigationSystem {
   }
 
   /**
+   * The best place to stand for somebody who wants to use a thing: close to it, with a free view of it.
+   * @param {{x:number,z:number}} from  where they come from. Of two good places the nearer one is better.
+   */
+  placeBeside(thing, from) {
+    let best = null;
+    for (let step = 0; step < 24; step++) {
+      const angle = (step / 24) * Math.PI * 2;
+      for (const radius of [0.55, 0.8, 1.1, 1.35]) {
+        const place = { x: thing.x + Math.cos(angle) * radius, z: thing.z + Math.sin(angle) * radius };
+        if (!this.collision.isFree(place.x, place.z, CLEARANCE)) continue;
+        if (!this.collision.canSee(place, thing, false, () => true)) continue;
+        const cost = radius + Math.hypot(from.x - place.x, from.z - place.z) * 0.05;
+        if (!best || cost < best.cost) best = { ...place, cost };
+      }
+    }
+    return best && { x: best.x, z: best.z };
+  }
+
+  /**
    * Find a path between two points.
    * @returns {Array<{x:number,z:number}>|null} way-points, or null when unreachable
    */

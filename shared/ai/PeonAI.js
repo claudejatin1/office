@@ -71,7 +71,7 @@ export class PeonAI extends Agent {
   *brewTea() {
     this.state = 'brewing';
     yield* this.walkTo(spots.teaCounter);
-    this.yaw = 0;
+    this.yaw = spots.teaCounter.yaw;
     this.sim.playSound('kettle', this);
     this.mutter('peonBrew', 0.7);
     this.batch = { drink: 'normal', by: null };
@@ -83,7 +83,7 @@ export class PeonAI extends Agent {
   *loadTray() {
     this.state = 'loading';
     yield* this.walkTo(spots.trayCounter);
-    this.yaw = 0;
+    this.yaw = spots.trayCounter.yaw;
     while (this.sim.isArmed('cups')) {
       this.sim.triggerPranks('cups', this);
       yield* this.wait(5, 'search');
@@ -165,7 +165,7 @@ export class PeonAI extends Agent {
     this.state = 'returning';
     yield* this.walkTo(spots.sink);
     this.held = null;
-    this.yaw = 0;
+    this.yaw = spots.sink.yaw;
     this.sim.playSound('tap', this);
     yield* this.wait(5, 'wash');
   }

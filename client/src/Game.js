@@ -550,7 +550,7 @@ const PRANK_SHOWS = {
   comicReport: (particles, who, at) => particles.papers(at.x, 1.0, at.z, 8),
   paperStorm: (particles) => { const { x, z } = findObject('printer'); particles.papers(x, 1.2, z, 60); },
   funnyPrint: (particles) => { const { x, z } = findObject('printer'); particles.papers(x, 1.2, z, 16); },
-  popcorn: (particles) => { const { x, z } = findObject('microwave'); particles.popcorn(x - 0.2, 1.2, z, 50); },
+  popcorn: (particles) => { const { x, z } = findObject('microwave'); particles.popcorn(x, 1.2, z + 0.2, 50); },
   whoopee: (particles, who) => { for (let i = 0; i < 6; i++) particles.steam(who.x, 0.6, who.z, '#cfe08a', 0.3); },
   freezing: (particles, who) => { for (let i = 0; i < 8; i++) particles.steam(who.x, 1.2, who.z, '#d8f0ff', 0.25); },
   standeeAmbush: (particles, who) => particles.confetti(who.x, 1.6, who.z, 30),

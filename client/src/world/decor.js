@@ -1,5 +1,6 @@
 import { FLOORPLAN, HEADING, at, inOffice, zoneAt } from '../../../shared/floorplan.js';
-import { CEILING_HEIGHT } from '../../../shared/constants.js';
+import { CEILING_HEIGHT, WORLD_SCALE } from '../../../shared/constants.js';
+import { SERVICE_WALL } from '../../../shared/floor/commonAreas.js';
 import { isOtherOffice } from './structure.js';
 
 const { atrium } = FLOORPLAN;
@@ -14,6 +15,7 @@ export function buildDecor(batchAt, sheets) {
   lightSharedAreas(floor);
   decorateOffice(office);
   decorateSharedAreas(floor);
+  hangPantrySign(floor);
   putUpDoorSigns(floor);
   dressAtrium(floor);
 }
@@ -147,7 +149,7 @@ function lightSharedAreas(floor) {
   floor.ringLight(6.95, 43.2);
 
   // Reception and lobby: white domes under the wooden ceiling
-  for (const [x, y] of [[3.35, -0.95], [4.15, -0.95], [4.95, -0.95], [1.5, -2.9], [8.0, -1.9], [8.4, -4.3], [7.8, -6.6], [1.0, -0.6]]) floor.domeLight(x, y);
+  for (const [x, y] of [[3.35, -0.95], [4.15, -0.95], [4.95, -0.95], [1.5, -2.9], [8.0, -1.9], [8.3, -3.9], [8.3, -5.45], [1.0, -0.6]]) floor.domeLight(x, y);
 
   // Café: a black grid, a yellow band and white globes
   for (let x = 2.35; x <= 6.7; x += 0.86) floor.overhead(x, -3.93, 0, (batch) => batch.box(0, 2.84, 0, 0.05, 0.08, 3.5, { colour: '#17181c' }));
@@ -159,15 +161,15 @@ function lightSharedAreas(floor) {
   for (const [x, y] of [[3.0, 1.95], [5.6, 1.6], [7.9, 1.6]]) floor.roundLight(x, y, 0.3);
 
   // Pantry, washrooms and their passage
-  for (const x of [11.5, 11.9, 12.3]) {
-    floor.overhead(x, -7.15, 0, (batch) => {
+  for (const y of [-6.75, -6.24, -5.73]) {
+    floor.overhead(SERVICE_WALL, y, 0, (batch) => {
       batch.bar([0, top, 0], [0, 2.2, 0], 0.005, { colour: INK, sides: 4 });
       batch.turned(0, 1.98, 0, [[0.15, 0], [0.05, 0.2], [0.03, 0.24]], { colour: '#f5b81c', finish: 'satin' });
       batch.cylinder(0, 1.985, 0, 0.125, 0.008, LAMP);
     });
   }
-  floor.pool(11.9, -7.15, 3.2);
-  for (const [x, y] of [[10.75, -8.1], [13.2, -8.2], [13.1, -6.2], [11.0, -3.9], [13.9, -4.4], [13.9, -2.6], [11.0, 0.4], [13.9, 0.9], [13.9, -0.9], [10.4, -1.75], [11.7, -1.75]]) floor.roundLight(x, y, 0.2);
+  floor.pool(9.4, -6.3, 3);
+  for (const [x, y] of [[11.3, -7.2], [11.3, -6.1], [12.5, -6.6], [11.0, -3.9], [13.9, -4.4], [13.9, -2.6], [11.0, 0.4], [13.9, 0.9], [13.9, -0.9], [10.4, -1.75], [11.7, -1.75]]) floor.roundLight(x, y, 0.2);
 
   // Copper wire lamps above the green lounge
   for (const [x, y, height] of [[1.6, 16.75, 2.05], [1.72, 17.55, 2.25]]) {
@@ -252,12 +254,24 @@ function decorateSharedAreas(floor) {
   });
 }
 
+/** The beam above the open front of the pantry, with its name. */
+function hangPantrySign(floor) {
+  const uv = floor.sheet.uv('signPantry');
+  const width = (-5.4 + 7.97) * WORLD_SCALE;
+  floor.overhead(SERVICE_WALL, (-5.4 - 7.97) / 2, HEADING.W, (batch) => {
+    batch.box(0, 2.44, 0, width, CEILING_HEIGHT - 2.44, 0.26, { colour: '#1f9e93', finish: 'satin', bevel: 0.02 });
+    batch.box(0, 2.41, 0, width, 0.04, 0.3, { colour: '#c98f56', finish: 'satin' });
+    batch.box(0, 2.52, 0.14, 0.42 * uv.ratio + 0.05, 0.45, 0.03, { colour: INK, finish: 'satin' });
+    batch.panel(0, 2.745, 0.157, 0.42 * uv.ratio, 0.42, { group: 'print', uv, finish: 'softGlow' });
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Signs above doors
 // ---------------------------------------------------------------------------
 
 const DOOR_SIGNS = {
-  PANTRY: 'signPantry', LADIES: 'signLadies', GENTS: 'signGents', 'MEETING ROOM': 'signMeeting', 'TRAINING ROOM': 'signTraining', 324: 'sign324',
+  LADIES: 'signLadies', GENTS: 'signGents', 'MEETING ROOM': 'signMeeting', 'TRAINING ROOM': 'signTraining', 324: 'sign324',
 };
 const SHARED_ROOM_SIGNS = { huddleDoor: 'signHuddle', conferenceDoor: 'signConference' };
 
