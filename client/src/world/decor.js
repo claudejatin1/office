@@ -68,7 +68,8 @@ class Decorator {
     this.pool(x, y, 3);
   }
 
-  ringLight(x, y, height = 2.62) {
+  /** Close to the ceiling, out of the way of the camera. */
+  ringLight(x, y, height = CEILING_HEIGHT - 0.13) {
     this.overhead(x, y, 0, (batch) => {
       batch.ring(0, height, 0, 0.42, 0.035, { colour: '#17181c', finish: 'satin' });
       batch.ring(0, height - 0.03, 0, 0.42, 0.02, LAMP);

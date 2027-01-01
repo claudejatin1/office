@@ -10,8 +10,8 @@ import { NEIGHBOUR_LOOKS } from '../../../shared/neighbours.js';
 const FAR_METRES = 16;
 /** Only people close to the camera cast a real shadow. The others have the soft spot under their feet. */
 const SHADOW_METRES = 10;
-/** A new body takes a moment to make. More than this many at once would be felt. */
-const NEW_PER_FRAME = 1;
+/** Milliseconds per frame for making new people. Whoever does not fit in appears in the next frame. */
+const MAKING_TIME = 3;
 /** Moods in which somebody looks at the player they are dealing with. */
 const WATCHING = new Set(['listen', 'suspicious', 'scold', 'scoldSmall']);
 
@@ -68,7 +68,8 @@ export class CharacterManager {
     const own = controller && world.myself;
     const ownPlace = own ? controller.position : null;
     let index = 0;
-    let created = 0;
+    const startedAt = performance.now();
+    let hasCreated = false;
     const shown = [];
     for (const person of world.people.values()) {
       const isOwn = person === own;
@@ -77,8 +78,8 @@ export class CharacterManager {
       const isVisible = (isOwn || this.#isInView(person, gap, camera)) && !show?.isInTheWay(person, camera);
       let character = this.characters.get(person.id);
       if (!character) {
-        if (!isVisible || (person.kind === 'neighbour' && created >= NEW_PER_FRAME)) continue;
-        created++;
+        if (!isVisible || (person.kind === 'neighbour' && hasCreated && performance.now() - startedAt > MAKING_TIME)) continue;
+        hasCreated = true;
         character = this.#create(person, world);
       }
       const anim = isOwn ? controller.anim : person.anim;
