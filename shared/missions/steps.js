@@ -255,7 +255,7 @@ export const STEP_KINDS = {
       return state.count >= step.count;
     },
     progress: (step, state) => count(state, step),
-    focus: () => ({ targets: ['person:pinky'] }),
+    focus: () => ({ targets: ['person:rosy'] }),
   },
   tour: {
     update(step, state, sim) {

@@ -82,7 +82,7 @@ export const COWORKERS = [
     look: { skin: '#b9825a', hair: 'side', hairColour: '#2a2523', top: 'shirt', topColour: '#dfe7ef', accent: '#dfe7ef', tie: '#39495c', bottom: 'trousers', bottomColour: '#39495c', shoes: '#1c1512', glasses: '#1c1c1c', height: 1.02, build: 0.98 },
   },
   {
-    id: 'pinky', name: 'Pinky', role: 'The Office Gossip', desk: 'n3', washroom: 'ladies', nerves: 0.4,
+    id: 'rosy', name: 'Rosy', role: 'The Office Gossip', desk: 'n3', washroom: 'ladies', nerves: 0.4,
     routine: { work: 4, chat: 9, pantry: 3, washroom: 1, print: 1 },
     witness: { gossip: 6, laugh: 2, report: 1, ask: 2 },
     look: { skin: '#dba67c', hair: 'long', hairColour: '#5a2d1c', top: 'kurta', topColour: '#ff5fa2', accent: '#ffe08a', bottom: 'trousers', bottomColour: '#ffffff', shoes: '#d9a441', earrings: '#ffd54a', height: 0.95, build: 1.02 },

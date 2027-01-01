@@ -1,6 +1,6 @@
 import { attendMeeting, call, combo, distract, hold, lookInnocent, lure, pose, prank, relay, take, together, trigger } from './steps.js';
 
-const DESKS = ['pc-arvind', 'pc-pinky', 'pc-bunty', 'pc-kavya', 'pc-harish', 'pc-joy', 'pc-nitin', 'pc-usha', 'pc-rehan', 'pc-tara'];
+const DESKS = ['pc-arvind', 'pc-rosy', 'pc-bunty', 'pc-kavya', 'pc-harish', 'pc-joy', 'pc-nitin', 'pc-usha', 'pc-rehan', 'pc-tara'];
 
 /** Category D: online missions for two or more players. */
 export const TEAM_MISSIONS = [

@@ -8,7 +8,7 @@
 const SEAT_GAP = 0.55;
 
 /** Coworkers' computers: desk → owner (see roster.js). */
-const DESK_COMPUTERS = { n1: 'arvind', n3: 'pinky', s1: 'bunty', v1: 'kavya', s3: 'harish', r3: 'joy', w2: 'nitin', side: 'usha', r1: 'rehan', a1: 'tara' };
+const DESK_COMPUTERS = { n1: 'arvind', n3: 'rosy', s1: 'bunty', v1: 'kavya', s3: 'harish', r3: 'joy', w2: 'nitin', side: 'usha', r1: 'rehan', a1: 'tara' };
 
 /** @param {ReturnType<import('./drawing.js').createDrawing>} drawing */
 export function drawOffice324(drawing) {

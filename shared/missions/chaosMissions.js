@@ -73,8 +73,8 @@ export const CHAOS_MISSIONS = [
     steps: [
       together('Lights off and two potato wallpapers within 35 seconds', [
         ['lightSwitch', 'lightsOff'],
-        [['pc-pinky', 'pc-arvind', 'pc-tara', 'pc-kavya', 'pc-bunty', 'pc-harish'], 'wallpaper'],
-        [['pc-pinky', 'pc-arvind', 'pc-tara', 'pc-kavya', 'pc-bunty', 'pc-harish'], 'wallpaper'],
+        [['pc-rosy', 'pc-arvind', 'pc-tara', 'pc-kavya', 'pc-bunty', 'pc-harish'], 'wallpaper'],
+        [['pc-rosy', 'pc-arvind', 'pc-tara', 'pc-kavya', 'pc-bunty', 'pc-harish'], 'wallpaper'],
       ], 35),
       lookInnocent('Be at a desk when the lights are back'),
     ],

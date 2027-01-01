@@ -18,7 +18,7 @@ export const PEOPLE_ACTIONS = Object.freeze({
   },
   coworker: {
     bribe: { label: 'Offer this treat', game: 'instant', seconds: 0.6, when: (person, player) => Boolean(ITEMS[player.held]?.treat) },
-    rumour: { label: 'Tell her a juicy rumour', who: 'pinky', game: 'instant', seconds: 1, cooldown: 20 },
+    rumour: { label: 'Tell her a juicy rumour', who: 'rosy', game: 'instant', seconds: 1, cooldown: 20 },
     tour: { label: 'Give her the office tour', who: 'tara', game: 'instant', seconds: 0.8, cooldown: 15 },
     chat: { label: 'Chat', game: 'instant', seconds: 0.6, cooldown: 5 },
     wires: { label: 'Say: "Somebody is looking for you"', game: 'instant', seconds: 0.8, cooldown: 12 },

@@ -149,7 +149,7 @@ function local(origin, heading, x, z) {
   return { x: origin.x + cos(heading) * x + sin(heading) * z, z: origin.z - sin(heading) * x + cos(heading) * z };
 }
 
-const SCREENS = { arvind: 'screenSheet', pinky: 'screenMail', bunty: 'screenLogin', kavya: 'screenSlides', harish: 'screenLogin', joy: 'screenCode', nitin: 'screenSheet', usha: 'screenMail', rehan: 'screenSlides', tara: 'screenLogin' };
+const SCREENS = { arvind: 'screenSheet', rosy: 'screenMail', bunty: 'screenLogin', kavya: 'screenSlides', harish: 'screenLogin', joy: 'screenCode', nitin: 'screenSheet', usha: 'screenMail', rehan: 'screenSlides', tara: 'screenLogin' };
 
 // ---------------------------------------------------------------------------
 // Small shapes

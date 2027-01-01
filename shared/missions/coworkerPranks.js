@@ -1,6 +1,6 @@
 import { bring, deliver, follow, hide, lookInnocent, prank, rumour, take, talk, tour, trigger } from './steps.js';
 
-const DESKS = ['pc-arvind', 'pc-pinky', 'pc-bunty', 'pc-kavya', 'pc-harish', 'pc-joy', 'pc-nitin', 'pc-usha', 'pc-rehan', 'pc-tara'];
+const DESKS = ['pc-arvind', 'pc-rosy', 'pc-bunty', 'pc-kavya', 'pc-harish', 'pc-joy', 'pc-nitin', 'pc-usha', 'pc-rehan', 'pc-tara'];
 
 /** Category B: friendly fun with the coworkers. */
 export const COWORKER_PRANKS = [
@@ -51,7 +51,7 @@ export const COWORKER_PRANKS = [
       prank("Cover Arvind's desk while he is away", 'pc-arvind', 'wrap', { when: 'ownerAway' }),
       trigger('Wait until he finds his desk', 'stickyWrapped'),
     ],
-    npcs: 'Arvind hardly ever leaves. Ask Pinky to talk to him or wait for his print jobs.',
+    npcs: 'Arvind hardly ever leaves. Ask Rosy to talk to him or wait for his print jobs.',
     boss: 'Wants to know the budget for sticky notes.',
     fail: 'He notices at once if he is sitting there.',
   },
@@ -74,7 +74,7 @@ export const COWORKER_PRANKS = [
     description: 'Tell two coworkers that somebody is looking for them. Each will think it was the other.',
     needs: ['Two coworkers'],
     steps: [
-      talk('Tell two different coworkers "Somebody is looking for you"', ['arvind', 'pinky', 'bunty', 'kavya', 'harish', 'joy', 'nitin', 'usha', 'rehan', 'tara'], 'wires', 2),
+      talk('Tell two different coworkers "Somebody is looking for you"', ['arvind', 'rosy', 'bunty', 'kavya', 'harish', 'joy', 'nitin', 'usha', 'rehan', 'tara'], 'wires', 2),
       lookInnocent('Sit down and watch the confusion'),
     ],
     npcs: 'They meet and have the most confusing talk of the year.',
@@ -83,13 +83,13 @@ export const COWORKER_PRANKS = [
   },
   {
     id: 'rumour-mill', name: 'Rumour Mill', difficulty: 2, timeLimit: 320, reward: 220,
-    description: 'Tell Pinky that the boss sings in the lift. Then simply wait.',
-    needs: ['Pinky'],
+    description: 'Tell Rosy that the boss sings in the lift. Then simply wait.',
+    needs: ['Rosy'],
     steps: [
-      talk('Tell Pinky the rumour', 'pinky', 'rumour'),
+      talk('Tell Rosy the rumour', 'rosy', 'rumour'),
       rumour('Let it reach 4 people', 4),
     ],
-    npcs: 'Pinky walks from desk to desk. The story grows each time.',
+    npcs: 'Rosy walks from desk to desk. The story grows each time.',
     boss: 'Notices people humming when he walks past.',
     fail: 'Rumours need time. Do not interrupt her.',
   },

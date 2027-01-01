@@ -5,7 +5,7 @@ import { SOUNDS } from './sounds.js';
 
 /** Voice pitch of every character, in hertz. */
 const VOICES = {
-  boss: 98, peon: 128, hr: 208, arvind: 122, pinky: 262, bunty: 104, kavya: 236, harish: 92, joy: 138, nitin: 178, usha: 188, rehan: 118, tara: 274,
+  boss: 98, peon: 128, hr: 208, arvind: 122, rosy: 262, bunty: 104, kavya: 236, harish: 92, joy: 138, nitin: 178, usha: 188, rehan: 118, tara: 274,
   aman: 146, zoya: 232, dev: 132, meera: 218, kabir: 108, nisha: 258, sam: 126, riya: 224,
 };
 
