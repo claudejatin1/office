@@ -22,9 +22,13 @@ export class UIManager {
 
   #show() {
     const top = this.trail.at(-1);
+    // Coming back to a screen, or drawing it again, must not lose the place somebody has scrolled to.
+    const before = this.root.querySelector('.folder-body')?.scrollTop ?? 0;
+    if (this.shown) this.shown.scrolledTo = before;
     this.root.replaceChildren(...(top ? [SCREENS[top.name]({ game: this.game, ui: this }, top.options)] : []));
+    this.shown = top ?? null;
     this.game.onScreenChange();
-    this.root.querySelector('.folder-body')?.scrollTo(0, 0);
+    this.root.querySelector('.folder-body')?.scrollTo(0, top.scrolledTo ?? 0);
   }
 
   /** Open a screen on top of the current one. */

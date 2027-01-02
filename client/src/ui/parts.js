@@ -36,7 +36,11 @@ export function folder(title, { onclose = null, closeIcon = 'close', width = nul
 }
 
 export function slider(label, value, { min = 0, max = 1, step = 0.05 }, onchange) {
-  return el('label.field', {}, [el('span', {}, [label]), el('input', { type: 'range', min, max, step, value, oninput: (event) => onchange(Number(event.target.value)) })]);
+  const filled = (at) => `${((at - min) / (max - min)) * 100}%`;
+  return el('label.field', {}, [el('span', {}, [label]), el('input', {
+    type: 'range', min, max, step, value, style: { '--filled': filled(value) },
+    oninput: ({ target }) => { target.style.setProperty('--filled', filled(Number(target.value))); onchange(Number(target.value)); },
+  })]);
 }
 
 export function toggle(label, value, onchange) {

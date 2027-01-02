@@ -69,8 +69,8 @@ export const SCREENS = {
           el('dt', {}, ['Careful']), el('dd', {}, [mission.fail]),
         ]),
         isTeam && !forRoom
-          ? el('div.row', {}, [button('Play with friends', () => ui.open('online'), { kind: 'main' })])
-          : el('div.row', {}, [button(forRoom ? 'Start for everybody' : 'Start mission', start, { kind: 'main' })]),
+          ? el('div.row.mission-start', {}, [button('Play with friends', () => ui.open('online'), { kind: 'main' })])
+          : el('div.row.mission-start', {}, [button(forRoom ? 'Start for everybody' : 'Start mission', start, { kind: 'main' })]),
       ]));
     };
 
@@ -79,6 +79,7 @@ export const SCREENS = {
         current = mission.id;
         for (const other of list.querySelectorAll('.mission-item')) other.setAttribute('aria-pressed', String(other === node));
         showSheet(mission);
+        sheet.firstChild.scrollTo(0, 0);
         if (matchMedia('(max-width: 720px)').matches) sheet.closest('.folder-body').scrollTo({ top: 0, behavior: 'smooth' });
       } }, [el('b', {}, [mission.name]), isOpen ? stars(game.saves.starsFor(mission.id), 18) : icon('lock', 20), el('small', {}, [isOpen ? `${DIFFICULTY[mission.difficulty]} · ${mission.reward} points` : 'Finish the one before it first'])]);
       return node;

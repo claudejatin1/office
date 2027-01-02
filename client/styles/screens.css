@@ -5,11 +5,12 @@
 
 /* ---- Main menu ---------------------------------------------------------------------------------------------- */
 .menu {
-  display: grid; grid-template-columns: minmax(17rem, 25rem) 1fr; align-items: center; height: 100%; overflow-y: auto;
+  display: grid; grid-template-columns: minmax(17rem, 25rem) 1fr; align-items: start; height: 100%; overflow-y: auto; overscroll-behavior: contain;
   padding: calc(1rem + var(--safe-top)) calc(1.5rem + var(--safe-right)) calc(1rem + var(--safe-bottom)) calc(clamp(1rem, 5vw, 5rem) + var(--safe-left));
   background: linear-gradient(100deg, rgb(35 26 10 / 0.72) 0%, rgb(35 26 10 / 0.5) 34%, rgb(35 26 10 / 0) 62%);
 }
-.menu-column { display: grid; gap: 0.8rem; padding-block: 0.3rem; }
+/* Automatic margins instead of alignment: when there is too little room, the top can still be reached. */
+.menu-column { display: grid; gap: 0.8rem; margin-block: auto; padding-block: 0.3rem; }
 .title { color: #fff; font-weight: 800; font-size: clamp(3rem, 12vh, 5.4rem); line-height: 0.82; letter-spacing: -0.02em; transform: rotate(-2deg); text-shadow: 0 0.06em 0 rgb(35 26 10 / 0.5); }
 .title span { display: block; }
 .title span:last-child { color: var(--yellow); margin-left: 0.35em; }
@@ -29,20 +30,21 @@
 .menu-row .button { flex: 1 1 auto; padding-inline: 0.7rem; background: rgb(255 250 240 / 0.92); }
 
 /* ---- Folder window ---------------------------------------------------------------------------------------------- */
-.shade { display: grid; place-items: center; height: 100%; padding: calc(0.6rem + var(--safe-top)) calc(0.6rem + var(--safe-right)) calc(0.6rem + var(--safe-bottom)) calc(0.6rem + var(--safe-left)); background: rgb(35 26 10 / 0.55); }
+/* The row must not grow with its content, or the folder is taller than the screen and cannot be scrolled. */
+.shade { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; height: 100%; padding: calc(0.6rem + var(--safe-top)) calc(0.6rem + var(--safe-right)) calc(0.6rem + var(--safe-bottom)) calc(0.6rem + var(--safe-left)); background: rgb(35 26 10 / 0.55); }
 .folder { display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(100%, var(--wide, 58rem)); max-height: 100%; }
 .folder-tab { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.5rem 0.35rem 0.6rem; background: var(--manila); border-radius: 0.8rem 0.8rem 0 0; }
 .folder-tab h2 { flex: 1; font-weight: 800; font-size: 1.35rem; line-height: 1.1; }
 .folder-tab .icon-button { width: 2.6rem; height: 2.6rem; background: transparent; box-shadow: none; }
 .folder-tab .icon-button:hover { background: rgb(35 26 10 / 0.1); }
-.folder-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0.9rem; background: var(--paper); border: 0.45rem solid var(--manila); border-top: 0; border-radius: 0 0 0.8rem 0.8rem; box-shadow: var(--shadow); -webkit-overflow-scrolling: touch; }
+.folder-body { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; padding: 0.9rem; background: var(--paper); border: 0.45rem solid var(--manila); border-top: 0; border-radius: 0 0 0.8rem 0.8rem; box-shadow: var(--shadow); -webkit-overflow-scrolling: touch; }
 .stack { display: grid; gap: 0.9rem; align-content: start; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .row.end { justify-content: flex-end; }
 .hint { color: var(--ink-soft); }
 
 /* ---- Tabs ---------------------------------------------------------------------------------------------------------- */
-.tabs { display: flex; gap: 0.35rem; overflow-x: auto; padding-bottom: 0.4rem; scrollbar-width: none; }
+.tabs { display: flex; gap: 0.35rem; overflow-x: auto; touch-action: pan-x pan-y; padding-bottom: 0.4rem; scrollbar-width: none; }
 .tabs button { flex: none; min-height: 2.6rem; padding: 0.2rem 0.9rem; border: 0; border-radius: 0.5rem; background: #f1e7d0; font-weight: 700; white-space: nowrap; }
 .tabs button[aria-selected='true'] { background: var(--ink); color: #fff; }
 
@@ -59,6 +61,7 @@
 .stars .is-on { color: #c98500; }
 .stars .is-on path { fill: var(--yellow); }
 .mission-sheet { position: sticky; top: 0; display: grid; gap: 0.7rem; align-content: start; padding: 0.9rem 1rem; background: #fff; border-radius: 0.4rem; box-shadow: 0 0.1rem 0.5rem rgb(35 26 10 / 0.16); }
+.mission-start { position: sticky; bottom: -0.9rem; margin: 0 -1rem -0.9rem; padding: 0.5rem 1rem 0.8rem; background: #fff; border-radius: 0 0 0.4rem 0.4rem; }
 .mission-sheet h3 { font-weight: 800; font-size: 1.4rem; line-height: 1.05; }
 .mission-facts { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .mission-sheet dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.7rem; margin: 0; font-size: 0.95rem; line-height: 1.25; }
@@ -119,12 +122,17 @@
 .loading progress::-moz-progress-bar { background: var(--ink); }
 
 @media (max-width: 720px) {
-  .menu { grid-template-columns: 1fr; align-items: end; padding-inline: calc(1.1rem + var(--safe-left)) calc(1.1rem + var(--safe-right)); background: linear-gradient(0deg, rgb(35 26 10 / 0.78) 0%, rgb(35 26 10 / 0.5) 55%, rgb(35 26 10 / 0.05) 100%); }
+  .menu-column { margin-bottom: 0; }
+  .menu { grid-template-columns: 1fr; padding-inline: calc(1.1rem + var(--safe-left)) calc(1.1rem + var(--safe-right)); background: linear-gradient(0deg, rgb(35 26 10 / 0.78) 0%, rgb(35 26 10 / 0.5) 55%, rgb(35 26 10 / 0.05) 100%); }
   .title { font-size: clamp(3rem, 17vw, 5rem); }
   .missions { grid-template-columns: 1fr; }
   .mission-sheet { position: static; }
   .missions > :last-child { order: -1; }
   .folder-body { padding: 0.7rem; }
+}
+/* A phone on its side: the list scrolls with the page, the details by themselves. The start button is always there. */
+@media (max-height: 560px) and (min-width: 721px) {
+  .mission-sheet { max-height: calc(100vh - 8.5rem); max-height: calc(100dvh - 8.5rem); overflow-y: auto; overscroll-behavior: contain; }
 }
 @media (max-height: 460px) {
   .title { font-size: 3rem; }

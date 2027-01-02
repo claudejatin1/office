@@ -80,7 +80,18 @@ input[type='text'], select {
   width: 100%; min-height: 2.9rem; padding: 0.2rem 0.8rem; border: 2px solid var(--ink-soft); border-radius: 0.5rem; background: #fff; font-size: max(1.05rem, 16px); font-weight: 700;
   user-select: text; -webkit-user-select: text;
 }
-input[type='range'] { width: 100%; height: 2.4rem; accent-color: var(--blue); }
+/* `--filled` is set by slider() in ui/parts.js. */
+input[type='range'] { appearance: none; width: 100%; height: 2.4rem; margin: 0; background: none; cursor: pointer; }
+input[type='range']::-webkit-slider-runnable-track { height: 0.55rem; border-radius: 1rem; background: linear-gradient(90deg, var(--blue) var(--filled), #e3dac6 var(--filled)); }
+input[type='range']::-moz-range-track { height: 0.55rem; border-radius: 1rem; background: linear-gradient(90deg, var(--blue) var(--filled), #e3dac6 var(--filled)); }
+input[type='range']::-webkit-slider-thumb { appearance: none; width: 1.5rem; height: 1.5rem; margin-top: -0.475rem; border: 0; border-radius: 50%; background: var(--blue); box-shadow: 0 0.1rem 0.3rem rgb(35 26 10 / 0.35); }
+input[type='range']::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border: 0; border-radius: 50%; background: var(--blue); }
+@media (pointer: coarse) {
+  /* Only the knob can be dragged. Otherwise a finger that scrolls past a slider would change it. */
+  input[type='range'] { pointer-events: none; }
+  input[type='range']::-webkit-slider-thumb { pointer-events: auto; touch-action: none; width: 2.1rem; height: 2.1rem; margin-top: -0.775rem; }
+  input[type='range']::-moz-range-thumb { pointer-events: auto; width: 2.1rem; height: 2.1rem; }
+}
 input[type='checkbox'] { width: 1.5rem; height: 1.5rem; accent-color: var(--blue); }
 
 @media (prefers-reduced-motion: reduce) {
