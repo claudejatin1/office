@@ -1,5 +1,5 @@
 /** Recordings that stay ready to be played again. Older ones are loaded once more when needed. */
-const KEPT = 80;
+const KEPT = 60;
 
 /**
  * The recorded phrases of all voices, loaded when they are needed.

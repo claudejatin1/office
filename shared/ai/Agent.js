@@ -204,8 +204,8 @@ export class Agent {
     if (occupant && occupant !== this.id) return false;
     this.sim.seatOccupants.set(seat.id, this.id);
     this.seat = seat;
-    yield* this.slide(seat, seat.heading, 0.45);
     this.anim = anim;
+    yield* this.slide(seat, seat.heading, 0.45);
     return true;
   }
 

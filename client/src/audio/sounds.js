@@ -62,7 +62,6 @@ export const SOUNDS = {
   chicken: { reach: 24, play: (s, out) => { for (const [d, f, l] of [[0, 520, 0.09], [0.14, 560, 0.09], [0.28, 540, 0.09], [0.46, 640, 0.36]]) s.tone(out, { from: f, to: f * 1.65, length: l, volume: 0.2, type: 'sawtooth', delay: d, vibrato: [30, 60] }); } },
   quack: { play: (s, out) => { for (const d of [0, 0.24]) s.tone(out, { from: 420, to: 240, length: 0.17, volume: 0.28, type: 'sawtooth', delay: d, vibrato: [48, 70] }); } },
   cartoon: { play: notes([784, 988, 1175, 988, 1319, 1175, 1568], 0.11, { type: 'square', volume: 0.07 }) },
-  scream: { reach: 28, play: (s, out) => s.tone(out, { from: 480, to: 960, length: 0.75, volume: 0.27, type: 'sawtooth', vibrato: [22, 50] }) },
   song: { reach: 26, play: (s, out) => { for (let i = 0; i < 16; i++) { if (i % 4 === 0) s.tone(out, { from: 120, to: 48, length: 0.14, volume: 0.5, delay: i * 0.15 }); if (i % 4 === 2) s.noise(out, { filter: 'highpass', from: 5000, length: 0.05, volume: 0.14, delay: i * 0.15 }); const melody = [523, 0, 659, 784, 0, 784, 659, 0, 587, 0, 698, 880, 0, 784, 659, 523][i]; if (melody) s.tone(out, { from: melody, length: 0.16, volume: 0.11, type: 'square', delay: i * 0.15 }); } } },
   jingle: { reach: 18, play: notes([659, 659, 659, 0, 659, 659, 659, 0, 659, 784, 523, 587, 659], 0.17, { volume: 0.14, type: 'sine' }) },
   cricket: { play: (s, out) => { for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) s.tone(out, { from: 4300, length: 0.02, volume: 0.09, delay: i * 0.34 + k * 0.034 }); } },
@@ -90,7 +89,6 @@ export const SOUNDS = {
 
   // ---- Emotes ------------------------------------------------------------------------------------------------
   'emote:wave': { play: notes([660, 880], 0.09, { volume: 0.1 }) }, 'emote:dance': { reach: 18, play: notes([523, 659, 784, 659, 523, 659, 784, 1046], 0.13, { type: 'square', volume: 0.06 }) },
-  'emote:laugh': { play: (s, out) => { for (let i = 0; i < 6; i++) s.tone(out, { from: 520 - i * 18, to: 380, length: 0.1, volume: 0.13, type: 'triangle', delay: i * 0.13 }); } },
   'emote:cheer': { play: notes([523, 659, 784, 1046], 0.08, { volume: 0.14 }) }, 'emote:facepalm': { play: (s, out) => s.noise(out, { from: 1100, length: 0.06, volume: 0.45 }) },
   'emote:innocent': { play: (s, out) => { for (const [f, t, d] of [[1500, 1900, 0], [1900, 1600, 0.2], [1600, 2100, 0.42]]) s.tone(out, { from: f, to: t, length: 0.2, volume: 0.09, delay: d }); } },
   'emote:highFive': { play: (s, out) => s.noise(out, { from: 1500, length: 0.06, volume: 0.6, quality: 0.8, delay: 0.28 }) }, 'emote:point': { play: click },

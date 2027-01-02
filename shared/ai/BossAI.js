@@ -334,18 +334,22 @@ export class BossAI extends Agent {
     }
   }
 
-  scold(player) {
-    this.start(this.scoldScript(player));
+  /** @param {number} excuse  seconds the player needs for an excuse. He lets them finish, just about. */
+  scold(player, excuse = 0) {
+    this.start(this.scoldScript(player, excuse));
   }
 
-  *scoldScript(player) {
+  *scoldScript(player, excuse) {
+    const mySpeechBegins = this.sim.time + excuse;
     this.state = 'scolding';
     this.leaveSeat();
     const again = this.sim.suspicion.offences(player.id) > 1;
     yield* this.chase(() => player, { near: 1.2, seconds: 3.5 });
     yield* this.face(player, 0.25);
-    this.say(again ? 'bossRepeat' : 'bossCatch', { name: player.name });
-    yield* this.wait(3.6, 'scold');
+    if (this.sim.time < mySpeechBegins) yield* this.wait(mySpeechBegins - this.sim.time, 'angry');
+    const seconds = this.say(again ? 'bossRepeat' : 'bossCatch', { name: player.name });
+    this.sim.keepCaught(player, seconds);
+    yield* this.wait(Math.max(3, seconds), 'scold');
     this.alertUntil = this.sim.time + 6;
     this.wariness = clamp(this.wariness + 4, 0, 60);
   }

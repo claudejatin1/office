@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { BEAT_SECONDS, CEILING_HEIGHT, MODES } from '../../shared/constants.js';
 import { CollisionWorld } from '../../shared/CollisionWorld.js';
 import { FLOORPLAN, findObject, inOffice } from '../../shared/floorplan.js';
@@ -32,6 +33,8 @@ import { suggestedName } from './ui/screens.js';
 const PROMPT_SECONDS = 0.1;
 /** Lower the graphics when the picture stays below this many frames per second. */
 const SLOW_FPS = 26;
+
+const viewDirection = new THREE.Vector3();
 
 /** Connects everything: the session, the 3D office, the controls and the screens. */
 export class Game {
@@ -371,11 +374,19 @@ export class Game {
     if (!this.ui.show.isActive) this.ui.miniGames.update(dt);
     const { boss } = this.world;
     this.audio.update(dt, {
-      listener: isPresent ? { ...this.controller.position, yaw: this.rig.yaw } : { x: camera.position.x, z: camera.position.z, yaw: 0 },
+      listener: this.#listener(isPresent),
       people: this.world.people.values(),
       tension: isPresent && boss && (this.world.meters.alert || this.world.myTeamEntry.suspicion > 45) ? 1 : 0,
     });
     this.#watchSpeed(dt);
+  }
+
+  /** The ears are with the player, but during a scene and in the menu they are where the camera is. */
+  #listener(isPresent) {
+    if (isPresent && !this.ui.show.isActive) return { ...this.controller.position, yaw: this.rig.yaw };
+    const { camera } = this.engine;
+    const { x, z } = camera.getWorldDirection(viewDirection);
+    return { x: camera.position.x, z: camera.position.z, yaw: Math.atan2(x, z) };
   }
 
   /** During a scene the camera belongs to the show. */
@@ -464,7 +475,10 @@ const EVENTS = {
     if (!person) return;
     const text = fill(line, words);
     game.ui.labels.say(id, text, secondsToSay(text) + 0.8, mood);
-    const seconds = await game.audio.speak(person, game.castOf(id), { line, words, mood });
+    game.ui.show.onSpeech(id, secondsToSay(text));
+    // In a scene only those who play in it can be heard.
+    const isHeard = !game.ui.show.isActive || game.ui.show.isInCast(person);
+    const seconds = isHeard && await game.audio.speak(person, game.castOf(id), { line, words, mood });
     game.characters.get(id)?.talk(seconds || secondsToSay(text));
   },
   sound(game, { name, x, z }) {

@@ -17,10 +17,10 @@ const PASTIMES = [['toiletPhone', 5], ['toiletThink', 3], ['toilet', 2]];
  * from their animation (see client/src/world/Washrooms.js).
  */
 export function* visitWashroom(person) {
+  yield* person.walkTo(spots[`${person.profile.washroom}Queue`], { near: 0.9 });
   const before = person.state;
   person.state = 'washroom';
   try {
-    yield* person.walkTo(spots[`${person.profile.washroom}Queue`], { near: 0.9 });
     const place = yield* findPlace(person);
     if (!place || !(yield* person.sitAt(place, place.kind === 'toilet' ? 'pantsDown' : place.kind))) return;
     yield* place.kind === 'toilet' ? useToilet(person) : useUrinal(person);

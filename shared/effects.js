@@ -34,7 +34,7 @@ export const EFFECTS = Object.freeze({
   boiling: { name: 'Tandoor cabin', trigger: 'climate', irritation: 10, points: 110, pose: 'sweat', cancels: ['freezing'], lines: ['Is this a cabin or a tandoor?', 'I am being slow-cooked!'] },
   backwardAwards: { name: 'Backward awards', trigger: 'awards', irritation: 9, points: 100, pose: 'confused', lines: ['Even my trophies have turned their backs on me.'] },
   spoonAward: { name: 'Spoon trophy', trigger: 'awards', irritation: 13, points: 140, pose: 'shocked', lines: ['"World\'s Best Spoon"? I won BEST MANAGER!', 'Where is my award? And why a spoon?!'] },
-  cartoons: { name: 'Cartoon channel', trigger: 'tv', irritation: 11, points: 120, pose: 'shocked', sound: 'cartoon', lines: ['The stock market is... a singing potato?', 'Who watches cartoons in MY cabin? Turn it... wait, is that a new episode?'] },
+  cartoons: { name: 'Cartoon channel', trigger: 'tv', irritation: 11, points: 120, pose: 'shocked', sound: 'cartoon', lines: ['The stock market is... a singing potato?', 'Who watches cartoons in MY cabin? ...Is that a new episode?'] },
   renamedBoss: { name: 'New nameplate', trigger: 'nameplate', irritation: 15, points: 160, pose: 'angry', lines: ['"Chief Samosa Officer"?! WHO DID THIS?', 'My name is NOT "Boss Baby"!'] },
   standeeAmbush: { name: 'Standee ambush', trigger: 'doorway', irritation: 15, points: 160, pose: 'scared', lines: ['AAAAH! ...Oh. It is cardboard.', 'AAAAH! ...I almost gave that thing a promotion!'] },
 

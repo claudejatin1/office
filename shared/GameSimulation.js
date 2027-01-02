@@ -242,7 +242,7 @@ export class GameSimulation {
       case 'skipShow':
         player.watchingUntil = 0;
         // Whoever has seen enough of the scolding goes back to work at once.
-        if (this.isCaught(player)) player.caughtUntil = Math.min(player.caughtUntil, this.time + 0.3);
+        if (this.isCaught(player)) Object.assign(player, { caughtUntil: Math.min(player.caughtUntil, this.time + 0.3), hasHeardEnough: true });
         break;
       case 'emote':
         if (EMOTES.includes(message.emote)) this.emote(player, message.emote);
@@ -595,6 +595,7 @@ export class GameSimulation {
     if (this.isCaught(player) || this.isWatching(player) || this.phase !== 'playing') return;
     if (player.busy) this.interactions.cancel(player);
     player.caughtUntil = this.time + CAUGHT_SECONDS;
+    player.hasHeardEnough = false;
     player.sentToDesk = false;
     player.stats.caught++;
     if (this.mode !== MODES.SANDBOX) {
@@ -604,12 +605,16 @@ export class GameSimulation {
     if (player.held === 'bossPen') this.disarm('bossDrawer', 'missingPen');
     if (player.held && ITEMS[player.held].shady) this.giveItem(player, null);
     this.suspicion.countOffence(player.id);
-    this.boss.scold(player);
-    this.say(player, 'playerCaught');
+    this.boss.scold(player, this.say(player, 'playerCaught'));
     this.playSound('caught', player);
     this.tellEveryone('caught', { playerId: player.id, name: player.name, reason, strikes: player.strikes });
     this.emit('caught', { playerId: player.id });
     if (this.mode === MODES.ENDLESS && player.strikes >= 3) this.#checkEndless(true);
+  }
+
+  /** The boss has more to say, so the scolding takes longer. Not for those who have already left. */
+  keepCaught(player, seconds) {
+    if (this.isCaught(player) && !player.hasHeardEnough) player.caughtUntil = Math.max(player.caughtUntil, this.time + seconds);
   }
 
   /** After the scolding: back to your desk. */

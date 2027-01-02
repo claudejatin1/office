@@ -45,7 +45,9 @@ function startPlaying() {
 function getCaught(game) {
   for (let i = 0; i < 6; i++) { game.play(1, FORWARD); game.play(1, BACK); }
   game.sim.catchPlayer(game.player, 'testing');
-  game.play(5, STILL);
+  // The boss decides how long this takes, but not longer than this.
+  for (let waited = 0; waited < 11 && game.sim.isCaught(game.player); waited += 0.5) game.play(0.5, STILL);
+  game.play(0.5, STILL);
   assert.equal(game.player.seatId, game.player.deskId, 'the player should sit at their desk now');
 }
 

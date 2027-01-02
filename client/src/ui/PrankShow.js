@@ -55,7 +55,7 @@ export class PrankShow {
   play({ star, partner = null, object = null, tape = null, title, stamp = null, gag = null, seconds = SHOW_SECONDS - 0.3, beat = BEAT_SECONDS }) {
     // A new prank within a scene replaces it, unless that one has only just begun.
     if (this.isActive && this.time < 2.4) { gag?.(); return; }
-    Object.assign(this, { star, partner, gag, seconds, beat, time: 0, startedAt: performance.now(), isActive: true });
+    Object.assign(this, { star, partner, gag, seconds, beat, drumAt: beat + 1.9, time: 0, startedAt: performance.now(), isActive: true });
     const others = [...this.game.world.people.values()].filter((person) => !this.isInCast(person));
     this.camera.start(star, { partner, object, others, beat });
     setText(this.who, tape ?? star.name);
@@ -71,6 +71,13 @@ export class PrankShow {
     this.game.office.doors.hideNear(star);
     this.game.onScreenChange();
     this.game.audio.play('whoosh');
+  }
+
+  /** Somebody in the scene begins to speak. The drum waits for the end of the joke, and the end of the scene for the boss. */
+  onSpeech(id, seconds) {
+    if (!this.isActive) return;
+    if (id === this.star.id) this.drumAt = Math.min(this.time + seconds, this.seconds - 0.8);
+    if (id === this.partner?.id) this.seconds = Math.max(this.seconds, this.time + seconds);
   }
 
   isInCast(person) { return person === this.star || person === this.partner; }
@@ -97,7 +104,7 @@ export class PrankShow {
     if (this.time > this.beat) this.shownIrritation += (this.game.world.meters.irritation - this.shownIrritation) * Math.min(1, passed * 3);
     this.meterFill.style.transform = `scaleX(${(this.shownIrritation / 100).toFixed(3)})`;
     setText(this.meterValue, `${Math.round(this.shownIrritation)}%`);
-    if (this.time > this.beat + 1.9 && !this.hasDrummed && !this.stampText) { this.hasDrummed = true; this.game.audio.play('rimshot'); }
+    if (this.time > this.drumAt && !this.hasDrummed && !this.stampText) { this.hasDrummed = true; this.game.audio.play('rimshot'); }
     if (this.time > this.seconds) this.#end();
   }
 
