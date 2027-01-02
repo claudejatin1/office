@@ -77,6 +77,12 @@ export const lieLow = (label, zone, seconds) => ({ kind: 'lieLow', label, zone, 
 /** Be there when the meeting starts. */
 export const attendMeeting = (label) => ({ kind: 'meeting', label });
 
+/**
+ * Hit this many different people with the toy hammer. The boss only counts from behind.
+ * With `orAnybody` the victims are only a suggestion, and everybody else on the floor counts as well.
+ */
+export const bonk = (label, victims, count = 1, options = {}) => ({ kind: 'bonk', label, victims: list(victims), count, ...options });
+
 const spot = (name) => FLOORPLAN.spots[name];
 const count = (state, step) => ({ current: Math.min(state.count ?? 0, step.count), total: step.count });
 const timer = (state, step) => ({ current: Math.min(Math.floor(state.time ?? 0), step.seconds), total: step.seconds });
@@ -317,6 +323,23 @@ export const STEP_KINDS = {
     },
     progress: (step, state) => count(state, step),
     focus: () => ({ boss: true }),
+  },
+  bonk: {
+    onEvent(step, state, sim, event) {
+      if (event.type !== 'bonked') return false;
+      const isWanted = step.victims.includes(event.victimId) || (step.orAnybody && event.victimId !== 'boss');
+      if (!isWanted) return false;
+      if (event.victimId === 'boss' && !event.isSurprise) {
+        sim.tell(sim.playerById(event.playerId), 'hint', { text: 'It only counts from behind, and without the helmet.' });
+        return false;
+      }
+      state.used ??= new Set();
+      state.used.add(event.victimId);
+      state.count = state.used.size;
+      return state.count >= step.count;
+    },
+    progress: (step, state) => (step.count > 1 ? count(state, step) : null),
+    focus: (step, state) => ({ targets: step.victims.filter((id) => !state.used?.has(id)).map((id) => `person:${id}`), boss: step.victims.includes('boss') }),
   },
   call: {
     onEvent(step, state, sim, event) {

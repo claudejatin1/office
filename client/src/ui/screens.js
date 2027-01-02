@@ -272,7 +272,8 @@ export const SCREENS = {
           el('li', {}, ['It lights up when somebody is close enough. Bonk! It hurts nobody.']),
           el('li', {}, ['Some people hit back, some tell the boss. Three quick hits, and they forget everything.']),
           el('li', {}, ['The boss sees you coming from the front. From behind he sees stars. Then run!']),
-          el('li', {}, ['Afterwards he wears a helmet for a minute. Do not try it again so soon.']),
+          el('li', {}, ['Afterwards he wears a helmet for a minute. After the second time he keeps it on.']),
+          el('li', {}, ['Sneak up from behind and take the helmet. You wear it then, and it protects you.']),
           el('li', {}, ['A friend was caught? Hit the boss, and your friend is free.']),
         ])]),
         touch ? el('section', {}, [el('h3', {}, ['Controls']), el('ul', {}, [

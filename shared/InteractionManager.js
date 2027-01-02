@@ -208,6 +208,14 @@ export class InteractionManager {
         sim.emit('itemGiven', { item, npcId: person.id, playerId: player.id });
         break;
       }
+      case 'takeHelmet':
+        if (!person.hat) return;
+        this.drop(player);
+        person.loseHelmet();
+        sim.giveItem(player, 'helmet');
+        sim.playSound('helmet', person);
+        sim.awardPoints(player, 60, 'took his helmet');
+        break;
       // Shankar
       case 'misdirect': {
         const friend = 'harish';

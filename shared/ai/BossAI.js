@@ -1,5 +1,5 @@
 import { AGENT, BOSS_SENSES, SHOW_SECONDS } from '../constants.js';
-import { clamp, distance, headingTo, turnTowards, wrapAngle } from '../geometry.js';
+import { clamp, distance, headingTo, isBehind, turnTowards } from '../geometry.js';
 import { FLOORPLAN, findSeat } from '../floorplan.js';
 import { BOSS } from '../roster.js';
 import { EFFECTS } from '../effects.js';
@@ -12,10 +12,12 @@ const { spots, patrol } = FLOORPLAN;
 /** How often a round through the office ends in the washroom. It is far away, so not too often. */
 const WASHROOM_CHANCE = 0.18;
 
-/** The toy hammer: what counts as behind his back (an angle), how long players have to run away, and how long he wears a helmet. */
-const BEHIND_HIM = 1.75;
+/** After a bonk players have this long to run away. Then he wears a helmet for a while, and from the second bonk on all day. */
 const TIME_TO_RUN = 1.8;
 const HELMET_SECONDS = 60;
+/** When somebody has taken it, he first enjoys the cool breeze. Then he notices. */
+const BREEZE_SECONDS = 4;
+const FEELS_COLD_AFTER = 9;
 
 /**
  * Mr. Khurana.
@@ -30,10 +32,6 @@ export class BossAI extends Agent {
     this.kind = 'boss';
     this.seatAtDesk = findSeat('boss');
     this.state = 'arriving';
-    /** 0 calm … 100 about to explode. This is the score of the whole office. */
-    this.irritation = 0;
-    /** Grows with every incident and makes him more careful for the rest of the day. */
-    this.wariness = 0;
     /** While this lasts he is actively looking for the culprit. */
     this.alertUntil = 0;
     this.hasDrink = false;
@@ -44,7 +42,27 @@ export class BossAI extends Agent {
     this.listeningTo = null;
     /** Somebody with a hammer stands behind him. Until then nothing may distract him. */
     this.heldUntil = 0;
+    this.startNewDay();
+  }
+
+  startNewDay() {
+    /** 0 calm … 100 about to explode. This is the score of the whole office. */
+    this.irritation = 0;
+    /** Grows with every incident and makes him more careful for the rest of the day. */
+    this.wariness = 0;
+    /** How often he was hit from behind today, and until when he wears a helmet because of it. */
+    this.bonks = 0;
     this.helmetUntil = 0;
+    /** When he notices that his helmet is gone. */
+    this.enjoysBreezeUntil = 0;
+    this.feelsColdAt = Infinity;
+  }
+
+  update(dt) {
+    super.update(dt);
+    if (this.sim.time < this.feelsColdAt || this.isOccupied) return;
+    this.feelsColdAt = Infinity;
+    this.start(this.missHelmet());
   }
 
   get isAlert() { return this.sim.time < this.alertUntil; }
@@ -55,6 +73,7 @@ export class BossAI extends Agent {
 
   /** He is easier to fool while his attention is somewhere else. */
   get attention() {
+    if (this.sim.time < this.enjoysBreezeUntil) return 0.3;
     if (this.state === 'phone') return 0.55;
     if (this.state === 'listening') return 0.5;
     if (this.state === 'relaxing') return 0.6;
@@ -383,7 +402,26 @@ export class BossAI extends Agent {
   /** Can this player hit him without being seen? From behind, or in the dark. Not twice in a row. */
   suspectsNothing(player) {
     if (this.hat || this.state === 'dizzy') return false;
-    return Math.abs(wrapAngle(headingTo(this, player) - this.yaw)) > BEHIND_HIM || this.sim.isDark(this);
+    return isBehind(this, player) || this.sim.isDark(this);
+  }
+
+  wearHelmet(seconds = Infinity) {
+    this.helmetUntil = this.sim.time + seconds;
+    this.feelsColdAt = Infinity;
+  }
+
+  /** A player has taken it off his head. */
+  loseHelmet() {
+    this.helmetUntil = 0;
+    this.enjoysBreezeUntil = this.sim.time + BREEZE_SECONDS;
+    this.feelsColdAt = this.sim.time + FEELS_COLD_AFTER;
+  }
+
+  *missHelmet() {
+    this.state = 'searching';
+    this.alertUntil = this.sim.time + 18;
+    yield* this.wait(this.say('bossHelmetGone'), this.isSitting ? 'talkSit' : 'shocked');
+    yield* this.searchOffice();
   }
 
   holdStill(seconds) {
@@ -398,6 +436,8 @@ export class BossAI extends Agent {
       this.sim.catchPlayer(player, 'hitting the boss', { line: this.hat ? 'bossHelmet' : 'bossWasHit', isBonked: !this.hat });
       return;
     }
+    this.bonks++;
+    this.feelsColdAt = Infinity;
     this.irritation = clamp(this.irritation + 22, 0, 100);
     this.wariness = clamp(this.wariness + 6, 0, 60);
     this.sim.endlessMeter = Math.min(100, this.sim.endlessMeter + 35);
@@ -414,7 +454,7 @@ export class BossAI extends Agent {
     this.state = 'dizzy';
     try {
       yield* this.wait(speechless, this.starPose);
-      this.say('bossBonked');
+      this.say(this.sim.missions.finale ?? 'bossBonked');
       const restOfScene = SHOW_SECONDS - BIG_BLOW.lands - speechless;
       yield* this.wait(restOfScene + TIME_TO_RUN, this.starPose);
     } finally {
@@ -427,9 +467,10 @@ export class BossAI extends Agent {
     yield* this.countStars();
     this.state = 'searching';
     this.alertUntil = this.sim.time + 24;
-    this.helmetUntil = this.sim.time + HELMET_SECONDS;
+    const isFirst = this.bonks <= 1;
+    this.wearHelmet(isFirst ? HELMET_SECONDS : Infinity);
     this.sim.playSound('helmet', this);
-    yield* this.wait(this.say('bossHelmetOn'), this.isSitting ? 'talkSit' : 'angry');
+    yield* this.wait(this.say(isFirst ? 'bossHelmetOn' : 'bossHelmetStays'), this.isSitting ? 'talkSit' : 'angry');
     if (this.seat) yield* this.standUp();
     yield* this.face({ x, z }, 0.5);
     const suspect = this.#whoIsThere();

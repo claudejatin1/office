@@ -1,4 +1,5 @@
 import { ITEMS } from './items.js';
+import { isBehind } from './geometry.js';
 
 /**
  * What a player can do with other people.
@@ -10,6 +11,7 @@ import { ITEMS } from './items.js';
 export const PEOPLE_ACTIONS = Object.freeze({
   boss: {
     distract: { label: 'Ask a pointless question', game: 'instant', seconds: 0.4, cooldown: 10, when: (boss) => !['scolding', 'meeting', 'listening', 'dizzy'].includes(boss.state) },
+    takeHelmet: { label: 'Take the helmet off his head', game: 'hold', seconds: 1, suspicion: 0.6, when: (boss, player) => Boolean(boss.hat) && isBehind(boss, player) },
     serve: { label: 'Serve him this drink', game: 'instant', seconds: 0.6, when: (boss, player) => Boolean(ITEMS[player.held]?.drink) },
   },
   peon: {

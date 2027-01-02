@@ -16,7 +16,7 @@ import { CoworkerAI } from './ai/CoworkerAI.js';
 import { PeonAI } from './ai/PeonAI.js';
 import { NeighbourAI } from './ai/NeighbourAI.js';
 import { SuspicionSystem } from './SuspicionSystem.js';
-import { HammerSystem } from './HammerSystem.js';
+import { HammerSystem, hatOf } from './HammerSystem.js';
 import { InteractionManager } from './InteractionManager.js';
 import { MissionManager } from './MissionManager.js';
 import { EventDirector } from './EventDirector.js';
@@ -617,6 +617,7 @@ export class GameSimulation {
       player.points = Math.max(0, player.points - CAUGHT_PENALTY);
     }
     if (player.held === 'bossPen') this.disarm('bossDrawer', 'missingPen');
+    if (player.held === 'helmet') this.boss.wearHelmet();
     if (player.held && ITEMS[player.held].shady) this.giveItem(player, null);
     this.suspicion.countOffence(player.id);
     this.boss.scold(player, { excuse: this.say(player, 'playerCaught'), ...details });
@@ -713,7 +714,7 @@ export class GameSimulation {
       this.placeAtStart(player);
       this.tell(player, 'moved', {});
     }
-    Object.assign(this.boss, { irritation: 0, wariness: 0, helmetUntil: 0 });
+    this.boss.startNewDay();
     return true;
   }
 
@@ -816,7 +817,8 @@ export class GameSimulation {
         person.id, round(person.x), round(person.z), round(person.yaw), person.anim,
         (this.hammer.isOut(person) ? 'toyHammer' : person.held) ?? 0, person.seatId ?? person.seat?.id ?? 0, person.report ? 'reporting' : person.state ?? 0,
       ];
-      if (person.hat) row.push(person.hat);
+      const hat = hatOf(person);
+      if (hat) row.push(hat);
       people.push(row);
     }
     return { t: round(this.time), people, team: [...this.players.values()].map((p) => [p.id, p.points, Math.round(p.suspicion), p.strikes]) };

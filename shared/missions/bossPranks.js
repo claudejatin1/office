@@ -1,7 +1,24 @@
-import { attendMeeting, bring, call, distract, hide, lookInnocent, prank, take, trigger, watch } from './steps.js';
+import { COWORKERS } from '../roster.js';
+import { attendMeeting, bonk, bring, call, distract, hide, lookInnocent, prank, take, talk, trigger, watch } from './steps.js';
 
 /** Category A: pranks on Mr. Khurana himself. */
 export const BOSS_PRANKS = [
+  {
+    id: 'bonk-oclock', name: "Bonk O'Clock", difficulty: 4, timeLimit: 480, reward: 450, finale: 'bossGivesUp',
+    description: 'Hit the boss with the toy hammer three times in one day. He will buy a helmet. You will need that helmet.',
+    needs: ['Toy hammer', 'Soft shoes'],
+    steps: [
+      bonk('Bonk the boss from behind', 'boss'),
+      lookInnocent('He looks for you! Sit down and type'),
+      bonk('He wears a helmet now. Bonk 3 other people', COWORKERS.map(({ id }) => id), 3, { orAnybody: true }),
+      bonk('It comes off after a minute. Bonk him again', 'boss'),
+      talk('Now he keeps it on. Take it from behind', 'boss', 'takeHelmet'),
+      bonk('Quick, before he notices: the third bonk', 'boss'),
+    ],
+    npcs: 'Some hit back. Usha is faster than she looks.',
+    boss: 'Gives up and sends everybody home.',
+    fail: 'From the front he sees you coming. He also turns round when the helmet is gone.',
+  },
   {
     id: 'squeaky-throne', name: 'The Squeaky Throne', difficulty: 1, timeLimit: 210, reward: 150,
     description: 'The boss loves his chair. Give it a voice of its own.',

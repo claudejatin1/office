@@ -53,14 +53,9 @@ const MODELS = {
       }
     },
   },
-  hardHat: {
-    hold: 'head',
-    draw: (b) => {
-      b.turned(0, 0.262, -0.006, [[0.2, 0], [0.226, 0.004], [0.226, 0.014], [0.196, 0.022], [0.19, 0.07], [0.158, 0.122], [0.095, 0.155], [0, 0.166]], { colour: '#ffc914', finish: 'gloss', sides: 26 });
-      b.inside(0, 0.268, 0.175, 0, () => b.box(0, 0, 0, 0.27, 0.012, 0.13, { colour: '#ffc914', finish: 'gloss', bevel: 0.02 }), { x: 0.14 });
-      for (const x of [-0.07, 0, 0.07]) b.pipe(Array.from({ length: 9 }, (_, i) => { const turn = ((i / 8) * 2 - 1) * 1.12; return [x, 0.284 + Math.cos(turn) * (0.152 - x * x * 3.4), Math.sin(turn) * 0.182 - 0.006]; }), 0.011, { colour: '#ffb300', finish: 'gloss' });
-    },
-  },
+  hardHat: { hold: 'head', draw: (b) => hardHat(b) },
+  /** The same one, lying on the floor. */
+  helmet: { draw: (b) => b.inside(0, -0.3, 0, 0, () => hardHat(b)) },
   mop: {
     hold: 'both', swing: 0.45,
     draw: (b) => {
@@ -77,6 +72,13 @@ function cup(b, colour, drink, straw = null) {
   mug(b, 0, -0.045, 0, colour);
   b.cylinder(0, 0.028, 0, 0.032, 0.006, { colour: drink, finish: 'gloss', sides: 14 });
   if (straw) b.bar([0, 0.02, 0], [0.02, 0.11, 0], 0.005, { colour: straw });
+}
+
+/** A hard hat on a head: drawn around the point where the head begins. */
+function hardHat(b) {
+  b.turned(0, 0.262, -0.006, [[0.2, 0], [0.226, 0.004], [0.226, 0.014], [0.196, 0.022], [0.19, 0.07], [0.158, 0.122], [0.095, 0.155], [0, 0.166]], { colour: '#ffc914', finish: 'gloss', sides: 26 });
+  b.inside(0, 0.268, 0.175, 0, () => b.box(0, 0, 0, 0.27, 0.012, 0.13, { colour: '#ffc914', finish: 'gloss', bevel: 0.02 }), { x: 0.14 });
+  for (const x of [-0.07, 0, 0.07]) b.pipe(Array.from({ length: 9 }, (_, i) => { const turn = ((i / 8) * 2 - 1) * 1.12; return [x, 0.284 + Math.cos(turn) * (0.152 - x * x * 3.4), Math.sin(turn) * 0.182 - 0.006]; }), 0.011, { colour: '#ffb300', finish: 'gloss' });
 }
 
 function samosa(b, colour) {

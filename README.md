@@ -4,7 +4,7 @@ A 3D office comedy for the browser. You are an ordinary employee with an extraor
 
 Play alone or with up to eight friends, on a computer, tablet or phone.
 
-- **62 missions**: 27 of them form a story over five working days, 11 are for teams
+- **63 missions**: 28 of them form a story over five working days, 11 are for teams
 - **Five ways to play**: story, team missions, prank contest, endless mischief, sandbox
 - **A living office**: a boss who sees, hears and remembers, ten coworkers with their own habits, and Shankar, who keeps the tea coming
 - **A whole floor**: 27 other (very silly) companies with 170 people who work, meet, fetch tea and get parcels, plus a map that shows the way

@@ -89,7 +89,7 @@ export class CharacterManager {
       const seatId = isOwn ? world.me.seatId : person.seatId;
       // What the own player carries is known at once, except for the hammer, which comes out of a pocket.
       const held = isOwn && person.held !== 'toyHammer' ? world.me.held : person.held;
-      character.setState({ anim, held, hat: person.hat, isSeated: Boolean(seatId) && !findSeat(seatId).isStanding });
+      character.setState({ anim, held: held === 'helmet' ? null : held, hat: person.hat, isSeated: Boolean(seatId) && !findSeat(seatId).isStanding });
       const yaw = isOwn ? controller.yaw : person.yaw;
       const shownYaw = show ? show.turn(person, yaw) : yaw;
       if (seatId && shownYaw !== yaw) this.office.chairs.swivel(seatId, shownYaw);

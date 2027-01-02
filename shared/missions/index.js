@@ -24,7 +24,7 @@ export const STORY_DAYS = [
   { name: 'Tuesday: Tea Time', missions: ['tea-chaos', 'wrong-tea', 'missing-pen', 'duck-invasion', 'extra-sugar'] },
   { name: 'Wednesday: Office Politics', missions: ['rumour-mill', 'crossed-wires', 'framed-stapler', 'paper-shuffle', 'cluck-hello', 'whoopee-wednesday'] },
   { name: 'Thursday: Escalation', missions: ['wrong-presentation', 'salty-situation', 'pyjama-day', 'disco-audit', 'haunted-computer', 'corridor-football'] },
-  { name: 'Friday: Mayhem', missions: ['baby-boss', 'cup-heist', 'cartoon-hour', 'perfect-crime', 'full-house'] },
+  { name: 'Friday: Mayhem', missions: ['baby-boss', 'cup-heist', 'bonk-oclock', 'cartoon-hour', 'perfect-crime', 'full-house'] },
 ];
 export const STORY_MISSIONS = STORY_DAYS.flatMap((day) => day.missions);
 

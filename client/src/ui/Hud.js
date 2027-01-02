@@ -136,7 +136,7 @@ export class Hud {
     this.taskTime.classList.toggle('is-late', left < 30);
     const progress = active.progress ? ` ${active.progress.current}/${active.progress.total}` : '';
     setText(this.taskStep, active.label + progress);
-    const advice = mission.missing ? `First get: ${mission.missing}` : this.#bossIsInTheWay(mission) ? 'The boss is in there. Wait until he leaves.' : '';
+    const advice = this.#adviceFor(mission);
     this.taskMissing.hidden = !advice;
     setText(this.taskMissing, advice);
     if (this.isExpanded) {
@@ -146,6 +146,15 @@ export class Hud {
         this.taskSteps.replaceChildren(...mission.steps.map((step) => el(`li${step.done ? '.is-done' : step.active ? '.is-active' : ''}`, {}, [step.label])));
       }
     }
+  }
+
+  /** What stands in the way of the current step, or nothing. */
+  #adviceFor(mission) {
+    const { boss } = this.game.world;
+    if (mission.status !== 'running') return '';
+    if (mission.missing) return `First get: ${mission.missing}`;
+    if (mission.victims?.includes('boss') && boss?.hat) return 'His helmet is still on. Wait, or take it from behind.';
+    return this.#bossIsInTheWay(mission) ? 'The boss is in there. Wait until he leaves.' : '';
   }
 
   /** The next thing to use is in the cabin, and so is he. */

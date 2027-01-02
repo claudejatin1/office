@@ -94,6 +94,9 @@ export const LINES = {
   hitBackDone: ['There! Now we are even.', 'How do YOU like it?'],
   bossBonked: ['I see stars! Are they on the payroll?', 'Mummy? I do not want to go to the office today.', 'Who let all these birds in?', 'Did the ceiling just resign?'],
   bossHelmetOn: ['WHO WAS THAT?! From now on, I wear a helmet!', 'Somebody hit me! With a TOY! Where is my helmet?'],
+  bossHelmetStays: ['AGAIN?! This helmet stays on. Even in the shower!', 'Twice in one day! I will sleep in this helmet!'],
+  bossHelmetGone: ['Why is my head so cold? MY HELMET!', 'Who took my helmet?! It was brand new!'],
+  bossGivesUp: ['Enough! I give up! Half day for everybody!'],
   bossWasHit: ['{name}! You hit me! With a TOY!', '{name}! Is THIS how you ask for a raise?!'],
   bossHelmet: ['{name}! Ha! HELMET!', '{name}! Nice try! I came prepared!'],
   peonHit: ['Twenty years here, and I never spill a drop.', 'Child, the pantry door hits harder than that.'],
@@ -182,6 +185,6 @@ export const MOODS = {
   witness_panic: 'scared', witness_report: 'angry', reportToBoss: 'angry', reportStopped: 'happy', bribeThanks: 'happy', trickedNews: 'happy', tourStart: 'happy',
   bossComing: 'scared', birthday: 'happy', sleep: 'sleepy', wakeUp: 'surprised', washroomBusy: 'shout', washroomWait: 'shout', urgentTask: 'shout', peonTeaReady: 'shout',
   ouch: 'surprised', dizzy: 'sleepy', hitBack: 'angry', hitBackDone: 'happy', neighbourHit: 'angry',
-  bossBonked: 'sleepy', bossHelmetOn: 'angry', bossWasHit: 'angry', bossHelmet: 'angry',
+  bossBonked: 'sleepy', bossHelmetOn: 'angry', bossHelmetStays: 'angry', bossHelmetGone: 'angry', bossGivesUp: 'angry', bossWasHit: 'angry', bossHelmet: 'angry',
   emote_wave: 'happy', emote_laugh: 'happy', emote_cheer: 'shout', emote_point: 'shout', emote_highFive: 'happy',
 };

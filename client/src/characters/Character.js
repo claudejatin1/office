@@ -53,6 +53,8 @@ export class Character {
     this.item = null;
     this.itemName = null;
     this.hat = null;
+    /** The helmet was made for a head without hair. Everybody else needs a bigger one. */
+    this.hatSize = look.hair === 'balding' ? 1 : 1.1;
     /** When a toy hammer last landed on this head. */
     this.bonkedAt = -10;
     this.talkUntil = 0;
@@ -124,6 +126,7 @@ export class Character {
     if (!name) return;
     const holder = new THREE.Group();
     holder.add(...this.heldItems.create(name).meshes);
+    holder.scale.setScalar(this.hatSize);
     this.bones.head.add(holder);
     this.hat = { name, holder };
   }

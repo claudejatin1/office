@@ -25,6 +25,8 @@ export const ITEMS = Object.freeze({
   cricketToy: { name: 'Chirping cricket toy', shady: 0.5 },
   stapler: { name: 'Coworker\'s stapler', shady: 0.6 },
   bossPen: { name: "Boss's golden pen", shady: 1 },
+  /** Whoever has it wears it. It is as good against a toy hammer as it was for him. */
+  helmet: { name: "Boss's helmet", shady: 0.6 },
   fakeNotice: { name: 'Fake notice', shady: 0.5 },
   teaTray: { name: 'Tea tray', shady: 0.8 },
   cups: { name: 'Stack of cups', shady: 0.7 },

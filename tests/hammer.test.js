@@ -154,6 +154,47 @@ test('from behind everybody watches, and there is time to run away', () => {
   assert.equal(boss.hat, null, 'he does not wear it for ever');
 });
 
+test('after the second bonk he keeps the helmet on, until somebody takes it', () => {
+  const { sim, player, wait } = newGame();
+  const { boss } = sim;
+  const takeHelmet = (angle) => {
+    standBeside(player, boss, angle);
+    sim.handle('p1', { type: 'interact', target: 'person:boss', action: 'takeHelmet' });
+    wait(1.2);
+  };
+  placeInCorridor(boss);
+  boss.bonks = 2;
+  boss.start(boss.countStarsAndHunt({ x: boss.x, z: boss.z - 1 }));
+  Object.assign(player, { ...spots.pantryChatA, seatId: null });
+  wait(100);
+  assert.equal(boss.hat, 'hardHat', 'it is still on his head');
+
+  placeInCorridor(boss);
+  wait(0.2);
+  takeHelmet(0);
+  assert.equal(player.held, null, 'not from the front');
+  sim.giveItem(player, 'samosa');
+  takeHelmet(Math.PI);
+  assert.equal(player.held, 'helmet');
+  assert.equal(sim.drops.size, 1, 'the samosa had to go');
+  assert.equal(boss.hat, null);
+  wait(3);
+  assert.equal(boss.suspectsNothing(player), true, 'there is time for another bonk');
+
+  // Now it protects the player …
+  sim.outbox.length = 0;
+  sim.hammer.hit(sim.coworker('joy'), player);
+  assert.ok(sim.outbox.some((event) => event.type === 'bonk' && event.hat === 'hardHat'));
+  assert.equal(sim.hammer.isStunned(player), false);
+  // … and after a while he feels the cold.
+  Object.assign(player, { ...spots.pantryChatA, seatId: null });
+  wait(6);
+  assert.equal(boss.state, 'searching');
+  sim.catchPlayer(player, 'testing');
+  assert.equal(player.held, null);
+  assert.equal(boss.hat, 'hardHat', 'he takes it back');
+});
+
 test('whoever stays behind the boss gets the blame', () => {
   const { sim, player, wait } = newGame();
   placeInCorridor(sim.boss);

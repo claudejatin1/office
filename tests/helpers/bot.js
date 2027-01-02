@@ -1,4 +1,4 @@
-import { distance, headingTo } from '../../shared/geometry.js';
+import { distance, headingTo, isBehind } from '../../shared/geometry.js';
 import { FLOORPLAN, findObject, findSeat } from '../../shared/floorplan.js';
 import { OBJECT_TYPES } from '../../shared/objects.js';
 import { listInteractions } from '../../shared/interactions.js';
@@ -146,7 +146,33 @@ export function playStep(sim, bots, step) {
     yield* bot.use(`object:${objectId}`, Object.keys(actions).find((id) => actions[id].gives === missing.item));
   };
 
+  /** Sneak up on somebody who does not move too much. Ends right behind their back. */
+  const sneakUpOn = function* (bot, person) {
+    const behind = () => ({ x: person.x - Math.sin(person.yaw) * 0.95, z: person.z - Math.cos(person.yaw) * 0.95 });
+    for (;;) {
+      yield* bot.goTo(behind, { near: 0.45 });
+      if (isBehind(person, bot.player) && distance(person, bot.player) < 1.3) return;
+      yield;
+    }
+  };
+
   const solvers = {
+    *bonk() {
+      const { boss } = sim;
+      for (;;) {
+        const { used } = sim.missions.current.state;
+        const victim = step.victims.map((id) => sim.personById(id)).find(({ id }) => !used?.has(id));
+        if (victim === boss) {
+          yield* first.until(() => !boss.hat && !boss.isOccupied && boss.state !== 'arriving');
+          yield* sneakUpOn(first, boss);
+          if (!boss.suspectsNothing(first.player)) continue;
+        } else {
+          yield* first.goTo(() => victim, { near: 1.2 });
+        }
+        first.send({ type: 'hit', yaw: headingTo(first.player, victim) });
+        yield* first.wait(1.5);
+      }
+    },
     *prank() {
       const used = new Set();
       for (;;) {
@@ -217,6 +243,16 @@ export function playStep(sim, bots, step) {
       }
     },
     *talk() {
+      if (step.action === 'takeHelmet') {
+        // First get away from him, because right now he is looking for somebody with a hammer.
+        yield* first.goTo(spots.pantryChatA);
+        yield* first.until(() => sim.boss.hat && !sim.boss.isAlert && !sim.boss.isOccupied);
+        for (;;) {
+          yield* sneakUpOn(first, sim.boss);
+          first.send({ type: 'interact', target: 'person:boss', action: 'takeHelmet' });
+          yield* first.wait(1.3);
+        }
+      }
       for (const id of step.npcs) {
         if (step.action === 'misdirect') yield* first.until(() => ['brewing', 'loading', 'serving', 'break'].includes(sim.peon.state));
         yield* first.use(`person:${id}`, step.action);

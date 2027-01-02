@@ -16,6 +16,9 @@ export function wrapAngle(angle) {
 /** Heading that looks from one point to another. */
 export const headingTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
 
+/** Does `other` stand behind this person's back? `angle` is measured from where the person looks. */
+export const isBehind = (person, other, angle = 1.75) => Math.abs(wrapAngle(headingTo(person, other) - person.yaw)) > angle;
+
 /** Turn towards a heading by at most `maxStep`. */
 export function turnTowards(current, target, maxStep) {
   const difference = wrapAngle(target - current);

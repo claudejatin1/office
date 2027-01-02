@@ -61,10 +61,10 @@ export class SaveManager {
     return isBest;
   }
 
-  /** Story missions open one after another. */
+  /** Story missions open one after another. What was finished once stays open, also when new missions are added before it. */
   isStoryOpen(missionId) {
     const index = STORY_MISSIONS.indexOf(missionId);
-    return index <= 0 || this.starsFor(STORY_MISSIONS[index - 1]) > 0;
+    return index <= 0 || this.starsFor(missionId) > 0 || this.starsFor(STORY_MISSIONS[index - 1]) > 0;
   }
 
   nextStoryMission(after = null) {

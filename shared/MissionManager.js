@@ -59,6 +59,9 @@ export class MissionManager {
     this.sim.touchHud();
   }
 
+  /** What the boss says when the last step has just happened to him. */
+  get finale() { return this.current?.status === 'won' ? this.current.mission.finale ?? null : null; }
+
   get step() {
     return this.isRunning ? this.current.mission.steps[this.current.index] : null;
   }
@@ -151,7 +154,9 @@ export class MissionManager {
       missing: this.missingItem()?.name ?? null,
       /** The item or action to highlight when there are several to choose from. */
       wantedItem: this.missingItem()?.item ?? (this.step?.kind === 'take' ? this.step.item : null),
-      wantedAction: this.step?.kind === 'prank' ? this.step.action : null,
+      wantedAction: ['prank', 'talk'].includes(this.step?.kind) ? this.step.action : null,
+      /** Who has to be hit with the toy hammer. */
+      victims: this.step?.victims ?? null,
       focus: this.focus(),
       delivery: this.delivery,
     };

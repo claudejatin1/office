@@ -14,7 +14,7 @@ const VERY_CLOSE = 1;
 const BLOW = { lands: 0.25, ends: 0.55 };
 export const BIG_BLOW = { lands: 1.15, ends: 1.6 };
 /** The hammer stays in the hand for a while, where everybody can see it. */
-const HAMMER_SHOWS = 4;
+const HAMMER_SHOWS = 2.5;
 /** How long a player sees stars, and how long nobody can hit them again. */
 const STUN_SECONDS = 1.3;
 const SAFE_SECONDS = 3.5;
@@ -47,6 +47,8 @@ export function findVictim(people, player, yaw, collision) {
   return best?.person ?? null;
 }
 
+/** What protects the head of this person, or null. */
+export const hatOf = (person) => person.hat ?? (person.held === 'helmet' ? 'hardHat' : null);
 /** Is the head of this person lower than usual? */
 const isLow = (person) => { const seat = seatOf(person); return Boolean(seat) && !seat.isStanding; };
 /** How somebody has to swing the hammer to hit this person. */
@@ -149,9 +151,13 @@ export class HammerSystem {
    */
   hit(by, victim, isSurprise = false) {
     const { sim } = this;
-    sim.tellEveryone('bonk', { id: victim.id, by: by.id, hat: victim.hat ?? null });
-    sim.emit('bonked', { playerId: by.id, victimId: victim.id });
-    if (sim.players.has(victim.id)) { this.#stun(victim, by); return; }
+    const hat = hatOf(victim);
+    sim.tellEveryone('bonk', { id: victim.id, by: by.id, hat });
+    sim.emit('bonked', { playerId: by.id, victimId: victim.id, isSurprise });
+    if (sim.players.has(victim.id)) {
+      if (!hat) this.#stun(victim, by);
+      return;
+    }
     if (victim === sim.boss) {
       sim.freeCaughtPlayers(by);
     } else {
