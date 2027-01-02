@@ -39,7 +39,7 @@ export const EFFECTS = Object.freeze({
   standeeAmbush: { name: 'Standee ambush', trigger: 'doorway', irritation: 15, points: 160, pose: 'scared', lines: ['AAAAH! ...Oh. It is cardboard.', 'AAAAH! ...I almost gave that thing a promotion!'] },
 
   // Office floor
-  funnyPrint: { name: 'Moustache prints', trigger: 'printer', irritation: 10, points: 110, pose: 'confused', lines: ['Why has the printer made forty pictures of my moustache?', 'I do not remember approving this portrait.'] },
+  funnyPrint: { name: 'Haircut prints', trigger: 'printer', irritation: 10, points: 110, pose: 'confused', lines: ['Why has the printer made forty pictures of my haircut?', 'I do not remember approving this portrait.'] },
   paperStorm: { name: 'Paper storm', trigger: 'printer', irritation: 14, points: 150, pose: 'angry', sound: 'printer', noisy: 9, lines: ['STOP PRINTING! SAVE THE TREES!', 'One hundred copies of a BLANK PAGE?!'] },
   jammed: { name: 'Paper jam', trigger: 'printer', irritation: 9, points: 100, pose: 'facepalm', lines: ['"PC LOAD LETTER"? What does that even mean?!', 'Jammed. Like the traffic. Like my life.'] },
   clockFast: { name: 'Fast clock', trigger: 'clock', irritation: 10, points: 110, pose: 'confused', cancels: ['clockSlow'], lines: ['Lunch time already? I just had breakfast!', 'Where did my morning go?'] },

@@ -45,6 +45,7 @@ SOUNDS = [
     (r'\bAa+h\b', 'ˈɑːː'),
     (r'\bHA(HA)+\b', 'hˈa hˈa hˈa hˈa'),
     (r'\bOuch\b', 'ˈWʧʃ'), (r'\bouch\b', 'ˈWʧʃ'),      # a short "ch" at the end gets lost
+    (r'\bhaircut\b', 'hˈɛːɹkˌʌt'),                     # without its r it sounds like "heck it"
     (r'\bWoohoo\b', 'wˌuːhˈuːː'),
     (r'\bCEOs\b', 'sˌiːˌiːˈoːz'),
     (r'(?<=Control )S\b', 'ˈɛs'),

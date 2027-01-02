@@ -18,6 +18,9 @@ export class Character {
     this.id = id;
     this.heldItems = heldItems;
     this.height = look.height ?? 1;
+    this.hasLips = Boolean(look.lips);
+    /** A face that is never impressed: eyelids a little lower, one brow higher, a crooked smile. */
+    this.smirk = look.smirk ?? 0;
     this.group = new THREE.Group();
     this.group.scale.setScalar(this.height);
 
@@ -241,11 +244,13 @@ export class Character {
       const sign = side === 'L' ? 1 : -1;
       const joint = SKELETON[`eye${side}`];
       bones[`eye${side}`].position.set(joint[1] + current.lookX * 0.0095, joint[2] + current.lookY * 0.0095, joint[3] - Math.abs(current.lookX) * 0.0025);
-      bones[`lid${side}`].scale.set(1, 0.14 + 0.86 * Math.max(0, current.lids), 1);
+      // Surprise opens even the sleepiest eyes.
+      const lids = Math.max(current.lids, this.smirk * (1 - Math.max(0, current.brows)));
+      bones[`lid${side}`].scale.set(1, 0.14 + 0.86 * Math.max(0, lids), 1);
       // Closed lids must cover the pupils completely.
       bones[`eye${side}`].scale.setScalar(current.lids > 0.8 ? 0.2 : 1);
       const brow = bones[`brow${side}`];
-      brow.position.y = SKELETON[`brow${side}`][2] + (current.brows > 0 ? current.brows * 0.02 : current.brows * 0.014);
+      brow.position.y = SKELETON[`brow${side}`][2] + (current.brows > 0 ? current.brows * 0.02 : current.brows * 0.014) + (side === 'L' ? this.smirk * 0.03 : 0);
       brow.rotation.z = -current.brows * 0.42 * sign * (current.brows < 0 ? 1 : 0.4);
     }
     const isOpen = current.mouth > 0.1;
@@ -256,7 +261,10 @@ export class Character {
     } else {
       bones.mouth.scale.setScalar(hidden);
       const curve = Math.abs(current.smile) < 0.12 ? 0.12 : current.smile;
-      bones.smile.scale.set(0.82 + Math.abs(current.smile) * 0.22, curve * 1.25, 1);
+      // A thin line may become flat, but lips stay as thick as they are.
+      const bend = this.hasLips ? Math.sign(curve) * (0.72 + Math.abs(curve) * 0.4) : curve * 1.25;
+      bones.smile.scale.set(0.82 + Math.abs(current.smile) * 0.22, bend, 1);
+      bones.smile.rotation.z = this.smirk * 0.45 * Math.max(0, current.smile);
     }
   }
 

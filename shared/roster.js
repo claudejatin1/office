@@ -54,7 +54,7 @@ export const PLAYER_DESKS = ['a2', 'n2', 'n4', 's2', 's4', 'r4', 'w1', 'a3'];
 
 export const BOSS = {
   id: 'boss', name: 'Mr. Khurana', role: 'The Boss', washroom: 'gents',
-  look: { skin: '#c68e63', hair: 'balding', hairColour: '#4c4642', top: 'suit', topColour: '#2d3142', accent: '#ffffff', tie: '#c1121f', bottom: 'trousers', bottomColour: '#2d3142', shoes: '#15110f', beard: 'moustache', glasses: '#d9a441', height: 1.04, build: 1.36 },
+  look: { skin: '#e5ae86', face: 'lean', hair: 'swept', hairColour: '#21171a', brows: 'bold', lips: '#8e1820', smirk: 0.34, beard: 'soulPatch', top: 'openBlazer', topColour: '#1d1d23', accent: '#a9bff5', lanyard: '#14309f', bottom: 'trousers', bottomColour: '#1d1d23', shoes: '#15110f', height: 1.06, build: 1.08 },
 };
 
 export const PEON = {

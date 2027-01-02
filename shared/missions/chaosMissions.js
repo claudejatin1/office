@@ -101,7 +101,7 @@ export const CHAOS_MISSIONS = [
     description: 'Three movements for one printer: portraits, blank pages, and a dramatic jam.',
     needs: ['Printer'],
     steps: [
-      prank('First movement: moustache portraits', 'printer', 'funnyPrint'),
+      prank('First movement: haircut portraits', 'printer', 'funnyPrint'),
       prank('Second movement: 100 blank pages', 'printer', 'hundredCopies'),
       prank('Finale: jam it', 'printer', 'jam'),
       trigger('Wait for the applause', ['funnyPrint', 'paperStorm', 'jammed'], { count: 2 }),
@@ -126,12 +126,12 @@ export const CHAOS_MISSIONS = [
   },
   {
     id: 'portrait-gallery', name: 'Portrait Gallery', difficulty: 3, timeLimit: 300, reward: 300,
-    description: 'Draw the boss on the whiteboard and print his moustache forty times. It is called art.',
+    description: 'Draw the boss on the whiteboard and print his haircut forty times. It is called art.',
     needs: ['Marker pen', 'Whiteboard', 'Printer'],
     steps: [
       take('Get a marker from the supply shelf', 'marker', 'supplyShelf'),
       prank('Draw the boss on the whiteboard', 'whiteboard', 'doodle'),
-      prank('Print his moustache', 'printer', 'funnyPrint'),
+      prank('Print his haircut', 'printer', 'funnyPrint'),
       trigger('Open the exhibition', ['doodle', 'funnyPrint'], { count: 2 }),
     ],
     npcs: 'The gossip rates it four stars.',

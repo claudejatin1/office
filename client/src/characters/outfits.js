@@ -9,11 +9,11 @@ export function dressUp(body, figure) {
   if (look.bottom === 'longSkirt') skirt(body, figure, 0.1, 0.165);
   if (look.bottom === 'jeans' || look.bottom === 'trousers') belt(body, figure);
   if (look.bottom === 'lowered') loweredTrousers(body, figure);
-  if (look.lanyard) lanyard(body, figure);
+  if (look.lanyard) (look.top === 'openBlazer' ? managerBadge : lanyard)(body, figure);
 }
 
-/** A strip of cloth lying on the torso. `path` holds [x, y] points. */
-function band(body, figure, path, width, colour, { lift = 0.008, finish = 'fabric', back = false, bone = null } = {}) {
+/** A strip of cloth lying on the torso. `path` holds [x, y] points. Wide strips need more `columns` to follow the chest. */
+function band(body, figure, path, width, colour, { lift = 0.008, finish = 'fabric', back = false, bone = null, columns = 3 } = {}) {
   const points = [];
   const steps = path.length;
   for (let i = 0; i < steps; i++) {
@@ -23,7 +23,10 @@ function band(body, figure, path, width, colour, { lift = 0.008, finish = 'fabri
     const length = Math.hypot(bx - ax, by - ay) || 1;
     const [nx, ny] = [-(by - ay) / length, (bx - ax) / length];
     const half = (Array.isArray(width) ? width[i] : width) / 2;
-    points.push([figure.onTorso(x + nx * half, y + ny * half, lift, back), figure.onTorso(x, y, lift + 0.003, back), figure.onTorso(x - nx * half, y - ny * half, lift, back)]);
+    points.push(Array.from({ length: columns }, (_, c) => {
+      const aside = 1 - (2 * c) / (columns - 1);
+      return figure.onTorso(x + nx * half * aside, y + ny * half * aside, lift + 0.003 * (1 - Math.abs(aside)), back);
+    }));
   }
   body.cloth(points.map((row) => row.map((point) => new THREE.Vector3(...point))), { colour, finish, boneAt: (y) => bone ?? torsoBone(y) });
 }
@@ -36,6 +39,22 @@ function collar(body, figure, colour, size = 1) {
     body.block({ x: sign * 0.037, y: 1.186, z: 0.062, w: 0.052 * size, h: 0.046 * size, d: 0.016, bone: 'chest', colour, tilt: { x: -0.5, y: sign * 0.42, z: sign * -0.6 }, finish: 'fabric' });
   }
   body.loft([{ y: 1.18, z: -0.004, rx: 0.073, rz: 0.069, bone: 'chest' }, { y: 1.216, z: -0.006, rx: 0.062, rz: 0.061, bone: [['chest', 0.5], ['neck', 0.5]] }], { sides: figure.sides, colour, open: true });
+}
+
+/** Around the neck, but not in front of the throat. */
+function openCollar(body, figure, colour) {
+  const rows = [[1.17, 0.098, 0.086], [1.2, 0.076, 0.072], [1.224, 0.066, 0.064]].map(([y, rx, rz]) => Array.from({ length: figure.sides + 1 }, (_, i) => {
+    const angle = 0.72 + (i / figure.sides) * (Math.PI * 2 - 1.44);
+    return new THREE.Vector3(Math.sin(angle) * rx, y, Math.cos(angle) * rz - 0.005);
+  }));
+  body.cloth(rows, { colour, boneAt: (y) => (y > 1.21 ? [['chest', 0.6], ['neck', 0.4]] : 'chest') });
+  // The two leaves, from the neck down to their points.
+  for (const sign of [1, -1]) {
+    const neck = [[0.044, 1.224, 0.049], [0.056, 1.214, 0.05], [0.07, 1.196, 0.05]];
+    const leaf = [[0.034, 0.078, 1.182], [0.031, 0.079, 1.166], [0.033, 0.079, 1.15], [0.039, 0.078, 1.132], [0.049, 0.075, 1.115], [0.064, 0.07, 1.1]];
+    const rows = leaf.map(([from, to, y]) => [0, 0.5, 1].map((t) => figure.onTorso(from + (to - from) * t, y - t * 0.004, 0.02)));
+    body.cloth([neck, ...rows].map((row) => row.map(([x, y, z]) => new THREE.Vector3(sign * x, y, z))), { colour, boneAt: () => 'chest' });
+  }
 }
 
 function buttons(body, figure, colour, from = 1.1, to = 0.8, count = 5) {
@@ -54,11 +73,21 @@ function tie(body, figure, colour, lift = 0.013) {
 /** Open jacket front: shirt in the middle, lapels on both sides. */
 function jacket(body, figure, { shirt, lapel, buttonColour }) {
   band(body, figure, [[0, 1.175], [0, 1.08], [0, 1.0], [0, 0.93], [0, 0.89]], [0.12, 0.1, 0.068, 0.03, 0.004], shirt, { lift: 0.004 });
+  jacketFront(body, figure, [[0.066, 1.178], [0.062, 1.09], [0.045, 1.02], [0.02, 0.94], [0.006, 0.89]], [0.03, 0.058, 0.046, 0.028, 0.012], lapel);
+  jacketTail(body, figure);
+  for (const y of [0.87, 0.81]) { const [x, by, z] = figure.onTorso(0.012, y, 0.012); body.blob({ x, y: by, z, rx: 0.0095, ry: 0.0095, rz: 0.005, bone: torsoBone(y), sides: 8, rings: 4, colour: buttonColour, finish: 'satin' }); }
+}
+
+/** Lapels along the given path, and two pockets. */
+function jacketFront(body, figure, path, widths, lapel) {
   for (const sign of [1, -1]) {
-    band(body, figure, [[sign * 0.066, 1.178], [sign * 0.062, 1.09], [sign * 0.045, 1.02], [sign * 0.02, 0.94], [sign * 0.006, 0.89]], [0.03, 0.058, 0.046, 0.028, 0.012], lapel, { lift: 0.012 });
+    band(body, figure, path.map(([x, y]) => [sign * x, y]), widths, lapel, { lift: 0.012 });
     band(body, figure, [[sign * 0.1, 0.83], [sign * 0.1, 0.815]], [0.075, 0.075], lapel, { lift: 0.011 });
   }
-  // The jacket ends below the hips.
+}
+
+/** The jacket ends below the hips. */
+function jacketTail(body, figure) {
   const { look, sides, build, belly } = figure;
   const wide = 1 + (build - 1) * 0.72;
   body.loft([
@@ -66,7 +95,6 @@ function jacket(body, figure, { shirt, lapel, buttonColour }) {
     { y: 0.7, rx: 0.162 * wide, rz: 0.124 * wide + belly * 0.05, z: belly * 0.06, bone: 'hips', squash: 0.9 },
     { y: 0.625, rx: 0.168 * wide, rz: 0.128 * wide + belly * 0.03, z: belly * 0.04, bone: (x) => [['hips', 0.72], [x > 0 ? 'legL' : 'legR', 0.28]], squash: 0.9 },
   ], { sides: sides + 4, colour: look.topColour, open: true });
-  for (const y of [0.87, 0.81]) { const [x, by, z] = figure.onTorso(0.012, y, 0.012); body.blob({ x, y: by, z, rx: 0.0095, ry: 0.0095, rz: 0.005, bone: torsoBone(y), sides: 8, rings: 4, colour: buttonColour, finish: 'satin' }); }
 }
 
 const TOPS = {
@@ -94,6 +122,20 @@ const TOPS = {
     const { look } = figure;
     collar(body, figure, look.accent, 0.9);
     jacket(body, figure, { shirt: look.accent, lapel: shade(look.topColour, isDark(look.topColour) ? 1.6 : 0.8), buttonColour: isDark(look.topColour) ? '#d9a441' : '#ffffff' });
+  },
+
+  /** Worn open over a shirt without a tie. The top button is open, too. */
+  openBlazer(body, figure) {
+    const { look } = figure;
+    const shirt = look.accent;
+    openCollar(body, figure, shade(shirt, 1.05));
+    band(body, figure, [[0, 1.184], [0, 1.158], [0, 1.125], [0, 1.06], [0, 0.98], [0, 0.9], [0, 0.85], [0, 0.81]], [0.14, 0.14, 0.138, 0.13, 0.112, 0.08, 0.05, 0.006], shirt, { lift: 0.004, columns: 7 });
+    band(body, figure, [[0, 1.2], [0, 1.184], [0, 1.158], [0, 1.125], [0, 1.1]], [0.1, 0.1, 0.07, 0.03, 0.003], look.skin, { lift: 0.0075, finish: 'satin', columns: 5 });
+    buttons(body, figure, '#ffffff', 1.095, 0.9, 3);
+    jacketFront(body, figure, [[0.07, 1.178], [0.0715, 1.09], [0.063, 1.0], [0.048, 0.92], [0.026, 0.85], [0.008, 0.805]], [0.03, 0.062, 0.05, 0.036, 0.022, 0.01], shade(look.topColour, 1.7));
+    jacketTail(body, figure);
+    const [x, y, z] = figure.onTorso(0.008, 0.8, 0.012);
+    body.blob({ x, y, z, rx: 0.0095, ry: 0.0095, rz: 0.005, bone: torsoBone(y), sides: 8, rings: 4, colour: shade(look.topColour, 2.4), finish: 'satin' });
   },
 
   hoodie(body, figure) {
@@ -199,7 +241,7 @@ const hem = (body, figure, colour) => ring(body, figure, 0.72, 0.045, colour, 0.
 
 function belt(body, figure) {
   const { look } = figure;
-  if (['kurta', 'saree', 'hoodie', 'sweater', 'tshirt', 'suit', 'blazer'].includes(look.top)) return;
+  if (['kurta', 'saree', 'hoodie', 'sweater', 'tshirt', 'suit', 'blazer', 'openBlazer'].includes(look.top)) return;
   ring(body, figure, 0.725, 0.034, '#2b1b12', 0.004);
   const [x, y, z] = figure.onTorso(0, 0.725, 0.007);
   body.block({ x, y, z, w: 0.042, h: 0.034, d: 0.01, bone: 'hips', colour: '#d9a441', finish: 'metal' });
@@ -260,6 +302,19 @@ function loweredTrousers(body, figure) {
     { y: 0.2, z: 0.02, rx: 0.155, rz: 0.088, bone: ankle, squash: 0.85 },
     { y: 0.165, z: 0.022, rx: 0.16, rz: 0.094, bone: ankle, squash: 0.85 },
   ], { sides: sides + 4, colour: shade(look.bottomColour, 0.8), open: true });
+}
+
+/** The badge of somebody who wants it to be read: a coloured top, a picture of the building, name and title. */
+function managerBadge(body, figure) {
+  const { lanyard: colour } = figure.look;
+  for (const sign of [1, -1]) band(body, figure, [[sign * 0.056, 1.176], [sign * 0.036, 1.09], [sign * 0.005, 1.0]], 0.013, colour, { lift: 0.0105, finish: 'satin' });
+  const [x, y, z] = figure.onTorso(0, 0.95, 0.014);
+  const part = (dx, dy, w, h, paint, lift = 0.0035) => body.block({ x: x + dx, y: y + dy, z: z + lift, w, h, d: 0.005, bone: [['spine', 0.4], ['chest', 0.6]], colour: paint, finish: 'satin' });
+  part(0, 0.046, 0.014, 0.018, '#b9bec6', 0.001);
+  part(0, 0, 0.06, 0.08, '#ffffff', 0);
+  part(0, 0.0215, 0.06, 0.037, colour, 0.0012);
+  for (const [dx, h] of [[-0.011, 0.014], [0, 0.022], [0.011, 0.016]]) part(dx, 0.01 + h / 2, 0.009, h, '#ffffff');
+  for (const [dy, w] of [[-0.011, 0.034], [-0.024, 0.042]]) part(0, dy, w, 0.007, '#26305a', 0.002);
 }
 
 function lanyard(body, figure) {

@@ -282,8 +282,9 @@ function bossDoodle(pen, x, y, scale) {
   context.translate(x, y);
   context.scale(scale, scale);
   pen.outline(ink, -44, -44, 88, 92, { line: 5, radius: 40 }).arc(ink, -18, -10, 9, 0, 6.28, 4).arc(ink, 18, -10, 9, 0, 6.28, 4).circle(ink, -18, -8, 3).circle(ink, 18, -8, 3);
-  pen.line(ink, [[-32, -30], [-8, -22]], 5).line(ink, [[32, -30], [8, -22]], 5).ellipse(ink, -13, 14, 15, 6, -0.2).ellipse(ink, 13, 14, 15, 6, 0.2).arc(ink, 0, 40, 12, 3.5, 5.9, 4);
-  for (let i = -2; i <= 2; i++) pen.line(ink, [[i * 9, -44], [i * 12, -58]], 3);
+  pen.line(ink, [[-32, -30], [-8, -22]], 5).line(ink, [[32, -30], [8, -22]], 5).arc('#e03131', 0, 32, 13, 3.5, 5.9, 6).ellipse(ink, 0, 33, 8, 5);
+  // Hair, combed back from the parting to both sides.
+  for (const side of [-1, 1]) for (let i = 0; i < 3; i++) pen.line(ink, [[0, -42], [side * 11, -52 - i * 6], [side * (27 + i * 3), -51 - i * 5], [side * (40 + i * 4), -38 - i * 4], [side * (46 + i * 4), -20 - i * 3]], 3.5);
   pen.line('#e03131', [[58, -40], [66, -56]], 4).line('#e03131', [[64, -30], [82, -36]], 4);
   context.restore();
 }

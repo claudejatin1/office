@@ -110,7 +110,7 @@ export const LINES = {
   washroomMirror: ['Looking good. Looking promotable.', 'Who is this tired person? Oh. Me.', 'You can do this. It is only Monday.'],
 
   // ---- People from the other companies ------------------------------------------------
-  neighbourHello: ['Hi! Lost? Everybody gets lost here.', 'Hello! Sorry, I have a call in... now.', 'Oh, 324! The office with the shouting!', 'Nice to see you. Did you bring biscuits?', 'Is it lunch yet? My stomach has a meeting.', 'You work for the man with the moustache? Be strong.'],
+  neighbourHello: ['Hi! Lost? Everybody gets lost here.', 'Hello! Sorry, I have a call in... now.', 'Oh, 324! The office with the shouting!', 'Nice to see you. Did you bring biscuits?', 'Is it lunch yet? My stomach has a meeting.', 'You work for the man with the haircut? Be strong.'],
   neighbourWork: ['Ship it. No, wait. Ship it. No, wait.', 'Who renamed the file to "final_final_7"?', 'It works on my laptop. So we will ship my laptop.', 'Our Wi-Fi is fast today. Nobody breathe.', 'I need a break from my break.', 'Can somebody water the plant? Can somebody BUY a plant?', 'The client wants it bigger. And smaller.', 'I have nine tabs playing music and I cannot find the tenth.'],
   neighbourPantry: ['The tea here is the only perk.', 'I came for water. I am leaving with six biscuits.', 'If you stand near the fridge, people tell you everything.', 'Do not tell my boss that I am here. He is also here.'],
   neighbourPhone: ['Mummy, I am in a meeting. Yes, I ate.', 'Yes, I am on my way. I am almost there. What is the address?', 'No, the OTHER Rahul.', 'Hello? You are breaking up. We are breaking up?', 'Can we do four thirty? Or never? Never is good.'],
@@ -119,7 +119,7 @@ export const LINES = {
   neighbourChair: ['Excuse me... that is my chair.', 'Hello? I work here. I think. Is this my desk?', 'You look busy. Shall I just... stand?'],
   neighbourBossCabin: ['The loud one? In his cabin. We can hear him from here.', 'He went into his cabin and closed the door. Enjoy it.'],
   neighbourBossNear: ['He is RIGHT THERE. Be quiet!', 'Look behind you. Slowly.'],
-  neighbourBossAway: ['The moustache? In {place}! A moment ago.', 'In {place}! He looked angry. Or hungry.', 'In {place}! Actually, do not go there.'],
+  neighbourBossAway: ['The haircut? In {place}! A moment ago.', 'In {place}! He looked angry. Or hungry.', 'In {place}! Actually, do not go there.'],
   neighbourManager: ['Do you have an appointment? Me neither.', 'I am the boss here. It is mostly emails.', 'Your boss and I play golf. He loses. He is very loud about it.'],
   neighbourManagerWork: ['We are disrupting the industry. Which industry? All of them.', 'Yes. No. Maybe. Let me check with my people. I have no people.', 'I need this on one page. One SMALL page.', 'My door is always open. It is broken.'],
   neighbourReception: ['Welcome to The Beehive! Please do not ring the bell for fun.', 'Hello! Your parcel is here. It is moving. Please take it.', 'Visitors sign here. And here. And here.'],

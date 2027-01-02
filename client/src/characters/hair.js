@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { createDice } from '../world/canvas.js';
 import { HEAD, shade } from './CharacterFactory.js';
 
@@ -45,6 +46,57 @@ function lock(body, paint, from, to, radius, bend = 0.4) {
   const pushed = middle.map((value, i) => value + (out[i] / length) * gap * bend * 0.5);
   body.strand([from, pushed, to], [radius, radius * 0.92, radius * 0.25], { ...paint, sides: 7 });
 }
+
+/** Short hair with a clean line all around: over the forehead, above the ears, and down to the neck. With the grooves of a wide comb. */
+function combedBack(body, figure, paint) {
+  const columns = [48, 72, 96][figure.detail];
+  const rows = [[0, -0.014], [0.05, 0.004], [0.16, 0.014], [0.4, 0.024], [0.72, 0.028], [1, 0.024]];
+  // Higher at the temples than in the middle of the forehead. Behind the ears it goes down to the neck.
+  const hairline = (around) => {
+    const away = Math.abs(around) / 100;
+    return away < 1 ? 56 + 30 * away ** 1.6 - 72 * away ** 3.4 : 14 - 53 * THREE.MathUtils.smoothstep(away, 1, 1.52);
+  };
+  body.cloth(rows.map(([t, lift]) => Array.from({ length: columns + 1 }, (_, c) => {
+    const around = -180 + (c / columns) * 360;
+    const start = hairline(around + 4);
+    const groove = Math.abs(Math.sin((c / 4) * Math.PI));
+    return new THREE.Vector3(...onHead(around, start + (90 - start) * t, lift * (0.72 + groove * 0.42)));
+  })), { ...paint, boneAt: () => 'head' });
+}
+
+/** A long lock that follows a soft curve through all its points, thickest in the upper half. */
+function tress(body, paint, points, radius, { steps = 9, sides = 7, tip = 0.1 } = {}) {
+  const path = new THREE.CatmullRomCurve3(points.map((point) => new THREE.Vector3(...point))).getPoints(steps).map((point) => point.toArray());
+  const thickness = path.map((_, i) => { const t = i / steps; return radius * (t < 0.3 ? 0.62 + (t / 0.3) * 0.38 : 1 - (1 - tip) * ((t - 0.3) / 0.7) ** 1.7); });
+  body.strand(path, thickness, { ...paint, sides });
+}
+
+/**
+ * The locks of swept-back hair: [thickness, ...points], every point as [around, up, lift].
+ * From the parting over the top, and down to where the barber stopped: above the ears. Minus is the own right side.
+ */
+const SWEPT_LOCKS = [
+  // His right.
+  [0.029, [-8, 63, 0.006], [-24, 69, 0.034], [-46, 58, 0.038], [-63, 40, 0.028], [-72, 25, 0.018]],
+  [0.03, [-11, 68, 0.01], [-36, 72, 0.038], [-66, 57, 0.038], [-84, 35, 0.026], [-92, 17, 0.014]],
+  [0.03, [-9, 73, 0.012], [-54, 75, 0.038], [-92, 56, 0.035], [-108, 30, 0.024], [-114, 9, 0.012]],
+  [0.03, [-7, 78, 0.014], [-80, 78, 0.036], [-120, 55, 0.032], [-132, 27, 0.022], [-136, -6, 0.004]],
+  [0.019, [-30, 59, 0.004], [-43, 56, 0.024], [-57, 43, 0.024], [-67, 28, 0.014]],
+  // His left.
+  [0.03, [0, 64, 0.006], [18, 71, 0.038], [44, 62, 0.042], [66, 44, 0.032], [78, 28, 0.024]],
+  [0.03, [2, 69, 0.01], [34, 74, 0.04], [68, 59, 0.039], [88, 37, 0.028], [97, 18, 0.018]],
+  [0.03, [0, 74, 0.012], [52, 77, 0.038], [94, 57, 0.035], [111, 31, 0.024], [117, 9, 0.012]],
+  [0.03, [-2, 79, 0.014], [80, 79, 0.036], [121, 55, 0.032], [134, 27, 0.022], [138, -6, 0.004]],
+  [0.019, [28, 60, 0.004], [42, 58, 0.026], [58, 45, 0.026], [70, 29, 0.016]],
+  // Behind.
+  [0.031, [-60, 84, 0.02], [-142, 65, 0.032], [-152, 32, 0.026], [-154, 0, 0.014], [-154, -28, -0.004]],
+  [0.031, [60, 84, 0.02], [142, 65, 0.032], [153, 32, 0.026], [155, 0, 0.014], [155, -28, -0.004]],
+  [0.033, [0, 88, 0.02], [176, 66, 0.032], [170, 31, 0.026], [171, -2, 0.014], [170, -32, -0.004]],
+  [0.032, [0, 86, 0.02], [-170, 63, 0.032], [-171, 28, 0.026], [-171, -4, 0.014], [-172, -32, -0.004]],
+  // Two wet strands that escaped the comb.
+  [0.0046, [10, 62, 0.02], [25, 57, 0.046], [37, 43, 0.044], [42, 29, 0.026]],
+  [0.004, [15, 63, 0.02], [33, 55, 0.05], [47, 38, 0.044], [51, 22, 0.026]],
+];
 
 const HAIR = {
   short(body, figure, paint) {
@@ -106,6 +158,19 @@ const HAIR = {
     }
   },
 
+  /** Short, and combed back with a little too much gel. */
+  swept(body, figure, paint, dice) {
+    const steps = [5, 7, 9][figure.detail];
+    combedBack(body, figure, paint);
+    for (const [radius, ...stops] of SWEPT_LOCKS) {
+      if (radius < 0.01 && !figure.fine) continue;
+      // Without shiny materials the locks need different colours, or nobody can tell them apart.
+      const colour = shade(paint.colour, dice.range(0.75, figure.fine ? 1.6 : 3.4));
+      tress(body, { ...paint, colour }, stops.map((stop) => onHead(...stop)), radius, { steps, sides: radius < 0.01 ? 5 : 7, tip: 0.22 });
+    }
+    for (const sign of [1, -1]) body.strand([onHead(sign * 88, 32, -0.002), onHead(sign * 84, 16, -0.009), onHead(sign * 81, 1, -0.01), onHead(sign * 79, -11, -0.012)], [0.022, 0.016, 0.011, 0.004], { ...paint, sides: 7 });
+  },
+
   long(body, figure, paint) {
     scalp(body, figure, paint, { forehead: 0.52, sides: -0.15, back: -0.8, thickness: 0.017 });
     parting(body, paint);
@@ -163,6 +228,12 @@ const BEARDS = {
   beard(body, figure, paint) {
     jaw(body, figure, paint, 0.012);
     BEARDS.moustache(body, figure, paint, 0.75);
+  },
+  /** Just a dab of beard under the lower lip. */
+  soulPatch(body, figure, paint) {
+    const [x, y, z] = figure.onFace(0, 1.299, -0.001);
+    // Its upper edge follows the lip.
+    body.blob({ ...paint, x, y, z, rx: 0.029, ry: 0.0185, rz: 0.0085, sides: 16, rings: 9, tilt: { x: 0.5 }, shape: (d) => (d.y > 0 ? 1 - d.y * 0.2 * (1 - Math.abs(d.x)) : 1 - Math.abs(d.x * d.y) * 0.22) });
   },
   moustache(body, figure, paint, size = 1) {
     for (const sign of [1, -1]) {

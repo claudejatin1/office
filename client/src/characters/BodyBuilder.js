@@ -28,7 +28,8 @@ export class BodyBuilder {
     return [indices, weights];
   }
 
-  #push(points, normals, triangles, { colour, finish = 'fabric', weightsAt, shadeAt = null }) {
+  /** @param {boolean} [options.canFlip]  for parts whose bone turns them upside down: a smile that becomes a frown */
+  #push(points, normals, triangles, { colour, finish = 'fabric', weightsAt, shadeAt = null, canFlip = false }) {
     const { data } = this;
     const start = data.position.length / 3;
     const base = colourOf(colour);
@@ -45,6 +46,7 @@ export class BodyBuilder {
       data.skinWeight.push(...weights);
     });
     for (const index of triangles) data.index.push(start + index);
+    if (canFlip) for (let i = 0; i < triangles.length; i += 3) data.index.push(start + triangles[i], start + triangles[i + 2], start + triangles[i + 1]);
   }
 
   /**

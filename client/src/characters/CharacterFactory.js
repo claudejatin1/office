@@ -104,6 +104,8 @@ export class Figure {
       { y: 1.184, rx: 0.1 * wide, rz: 0.078, z: -0.002, bone: 'chest' },
       { y: 1.204, rx: 0.068, rz: 0.064, z: -0.003, bone: [['chest', 0.8], ['neck', 0.2]] },
     ];
+    // Under an open collar there is a throat and not the top of a jacket.
+    if (look.top === 'openBlazer') Object.assign(this.torsoRings.at(-1), { y: 1.196, rx: 0.036, rz: 0.036 });
   }
 
   /** Size of the torso at a height: { rx, rz, z }. */
@@ -197,7 +199,7 @@ export class Figure {
         return { x, y, rx: r, rz: r * 1.04, bone: at(y) };
       }), { sides, colour: sleeveColour });
       if (sleeve <= 0.67 && look.top !== 'kurta') {
-        const cuffColour = look.top === 'suit' || look.top === 'blazer' ? look.accent : sleeveColour;
+        const cuffColour = ['suit', 'blazer', 'openBlazer'].includes(look.top) ? look.accent : sleeveColour;
         body.loft([{ x, y: 0.672, rx: 0.043 * thick, rz: 0.044 * thick, bone: fore }, { x, y: 0.648, rx: 0.043 * thick, rz: 0.044 * thick, bone: fore }], { sides, colour: cuffColour });
       }
       // Bare arm
@@ -229,13 +231,7 @@ export class Figure {
     const { look, fine } = this;
     const skin = { bone: 'head', colour: look.skin, finish: 'satin' };
     const round = [20, 22, 24][this.detail];
-    // Full cheeks, a soft chin and a slightly flat face.
-    const shape = (d) => {
-      const chin = d.y < 0 ? 1 - 0.13 * d.y * d.y * (1 - Math.max(0, d.z) * 0.45) : 1;
-      const cheeks = 1 + 0.045 * Math.exp(-((d.y + 0.25) ** 2) * 7) * Math.abs(d.x);
-      const face = d.z > 0 ? 1 - 0.05 * d.z * d.z * Math.max(0, 1 - Math.abs(d.y) * 1.4) : 1;
-      return chin * cheeks * face;
-    };
+    const shape = look.face === 'lean' ? leanFace : roundFace;
     this.headShape = shape;
     body.blob({ ...skin, y: HEAD.y, rx: HEAD.rx, ry: HEAD.ry, rz: HEAD.rz, sides: round, rings: Math.round(round * 0.65), shape });
     body.blob({ ...skin, y: 1.385, z: 0.168, rx: 0.021, ry: 0.024, rz: 0.026, sides: 10, rings: 7 });
@@ -252,9 +248,10 @@ export class Figure {
       const brow = JOINT[`brow${side}`];
       const browColour = look.hair === 'balding' ? look.hairColour : shade(look.hairColour, 0.9);
       const thick = look.washroom === 'ladies' ? 0.0055 : 0.0082;
-      body.strand([[brow.x - sign * 0.033, brow.y - 0.004, brow.z + 0.004], [brow.x, brow.y + 0.006, brow.z + 0.004], [brow.x + sign * 0.034, brow.y - 0.004, brow.z - 0.013]], [thick * 0.8, thick, thick * 0.55], { bone: `brow${side}`, colour: browColour, sides: 6 });
+      if (look.brows === 'bold') body.strand([[brow.x - sign * 0.041, brow.y - 0.022, brow.z + 0.009], [brow.x - sign * 0.014, brow.y - 0.015, brow.z + 0.01], [brow.x + sign * 0.016, brow.y - 0.009, brow.z + 0.003], [brow.x + sign * 0.044, brow.y - 0.02, brow.z - 0.015]], [0.008, 0.0105, 0.009, 0.0025], { bone: `brow${side}`, colour: look.hairColour, sides: 7 });
+      else body.strand([[brow.x - sign * 0.033, brow.y - 0.004, brow.z + 0.004], [brow.x, brow.y + 0.006, brow.z + 0.004], [brow.x + sign * 0.034, brow.y - 0.004, brow.z - 0.013]], [thick * 0.8, thick, thick * 0.55], { bone: `brow${side}`, colour: browColour, sides: 6 });
       if (look.earrings) body.blob({ x: sign * 0.178, y: 1.35, z: 0.004, r: 0.01, rx: 0.011, ry: 0.013, rz: 0.011, bone: 'head', sides: 8, rings: 6, colour: look.earrings, finish: 'metal' });
-      if (fine) body.blob({ x: sign * 0.098, y: 1.352, z: 0.127, rx: 0.028, ry: 0.019, rz: 0.009, bone: 'head', sides: 12, rings: 7, colour: mix(look.skin, '#e2574c', 0.13), finish: 'satin', tilt: { y: sign * 0.7 } });
+      if (fine && look.face !== 'lean') body.blob({ x: sign * 0.098, y: 1.352, z: 0.127, rx: 0.028, ry: 0.019, rz: 0.009, bone: 'head', sides: 12, rings: 7, colour: mix(look.skin, '#e2574c', 0.13), finish: 'satin', tilt: { y: sign * 0.7 } });
     }
     this.#mouth(body);
     if (look.glasses) this.#glasses(body);
@@ -262,10 +259,36 @@ export class Figure {
 
   #mouth(body) {
     const { smile, mouth } = JOINT;
-    body.strand([[-0.04, smile.y + 0.01, smile.z - 0.006], [-0.022, smile.y - 0.004, smile.z + 0.004], [0, smile.y - 0.009, smile.z + 0.008], [0.022, smile.y - 0.004, smile.z + 0.004], [0.04, smile.y + 0.01, smile.z - 0.006]], [0.0035, 0.0052, 0.0056, 0.0052, 0.0035], { bone: 'smile', colour: '#5b2420', sides: 6 });
+    if (this.look.lips) this.#lips(body, this.look.lips);
+    else body.strand([[-0.04, smile.y + 0.01, smile.z - 0.006], [-0.022, smile.y - 0.004, smile.z + 0.004], [0, smile.y - 0.009, smile.z + 0.008], [0.022, smile.y - 0.004, smile.z + 0.004], [0.04, smile.y + 0.01, smile.z - 0.006]], [0.0035, 0.0052, 0.0056, 0.0052, 0.0035], { bone: 'smile', colour: '#5b2420', sides: 6 });
     body.blob({ x: mouth.x, y: mouth.y, z: mouth.z, rx: 0.031, ry: 0.025, rz: 0.016, bone: 'mouth', sides: 14, rings: 8, colour: '#541a1c' });
     body.blob({ x: mouth.x, y: mouth.y - 0.011, z: mouth.z + 0.005, rx: 0.02, ry: 0.011, rz: 0.0125, bone: 'mouth', sides: 10, rings: 6, colour: '#e0697a', finish: 'satin' });
     body.blob({ x: mouth.x, y: mouth.y + 0.016, z: mouth.z + 0.006, rx: 0.021, ry: 0.006, rz: 0.0105, bone: 'mouth', sides: 10, rings: 5, colour: '#ffffff', finish: 'satin' });
+  }
+
+  /** Full, painted lips: closed on the bone of the smile, and a ring around the open mouth. */
+  #lips(body, colour) {
+    const { smile, mouth } = JOINT;
+    const paint = { colour, finish: 'satin', sides: 8, canFlip: true };
+    const line = (points) => points.map(([x, y, lift]) => this.onFace(x, smile.y + y, lift));
+    body.strand(line([[-0.05, 0.0145, 0.001], [-0.031, 0.0055, 0.003], [-0.012, 0.0035, 0.005], [0, 0.0005, 0.0045], [0.012, 0.0035, 0.005], [0.031, 0.0055, 0.003], [0.05, 0.0145, 0.001]]), [0.0018, 0.005, 0.0066, 0.0058, 0.0066, 0.005, 0.0018], { ...paint, bone: 'smile' });
+    body.strand(line([[-0.047, 0.0125, 0.001], [-0.028, -0.0025, 0.003], [-0.011, -0.0095, 0.0055], [0.011, -0.0095, 0.0055], [0.028, -0.0025, 0.003], [0.047, 0.0125, 0.001]]), [0.0018, 0.0062, 0.008, 0.008, 0.0062, 0.0018], { ...paint, bone: 'smile', colour: shade(colour, 1.2) });
+    body.strand(line([[-0.053, 0.0165, 0.002], [-0.027, 0.0015, 0.0085], [0, -0.0035, 0.0115], [0.027, 0.0015, 0.0085], [0.053, 0.0165, 0.002]]), [0.0013, 0.0021, 0.0023, 0.0021, 0.0013], { bone: 'smile', colour: shade(colour, 0.3), sides: 5, canFlip: true });
+    const ring = Array.from({ length: 17 }, (_, i) => { const angle = (i / 16) * Math.PI * 2; return [mouth.x + Math.sin(angle) * 0.0335, mouth.y - 0.001 + Math.cos(angle) * 0.0255, mouth.z + 0.009 - Math.abs(Math.sin(angle)) * 0.004]; });
+    body.strand(ring, 0.0062, { ...paint, bone: 'mouth' });
+  }
+
+  /** A point on the front of the head, `lift` metres above the skin. */
+  onFace(x, y, lift = 0) {
+    const direction = new THREE.Vector3();
+    let size = 1;
+    // The size of the head depends on the direction and the other way round, so come closer step by step.
+    for (let i = 0; i < 6; i++) {
+      const [across, up] = [x / (HEAD.rx * size), (y - HEAD.y) / (HEAD.ry * size)];
+      direction.set(across, up, Math.sqrt(Math.max(0, 1 - across * across - up * up)));
+      size = this.headShape(direction);
+    }
+    return [x, y, direction.z * HEAD.rz * size + lift];
   }
 
   #glasses(body) {
@@ -288,6 +311,23 @@ export class Figure {
 export const HEAD_SCALE = 1.13;
 /** Centre and half sizes of the head. */
 export const HEAD = { y: 1.412, rx: 0.172, ry: 0.184, rz: 0.17 };
+
+/** Full cheeks, a soft chin and a slightly flat face. */
+function roundFace(d) {
+  const chin = d.y < 0 ? 1 - 0.13 * d.y * d.y * (1 - Math.max(0, d.z) * 0.45) : 1;
+  const cheeks = 1 + 0.045 * Math.exp(-((d.y + 0.25) ** 2) * 7) * Math.abs(d.x);
+  const face = d.z > 0 ? 1 - 0.05 * d.z * d.z * Math.max(0, 1 - Math.abs(d.y) * 1.4) : 1;
+  return chin * cheeks * face;
+}
+
+/** Longer, a little narrower towards the chin, and hardly any cheeks. */
+function leanFace(d) {
+  const low = Math.max(0, -d.y);
+  const jaw = 1 - 0.07 * low * Math.abs(d.x);
+  const chin = 1 + 0.045 * low * low;
+  const face = d.z > 0 ? 1 - 0.05 * d.z * d.z * Math.max(0, 1 - Math.abs(d.y) * 1.4) : 1;
+  return (1 - 0.07 * d.x * d.x) * jaw * chin * face;
+}
 
 /** Height at which each kind of sleeve ends. */
 const SLEEVE_END = { tshirt: 0.96, kurta: 0.78, saree: 0.96 };

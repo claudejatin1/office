@@ -97,7 +97,7 @@ export const OBJECT_TYPES = Object.freeze({
   printer: {
     name: 'Printer',
     actions: {
-      funnyPrint: { label: 'Print moustache portraits', game: 'sequence', seconds: 2.5, suspicion: 2, noise: 5, effect: 'funnyPrint' },
+      funnyPrint: { label: 'Print haircut portraits', game: 'sequence', seconds: 2.5, suspicion: 2, noise: 5, effect: 'funnyPrint' },
       hundredCopies: { label: 'Print 100 blank pages', game: 'timing', seconds: 1.5, suspicion: 2, noise: 8, effect: 'paperStorm' },
       jam: { label: 'Jam the paper', game: 'mash', seconds: 2, suspicion: 2, noise: 4, effect: 'jammed' },
       printNotice: { label: 'Print a fake notice', game: 'hold', seconds: 2.5, suspicion: 1, noise: 4, gives: 'fakeNotice' },
