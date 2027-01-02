@@ -6,7 +6,7 @@ import { listInteractions } from '../../shared/interactions.js';
 import { findCharacter } from '../../shared/roster.js';
 import { EFFECTS } from '../../shared/effects.js';
 import { LINES } from '../../shared/dialogue.js';
-import { fill, secondsToSay } from '../../shared/speech.js';
+import { BUBBLE_STAYS, fill, secondsToSay } from '../../shared/speech.js';
 import { GameEngine } from './core/GameEngine.js';
 import { QUALITY_LEVELS, guessQuality } from './core/quality.js';
 import { MaterialLibrary } from './world/MaterialLibrary.js';
@@ -474,7 +474,7 @@ const EVENTS = {
     const person = game.world.people.get(id);
     if (!person) return;
     const text = fill(line, words);
-    game.ui.labels.say(id, text, secondsToSay(text) + 0.8, mood);
+    game.ui.labels.say(id, text, secondsToSay(text) + BUBBLE_STAYS, mood);
     game.ui.show.onSpeech(id, secondsToSay(text));
     // In a scene only those who play in it can be heard.
     const isHeard = !game.ui.show.isActive || game.ui.show.isInCast(person);

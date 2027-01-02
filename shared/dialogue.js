@@ -48,7 +48,7 @@ export const LINES = {
   emote_highFive: ['High five!'],
 
   // ---- Coworkers ---------------------------------------------------------------
-  work: ['Just one more cell...', 'Ctrl+S. Ctrl+S. Ctrl+S.', 'Why did I say "let me check"? Now I have to check.', 'Per my last email... which nobody read.', 'If this formula works I am taking the day off.'],
+  work: ['Just one more cell...', 'Ctrl+S. Ctrl+S. Just in case.', 'Why did I say "let me check"? Now I have to check.', 'Per my last email... which nobody read.', 'If this formula works I am taking the day off.'],
   workSerious: ['Silence, please. I am formatting.', 'Deadlines do not meet themselves.', 'I have a spreadsheet for my spreadsheets.'],
   workKavya: ['Done! What else? WHAT ELSE?', 'I finished next month. Can I start next year?', 'I colour-coded the colour codes.'],
   sleep: ['Zzz... approved... zzz...', 'Zzz... five more minutes, mummy...', 'Zzz... no more meetings...'],

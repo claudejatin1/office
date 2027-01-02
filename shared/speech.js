@@ -31,5 +31,8 @@ export function clipName(phrase) {
   return name;
 }
 
-/** About how long it takes to say something. The recordings never take longer. */
-export const secondsToSay = (text) => 0.6 + text.length * 0.072;
+/** About how long it takes to say something, including a short breath. */
+export const secondsToSay = (text) => 0.5 + text.length * 0.066;
+
+/** The speech bubble stays this much longer, for slow speakers and slow readers. Seconds. */
+export const BUBBLE_STAYS = 0.8;
