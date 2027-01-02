@@ -153,7 +153,14 @@ export class MissionManager {
       wantedItem: this.missingItem()?.item ?? (this.step?.kind === 'take' ? this.step.item : null),
       wantedAction: this.step?.kind === 'prank' ? this.step.action : null,
       focus: this.focus(),
+      delivery: this.delivery,
     };
+  }
+
+  /** What has to be put down in which room right now, if the current step is about that. */
+  get delivery() {
+    const { step } = this;
+    return step?.kind === 'hide' && step.zone ? { item: step.item, zone: step.zone } : null;
   }
 
   /** The step needs an item that nobody is carrying any more, e.g. because it was confiscated. */

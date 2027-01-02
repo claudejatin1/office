@@ -199,9 +199,9 @@ export class Hud {
       const [kind, id] = [target.slice(0, target.indexOf(':')), target.slice(target.indexOf(':') + 1)];
       if (kind === 'object') { const object = findObject(id); if (object) places.push({ x: object.x, z: object.z, y: object.y + 0.45 }); }
       if (kind === 'person') { const person = world.people.get(id); if (person) places.push({ x: person.x, z: person.z, y: 2.15 }); }
-      if (kind === 'drop') { const drop = world.drops.get(id); if (drop) places.push({ ...drop, y: 0.6 }); }
+      if (kind === 'drop') { const drop = world.drops.get(id); if (drop) places.push({ ...drop, y: drop.y + 0.6 }); }
     }
-    if (focus.points) places.push(...focus.points.map((point) => ({ ...point, y: 1.2 })));
+    if (focus.points) places.push(...focus.points.map((point) => ({ y: 1.2, ...point })));
     else if (focus.point) places.push({ ...focus.point, y: 1.6 });
     if (focus.desk && !world.me.seatId) { const seat = findSeat(world.me.deskId); places.push({ x: seat.x, z: seat.z, y: 1.35 }); }
     if (places.length === 0) return null;

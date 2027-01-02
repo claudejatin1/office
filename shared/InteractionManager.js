@@ -89,6 +89,7 @@ export class InteractionManager {
     else if (kind === 'seat' && actionId === 'stand') this.sim.standUp(player);
     else if (kind === 'seat') this.sim.sitDown(player, findSeat(id));
     else if (kind === 'drop') this.#pickUp(player, id);
+    else if (kind === 'here') this.drop(player);
     else if (kind === 'person') this.#usePerson(player, this.sim.personById(id), actionId);
   }
 
@@ -173,13 +174,14 @@ export class InteractionManager {
     this.sim.emit('itemTaken', { item: drop.item, playerId: player.id, from: drop.by });
   }
 
-  /** Put the held item on the floor. */
+  /** Put the held item on a table or on the floor. */
   drop(player) {
     if (!player.held || player.busy) return;
     const item = player.held;
-    this.sim.dropItem(item, player, player.id);
+    const dropId = this.sim.dropItem(item, player, player.id);
     this.sim.giveItem(player, null);
-    this.sim.emit('itemDropped', { item, playerId: player.id, zone: this.sim.zoneOf(player)?.id });
+    this.sim.playSound('use:putDown', player);
+    this.sim.emit('itemDropped', { item, dropId, playerId: player.id, zone: this.sim.zoneOf(player)?.id });
   }
 
   // ---- People ---------------------------------------------------------------------------

@@ -79,7 +79,7 @@ export const SOUNDS = {
   'use:awardShelf': { play: clink }, 'use:bossTv': { play: (s, out) => { click(s, out); s.noise(out, { filter: 'highpass', from: 3500, length: 0.25, volume: 0.08 }); } },
   'use:printer': { reach: 16, play: (s, out) => SOUNDS.printer.play(s, out) }, 'use:wallClock': { play: (s, out) => { for (let i = 0; i < 6; i++) s.tone(out, { from: 1900, length: 0.02, volume: 0.12, delay: i * 0.05, type: 'square' }); } },
   'use:lightSwitch': { play: click }, 'use:speaker': { play: click }, 'use:whiteboard': { play: (s, out) => { for (let i = 0; i < 4; i++) s.tone(out, { from: 1500 + i * 130, to: 1300, length: 0.07, volume: 0.06, delay: i * 0.09 }); } },
-  'use:bossNameplate': { play: click }, 'use:bossDoorway': { play: knock }, 'use:standee': { play: knock }, 'use:dustbin': { play: (s, out) => { s.noise(out, { from: 480, length: 0.3, volume: 0.3 }); knock(s, out); } },
+  'use:putDown': { play: knock }, 'use:bossNameplate': { play: click }, 'use:bossDoorway': { play: knock }, 'use:standee': { play: knock }, 'use:dustbin': { play: (s, out) => { s.noise(out, { from: 480, length: 0.3, volume: 0.3 }); knock(s, out); } },
   'use:tree': { play: notes([880, 1175, 1568], 0.08, { volume: 0.12 }) }, 'use:meetingTv': { play: click },
   'use:waterDispenser': { play: (s, out) => { for (let i = 0; i < 4; i++) s.tone(out, { from: 240, to: 520, length: 0.08, volume: 0.16, delay: i * 0.1 }); } },
   'use:football': { reach: 40, play: (s, out) => { knock(s, out); s.tone(out, { from: 130, to: 50, length: 0.2, volume: 0.5, delay: 0.34 }); } },

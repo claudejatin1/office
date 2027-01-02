@@ -1,11 +1,13 @@
 import { PLAYER } from './constants.js';
 import { distance, headingTo, wrapAngle } from './geometry.js';
-import { FLOORPLAN, findSeat, isLockedIn } from './floorplan.js';
+import { FLOORPLAN, findSeat, isLockedIn, zoneAt } from './floorplan.js';
 import { ITEMS } from './items.js';
 import { OBJECT_TYPES, isActionAvailable } from './objects.js';
 import { peopleActions } from './people.js';
+import { placeToPut } from './surfaces.js';
 
 const TALK_METRES = 1.3;
+const PUT_DOWN = { id: 'putDown', label: 'Put it down here', game: 'instant', seconds: 0.25, suspicion: 0 };
 const KNOCK = { id: 'knock', label: 'Knock on the door', game: 'instant', seconds: 0.5, suspicion: 0, cooldown: 4 };
 
 /** What the prompt says at each kind of seat, before and while it is used. */
@@ -30,6 +32,7 @@ const OTHER_SEAT = { name: 'Seat', start: 'Sit down', stop: 'Stand up' };
  *   seatOccupants  Map of seat id → person id
  *   collision      CollisionWorld
  *   focus          Set of target ids the current mission points at (optional)
+ *   delivery       { item, zone } when the current mission wants something put down in a room (optional)
  * @returns {Array<{target:string,name:string,x:number,y:number,z:number,actions:Array}>} best first
  */
 export function listInteractions(view, player) {
@@ -56,8 +59,15 @@ export function listInteractions(view, player) {
     consider(`object:${object.id}`, type.name, object, object.y, actions);
   }
 
+  // What the mission wants in this room can be put down right here. That comes before everything else.
+  const { delivery } = view;
+  if (delivery && player.held === delivery.item && zoneAt(player)?.id === delivery.zone && !player.seatId) {
+    const { x, y, z } = placeToPut(player, view.drops, view.collision);
+    found.push({ target: 'here:', name: ITEMS[delivery.item].name, x, z, y: y + 0.35, actions: [PUT_DOWN], score: -Infinity });
+  }
+
   for (const drop of view.drops) {
-    if (!player.held) consider(`drop:${drop.id}`, ITEMS[drop.item].name, drop, 0.4, [{ id: 'pickUp', label: 'Pick up', game: 'instant', seconds: 0.4, suspicion: 0 }], -0.1);
+    if (!player.held && !drop.isDelivered) consider(`drop:${drop.id}`, ITEMS[drop.item].name, drop, 0.4, [{ id: 'pickUp', label: 'Pick up', game: 'instant', seconds: 0.4, suspicion: 0 }], -0.1);
   }
 
   for (const person of view.people) {

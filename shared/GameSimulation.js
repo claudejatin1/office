@@ -6,6 +6,7 @@ import { FLOORPLAN, findObject, findSeat, isLockedIn, zoneAt } from './floorplan
 import { COWORKERS, PLAYER_DESKS, findCharacter } from './roster.js';
 import { NEIGHBOURS } from './neighbours.js';
 import { EFFECTS } from './effects.js';
+import { placeToPut } from './surfaces.js';
 import { ITEMS } from './items.js';
 import { LINES, MOODS, QUICK_MESSAGES } from './dialogue.js';
 import { fill, secondsToSay } from './speech.js';
@@ -96,6 +97,7 @@ export class GameSimulation {
       collision: this.collision,
       get people() { return sim.people(); },
       get drops() { return sim.drops.values(); },
+      get delivery() { return sim.missions.delivery; },
     };
 
     this.phase = 'playing';
@@ -355,10 +357,12 @@ export class GameSimulation {
     this.touchHud();
   }
 
-  dropItem(item, position, by) {
+  /** Put an item on a table within reach, or on the floor. Returns its id. */
+  dropItem(item, person, by) {
     const id = String(this.nextDropId++);
-    this.drops.set(id, { id, item, x: position.x, z: position.z, by, at: this.time });
+    this.drops.set(id, { id, item, ...placeToPut(person, this.drops.values(), this.collision), by, at: this.time });
     this.touchObject(null);
+    return id;
   }
 
   touchObject() { this.objectVersion++; }
@@ -764,7 +768,7 @@ export class GameSimulation {
       }
     }
     for (const [id, drop] of this.drops) {
-      if (this.time - drop.at > DROP_LIFETIME) { this.drops.delete(id); this.touchObject(); }
+      if (!drop.isDelivered && this.time - drop.at > DROP_LIFETIME) { this.drops.delete(id); this.touchObject(); }
     }
   }
 
@@ -802,7 +806,7 @@ export class GameSimulation {
       const [effects, shown] = [Object.keys(state.effects), Object.keys(state.shown)];
       if (effects.length || shown.length || state.taken) objects[id] = { effects, ...(shown.length ? { shown } : {}), ...(state.taken ? { taken: true } : {}) };
     }
-    return { objects, drops: [...this.drops.values()].map(({ id, item, x, z }) => ({ id, item, x: round(x), z: round(z) })) };
+    return { objects, drops: [...this.drops.values()].map(({ id, item, x, y, z, isDelivered }) => ({ id, item, x: round(x), y: round(y), z: round(z), ...(isDelivered ? { isDelivered } : {}) })) };
   }
 
   /** Slow-changing information for the HUD. */

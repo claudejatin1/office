@@ -2,6 +2,7 @@ import { distance } from '../geometry.js';
 import { FLOORPLAN, findObject } from '../floorplan.js';
 import { EFFECTS } from '../effects.js';
 import { ITEMS } from '../items.js';
+import { tablesIn } from '../surfaces.js';
 
 /**
  * Building blocks for missions.
@@ -140,11 +141,13 @@ export const STEP_KINDS = {
       const hidden = event.type === 'itemHidden' && event.item === step.item && !step.zone;
       const dropped = event.type === 'itemDropped' && event.item === step.item && event.zone === step.zone;
       if (!hidden && !dropped) return false;
+      // It stays where it is until the mission is over, and it only counts once.
+      if (dropped) sim.drops.get(event.dropId).isDelivered = true;
       state.count = (state.count ?? 0) + 1;
       return state.count >= step.count;
     },
     progress: (step, state) => (step.count > 1 ? count(state, step) : null),
-    focus: (step) => (step.zone ? { zone: step.zone } : { targets: ['object:officeBin'] }),
+    focus: (step) => (step.zone ? { points: tablesIn(step.zone) } : { targets: ['object:officeBin'] }),
   },
   trigger: {
     onEvent(step, state, sim, event) {

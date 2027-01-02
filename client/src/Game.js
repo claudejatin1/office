@@ -11,6 +11,7 @@ import { QUALITY_LEVELS, guessQuality } from './core/quality.js';
 import { MaterialLibrary } from './world/MaterialLibrary.js';
 import { OfficeEnvironment } from './world/OfficeEnvironment.js';
 import { Props } from './world/Props.js';
+import { DroppedItems } from './world/DroppedItems.js';
 import { Particles } from './world/Particles.js';
 import { Atmosphere } from './world/Atmosphere.js';
 import { CharacterManager } from './characters/CharacterManager.js';
@@ -100,6 +101,7 @@ export class Game {
     this.office.doors.onMove = (sound, position) => this.audio.play(sound, position);
     this.office.washrooms.onSound = (sound, position) => this.audio.play(sound, position);
     this.characters = new CharacterManager({ scene, materials: this.materials, quality, office: this.office });
+    this.droppedItems = new DroppedItems({ scene, heldItems: this.characters.heldItems, office: this.office });
     this.atmosphere = new Atmosphere(this.engine, this.materials);
     this.rig = new CameraRig(this.engine.camera, this.collision);
     if (place) Object.assign(this.rig, place, { distance: place.wantedDistance });
@@ -111,6 +113,7 @@ export class Game {
     if (!this.engine) return;
     this.engine.stop();
     this.props.dispose();
+    this.droppedItems.dispose();
     this.characters.dispose();
     this.office.dispose();
     this.particles.dispose();
@@ -358,6 +361,7 @@ export class Game {
     this.office.update(dt, { camera, focus, people, occupants: this.world.seatOccupants });
     this.characters.update(dt, this.world, camera, isPresent ? this.controller : null, show.isActive ? show.camera : null);
     this.props.update(dt, camera);
+    this.droppedItems.update(this.world.drops, camera);
     this.particles.update(dt, camera);
     this.atmosphere.update(dt, this.world, isPresent ? this.controller.position : camera.position);
     this.engine.lightAround(isPresent && !this.ui.show.isActive ? this.controller.position : this.menuFocus);
@@ -419,6 +423,7 @@ export class Game {
     const view = {
       objects: world.objects, people: world.people.values(), drops: world.drops.values(), seatOccupants: world.seatOccupants, collision: this.collision,
       focus: new Set(world.hud.mission?.focus?.targets ?? []),
+      delivery: world.hud.mission?.status === 'running' ? world.hud.mission.delivery : null,
     };
     const own = { ...this.controller.position, yaw: this.controller.yaw, id: world.playerId, held: world.me.held, seatId: world.me.seatId, washroom: this.controller.body.washroom, suspicion: world.myTeamEntry.suspicion };
     this.ui.hud.setOptions(listInteractions(view, own));
