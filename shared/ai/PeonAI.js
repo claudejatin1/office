@@ -115,7 +115,7 @@ export class PeonAI extends Agent {
     } else {
       deliveries.push(this.sim.boss);
     }
-    const hungry = this.sim.random.shuffle(this.sim.coworkers.filter((person) => person.place?.id === 'office' || person.seat));
+    const hungry = this.sim.random.shuffle(this.sim.coworkers.filter((person) => person.place?.id === 'office' || (person.seat && person.state !== 'washroom')));
     deliveries.push(...hungry.slice(0, 4));
     for (const person of deliveries) {
       if (person) yield* this.serve(person);
@@ -152,7 +152,7 @@ export class PeonAI extends Agent {
 
   *collectCups() {
     this.state = 'collecting';
-    const visited = this.sim.random.shuffle(this.sim.coworkers.filter((person) => person.seat)).slice(0, 2);
+    const visited = this.sim.random.shuffle(this.sim.coworkers.filter((person) => person.seat && person.state !== 'washroom')).slice(0, 2);
     for (const person of visited) {
       yield* this.chase(() => (person.seat ? person.seat.approach : person), { speed: AGENT.walkSpeed, near: 0.9, seconds: 20, anim: 'walk' });
       this.mutter('peonCollect', 0.7);

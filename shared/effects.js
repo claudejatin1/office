@@ -36,7 +36,7 @@ export const EFFECTS = Object.freeze({
   spoonAward: { name: 'Spoon trophy', trigger: 'awards', irritation: 13, points: 140, pose: 'shocked', lines: ['"World\'s Best Spoon"? I won BEST MANAGER!', 'Where is my award? And why a spoon?!'] },
   cartoons: { name: 'Cartoon channel', trigger: 'tv', irritation: 11, points: 120, pose: 'shocked', sound: 'cartoon', lines: ['The stock market is... a singing potato?', 'Who watches cartoons in MY cabin? Turn it... wait, is that a new episode?'] },
   renamedBoss: { name: 'New nameplate', trigger: 'nameplate', irritation: 15, points: 160, pose: 'angry', lines: ['"Chief Samosa Officer"?! WHO DID THIS?', 'My name is NOT "Boss Baby"!'] },
-  standeeAmbush: { name: 'Standee ambush', trigger: 'doorway', irritation: 15, points: 160, pose: 'scared', sound: 'scream', lines: ['AAAAH! ...Oh. It is cardboard.', 'I almost gave that thing a promotion!'] },
+  standeeAmbush: { name: 'Standee ambush', trigger: 'doorway', irritation: 15, points: 160, pose: 'scared', lines: ['AAAAH! ...Oh. It is cardboard.', 'AAAAH! ...I almost gave that thing a promotion!'] },
 
   // Office floor
   funnyPrint: { name: 'Moustache prints', trigger: 'printer', irritation: 10, points: 110, pose: 'confused', lines: ['Why has the printer made forty pictures of my moustache?', 'I do not remember approving this portrait.'] },

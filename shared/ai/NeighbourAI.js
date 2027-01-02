@@ -1,8 +1,9 @@
 import { AGENT } from '../constants.js';
 import { distance, headingTo } from '../geometry.js';
-import { FLOORPLAN, findSeat, zoneAt } from '../floorplan.js';
-import { findCompany } from '../floor/companies.js';
+import { FLOORPLAN, findSeat, sayPlace, zoneAt } from '../floorplan.js';
+import { findCompany, introductionOf } from '../floor/companies.js';
 import { Agent } from './Agent.js';
+import { visitWashroom } from './washroom.js';
 
 const { spots } = FLOORPLAN;
 
@@ -77,8 +78,8 @@ export class NeighbourAI extends Agent {
     const isNew = company && !this.hasIntroduced.has(player.id);
     this.hasIntroduced.add(player.id);
     const key = { reception: 'neighbourReception', guard: 'neighbourGuard', cleaner: 'neighbourCleaner', courier: 'neighbourCourier', manager: 'neighbourManager' }[this.profile.duty] ?? 'neighbourHello';
-    this.say(isNew ? `Hi! ${company.name}. ${company.does}` : key, { name: player.name }, { seconds: 4 });
-    this.interrupt(this.listenTo(player, 2.6));
+    const seconds = this.say(isNew ? introductionOf(company) : key);
+    this.interrupt(this.listenTo(player, seconds));
   }
 
   /** They see everybody who walks past, also our boss. */
@@ -86,8 +87,8 @@ export class NeighbourAI extends Agent {
     const { boss } = this.sim;
     const place = zoneAt(boss);
     const key = place?.id === 'bossCabin' ? 'neighbourBossCabin' : distance(boss, this) < 7 ? 'neighbourBossNear' : 'neighbourBossAway';
-    this.say(key, { place: place?.name ?? 'corridor' }, { seconds: 4 });
-    this.interrupt(this.listenTo(player, 2.6));
+    const seconds = this.say(key, { place: sayPlace(place) });
+    this.interrupt(this.listenTo(player, seconds));
   }
 
   /** They see a player doing something odd. It is not their company, so it is not their problem. */
@@ -149,12 +150,8 @@ const ERRANDS = [
     yield* this.wait(this.sim.random.range(8, 16), 'drink');
   }, 5],
   [function* washroom() {
-    const { washroom } = this.profile;
-    yield* this.walkTo(spots[this.sim.random.pick([`${washroom}StallA`, `${washroom}StallB`])]);
-    yield* this.wait(this.sim.random.range(5, 9), 'idle');
-    yield* this.walkTo(spots[this.sim.random.pick([`${washroom}SinkA`, `${washroom}SinkB`])]);
-    yield* this.wait(3, 'wash');
-  }, 2.5],
+    yield* visitWashroom(this);
+  }, 3],
   [function* water() {
     yield* this.walkTo(spots.waterDispenser);
     yield* this.wait(4, 'drink');
@@ -173,10 +170,10 @@ const ERRANDS = [
     }
   }, 2.5],
   [function* colleague() {
-    const friend = this.sim.random.pick(this.sim.neighbours.filter((other) => other !== this && other.profile.unit === this.profile.unit && other.seat));
+    const friend = this.sim.random.pick(this.sim.neighbours.filter((other) => other !== this && other.profile.unit === this.profile.unit && other.seat && !other.isOut));
     if (!friend || !(yield* this.walkTo(friend.seat.approach, { near: 0.5 }))) return;
     yield* this.face(friend);
-    this.chatter('neighbourHello', 0.5, { name: friend.name });
+    this.chatter('neighbourHello', 0.5);
     yield* this.wait(this.sim.random.range(6, 12), 'talk');
   }, 4],
 ];

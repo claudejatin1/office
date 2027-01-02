@@ -1,0 +1,37 @@
+{
+  "familiar": {
+    "Aman": "अमन", "Zoya": "ज़ोया", "Dev": "देव", "Meera": "मीरा", "Kabir": "कबीर", "Nisha": "निशा", "Sam": "सैम", "Riya": "रिया", "Jatin": "जतिन",
+    "Rahul": "राहुल", "Rohit": "रोहित", "Amit": "अमित", "Ankit": "अंकित", "Arjun": "अर्जुन", "Aditya": "आदित्य", "Akash": "आकाश", "Abhishek": "अभिषेक",
+    "Ajay": "अजय", "Vijay": "विजय", "Vikas": "विकास", "Vivek": "विवेक", "Varun": "वरुण", "Karan": "करण", "Kunal": "कुणाल", "Mohit": "मोहित",
+    "Manish": "मनीष", "Nikhil": "निखिल", "Pankaj": "पंकज", "Prateek": "प्रतीक", "Raj": "राज", "Ravi": "रवि", "Rohan": "रोहन", "Sachin": "सचिन",
+    "Sahil": "साहिल", "Sanjay": "संजय", "Saurabh": "सौरभ", "Shubham": "शुभम", "Sumit": "सुमित", "Suraj": "सूरज", "Yash": "यश", "Deepak": "दीपक",
+    "Gaurav": "गौरव", "Harsh": "हर्ष", "Ishaan": "ईशान", "Priya": "प्रिया", "Pooja": "पूजा", "Neha": "नेहा", "Anjali": "अंजलि", "Ananya": "अनन्या",
+    "Aarti": "आरती", "Divya": "दिव्या", "Kiran": "किरण", "Komal": "कोमल", "Megha": "मेघा", "Payal": "पायल", "Preeti": "प्रीति", "Ritu": "ऋतु",
+    "Shreya": "श्रेया", "Simran": "सिमरन", "Sneha": "स्नेहा", "Sonali": "सोनाली", "Swati": "स्वाति", "Tanvi": "तन्वी", "Muskan": "मुस्कान"
+  },
+  "colleagues": {
+    "Arvind": "अरविंद", "Rosy": "रोज़ी", "Bunty": "बंटी", "Kavya": "काव्या", "Harish": "हरीश", "Joy": "जॉय", "Nitin": "नितिन", "Usha": "उषा",
+    "Rehan": "रेहान", "Tara": "तारा"
+  },
+  "staffList": {
+    "Aarav": "आरव", "Abdul": "अब्दुल", "Abhay": "अभय", "Abhinav": "अभिनव", "Ali": "अली", "Alok": "आलोक", "Anand": "आनंद", "Aniket": "अनिकेत",
+    "Anil": "अनिल", "Anuj": "अनुज", "Arnav": "अर्णव", "Aryan": "आर्यन", "Ashish": "आशीष", "Ashok": "अशोक", "Atul": "अतुल", "Ayush": "आयुष",
+    "Bharat": "भरत", "Chetan": "चेतन", "Chirag": "चिराग", "Daksh": "दक्ष", "Dhruv": "ध्रुव", "Dinesh": "दिनेश", "Faizan": "फ़ैज़ान", "Farhan": "फ़रहान",
+    "Gopal": "गोपाल", "Govind": "गोविंद", "Hardik": "हार्दिक", "Hemant": "हेमंत", "Himanshu": "हिमांशु", "Imran": "इमरान", "Jay": "जय",
+    "Jitendra": "जितेंद्र", "Kamal": "कमल", "Karthik": "कार्तिक", "Kartik": "कार्तिक", "Kishan": "किशन", "Krishna": "कृष्णा", "Kushal": "कुशल",
+    "Lakshay": "लक्ष्य", "Lokesh": "लोकेश", "Mahesh": "महेश", "Manav": "मानव", "Manoj": "मनोज", "Mayank": "मयंक", "Mukesh": "मुकेश", "Naman": "नमन",
+    "Naveen": "नवीन", "Neeraj": "नीरज", "Nitesh": "नितेश", "Parth": "पार्थ", "Piyush": "पीयूष", "Pranav": "प्रणव", "Prashant": "प्रशांत",
+    "Praveen": "प्रवीण", "Prem": "प्रेम", "Rajat": "रजत", "Rajesh": "राजेश", "Rakesh": "राकेश", "Ram": "राम", "Ramesh": "रमेश", "Ranveer": "रणवीर",
+    "Rishabh": "ऋषभ", "Ritik": "ऋतिक", "Salman": "सलमान", "Sameer": "समीर", "Sandeep": "संदीप", "Shivam": "शिवम", "Siddharth": "सिद्धार्थ", "Sonu": "सोनू",
+    "Sunil": "सुनील", "Suresh": "सुरेश", "Tarun": "तरुण", "Tushar": "तुषार", "Uday": "उदय", "Umesh": "उमेश", "Utkarsh": "उत्कर्ष", "Vaibhav": "वैभव",
+    "Vikram": "विक्रम", "Vinay": "विनय", "Vinod": "विनोद", "Vishal": "विशाल", "Yogesh": "योगेश", "Zaid": "ज़ैद", "Aditi": "अदिति", "Aisha": "आयशा",
+    "Akanksha": "आकांक्षा", "Amrita": "अमृता", "Anita": "अनीता", "Anushka": "अनुष्का", "Avni": "अवनि", "Bhavna": "भावना", "Deepika": "दीपिका",
+    "Diya": "दिया", "Fatima": "फ़ातिमा", "Garima": "गरिमा", "Gauri": "गौरी", "Geeta": "गीता", "Isha": "ईशा", "Ishita": "इशिता", "Jaya": "जया",
+    "Jyoti": "ज्योति", "Juhi": "जूही", "Kajal": "काजल", "Khushi": "ख़ुशी", "Kriti": "कृति", "Lata": "लता", "Madhuri": "माधुरी", "Manisha": "मनीषा",
+    "Monika": "मोनिका", "Naina": "नैना", "Nidhi": "निधि", "Nikita": "निकिता", "Palak": "पलक", "Pari": "परी", "Pinky": "पिंकी", "Radha": "राधा",
+    "Radhika": "राधिका", "Rashmi": "रश्मि", "Rekha": "रेखा", "Richa": "ऋचा", "Roshni": "रोशनी", "Ruchi": "रुचि", "Sakshi": "साक्षी", "Sana": "सना",
+    "Sanjana": "संजना", "Seema": "सीमा", "Shalini": "शालिनी", "Shikha": "शिखा", "Shruti": "श्रुति", "Sita": "सीता", "Smita": "स्मिता", "Sonam": "सोनम",
+    "Sunita": "सुनीता", "Tanya": "तान्या", "Vaishali": "वैशाली", "Vidya": "विद्या", "Zara": "ज़ारा", "Alex": "एलेक्स", "David": "डेविड", "John": "जॉन",
+    "Maria": "मारिया", "Max": "मैक्स", "Mike": "माइक", "Sara": "सारा", "Tom": "टॉम"
+  }
+}

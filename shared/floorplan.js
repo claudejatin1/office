@@ -2,7 +2,8 @@ import { WORLD_SCALE } from './constants.js';
 import { HEADING, createDrawing, toWorld } from './floor/drawing.js';
 import { ATRIUM, drawAtrium } from './floor/atrium.js';
 import { drawCommonAreas } from './floor/commonAreas.js';
-import { drawPantryAndWashrooms } from './floor/pantry.js';
+import { drawPantry } from './floor/pantry.js';
+import { drawWashrooms } from './floor/washrooms.js';
 import { drawOffice324 } from './floor/office324.js';
 import { drawUnits } from './floor/units.js';
 
@@ -23,7 +24,8 @@ export const inOffice = (x, y) => toWorld(x + OFFICE_PLACE.x, y + OFFICE_PLACE.y
 const drawing = createDrawing();
 drawing.moved(OFFICE_PLACE.x, OFFICE_PLACE.y, () => drawOffice324(drawing));
 drawAtrium(drawing);
-drawPantryAndWashrooms(drawing);
+drawPantry(drawing);
+drawWashrooms(drawing);
 // Shared corners that bite into an office come before the office, because the first match counts.
 drawCommonAreas(drawing);
 drawUnits(drawing);
@@ -64,6 +66,11 @@ const objectsById = new Map(objects.map((object) => [object.id, object]));
 export const findSeat = (id) => seatsById.get(id);
 export const findObject = (id) => objectsById.get(id);
 
+/** The seat somebody uses right now, or null. Works for players, agents and the people on a phone's screen. */
+export const seatOf = (person) => person.seat ?? (person.seatId ? findSeat(person.seatId) : null) ?? null;
+/** Behind the locked door of a cubicle nobody sees anything, and nobody is seen. */
+export const isLockedIn = (person) => seatOf(person)?.kind === 'toilet';
+
 /** The named area that contains a point, or null. */
 export function zoneAt(position) {
   for (const zone of zones) {
@@ -74,4 +81,12 @@ export function zoneAt(position) {
     }
   }
   return null;
+}
+
+/** A place the way people say it: "the pantry", "office 301". */
+export function sayPlace(zone) {
+  if (!zone) return 'the corridor';
+  if (zone.id === 'office' || (zone.unit && zone.unit !== 324)) return `office ${zone.unit}`;
+  const [name] = zone.name.split(' to ');
+  return `the ${name[0].toLowerCase()}${name.slice(1)}`;
 }

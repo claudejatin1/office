@@ -22,8 +22,7 @@ export class HrAI extends Agent {
 
   *routine() {
     yield* this.walkTo(spots.officeEntry, { speed: AGENT.walkSpeed * 1.3 });
-    this.say('hrArrives');
-    yield* this.wait(3, 'talk');
+    yield* this.wait(this.say('hrArrives'), 'talk');
     for (const stop of this.sim.random.shuffle(patrol.slice(0, 6)).slice(0, 3)) {
       yield* this.walkTo(stop);
       this.mutter('hrTalk', 0.9);
@@ -39,8 +38,8 @@ export class HrAI extends Agent {
   witness(player, act) {
     if (this.sim.time < this.nextWitnessAt || distance(player, this) > 8) return;
     this.nextWitnessAt = this.sim.time + 10;
-    this.say(`${player.name}, is that in the employee handbook? It is NOT.`, {}, { mood: 'suspicious' });
+    const seconds = this.say('hrHandbook', { name: player.name });
     this.sim.suspicion.add(player, 18 + act.level * 5, 'HR wrote it down');
-    this.interrupt(this.wait(2.4, 'write'));
+    this.interrupt(this.wait(seconds, 'write'));
   }
 }

@@ -1,6 +1,6 @@
 import { AGENT, BEAT_SECONDS, SHOW_SECONDS } from '../constants.js';
 import { distance, headingTo, lerp, lerpAngle, turnTowards } from '../geometry.js';
-import { LINES, fill } from '../dialogue.js';
+import { LINES, MOODS } from '../dialogue.js';
 
 /**
  * A character controlled by the computer.
@@ -85,7 +85,7 @@ export class Agent {
         if (anim) this.anim = anim;
       }
     } finally {
-      if (anim) this.anim = this.seat ? 'sit' : before === anim ? 'idle' : before;
+      if (anim) this.anim = this.seat && !this.seat.isStanding ? 'sit' : before === anim || this.seat ? 'idle' : before;
     }
   }
 
@@ -204,7 +204,7 @@ export class Agent {
     if (occupant && occupant !== this.id) return false;
     this.sim.seatOccupants.set(seat.id, this.id);
     this.seat = seat;
-    yield* this.#slide(seat, seat.heading, 0.45);
+    yield* this.slide(seat, seat.heading, 0.45);
     this.anim = anim;
     return true;
   }
@@ -213,7 +213,7 @@ export class Agent {
     const seat = this.seat;
     if (!seat) return;
     this.anim = 'idle';
-    yield* this.#slide(seat.approach, seat.heading, 0.35);
+    yield* this.slide(seat.approach, seat.heading, 0.35);
     this.leaveSeat();
   }
 
@@ -223,7 +223,8 @@ export class Agent {
     this.seat = null;
   }
 
-  *#slide(target, heading, seconds) {
+  /** Move a short way without walking: onto a chair, or up from it. */
+  *slide(target, heading, seconds) {
     const from = { x: this.x, z: this.z, yaw: this.yaw };
     let time = 0;
     try {
@@ -243,13 +244,13 @@ export class Agent {
 
   // ---- Talking ------------------------------------------------------------------
 
-  /** Say something. `key` picks a random line from dialogue.js, or pass the text itself. */
-  say(key, words = {}, { seconds = 3.2, mood = 'talk' } = {}) {
-    const lines = LINES[key];
-    const text = fill(lines ? this.sim.random.pick(lines) : key, words);
+  /**
+   * Say something. `key` picks a random line from dialogue.js, or pass the line itself.
+   * @returns {number} seconds it takes to say it
+   */
+  say(key, words = {}, mood = MOODS[key]) {
     this.lastSpoke = this.sim.time;
-    this.sim.speak(this, text, seconds, mood);
-    return text;
+    return this.sim.speak(this, LINES[key] ? this.sim.random.pick(LINES[key]) : key, words, mood);
   }
 
   /** Mutter something now and then, but not all the time. */
@@ -272,7 +273,7 @@ export class Agent {
     if (!this.seat) this.anim = 'idle';
   }
 
-  /** A prank set by a player has just gone off on this agent. Returns the line they said. */
+  /** A prank set by a player has just gone off on this agent. */
   onPrank(effect) {
     this.interrupt(this.reactOnTheSpot(effect));
   }
@@ -284,8 +285,8 @@ export class Agent {
       yield* this.wait(BEAT_SECONDS, isMoving ? 'idle' : this.anim);
     }
     if (effect.sound) this.sim.playSound(effect.sound, this);
-    this.say(this.sim.random.pick(effect.lines), {}, { seconds: 3.8, mood: 'surprised' });
-    yield* this.wait(effect.id ? SHOW_SECONDS - BEAT_SECONDS - 0.3 : 2.6, effect.pose);
+    const seconds = this.say(this.sim.random.pick(effect.lines), {}, 'surprised');
+    yield* this.wait(effect.id ? SHOW_SECONDS - BEAT_SECONDS - 0.3 : seconds, effect.pose);
   }
 
   /** Zone the agent is in right now. */

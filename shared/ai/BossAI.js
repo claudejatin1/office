@@ -4,8 +4,12 @@ import { FLOORPLAN, findSeat } from '../floorplan.js';
 import { BOSS } from '../roster.js';
 import { EFFECTS } from '../effects.js';
 import { Agent } from './Agent.js';
+import { visitWashroom } from './washroom.js';
 
 const { spots, patrol } = FLOORPLAN;
+
+/** How often a round through the office ends in the washroom. It is far away, so not too often. */
+const WASHROOM_CHANCE = 0.18;
 
 /**
  * Mr. Khurana.
@@ -53,8 +57,7 @@ export class BossAI extends Agent {
       this.state = 'arriving';
       if (!this.isInCabin) {
         yield* this.walkTo(spots.officeEntry);
-        this.say('bossArrives');
-        yield* this.wait(1.6, 'talk');
+        yield* this.wait(this.say('bossArrives'), 'talk');
       }
       this.arrived = true;
     }
@@ -102,9 +105,8 @@ export class BossAI extends Agent {
       yield* this.wait(0.8, 'sit');
     }
     if (!this.hasDrink && this.sim.time > this.teaDueAt) {
-      this.say('bossNoTea');
       this.teaDueAt = this.sim.time + 70;
-      yield* this.wait(1.5, 'talkSit');
+      yield* this.wait(this.say('bossNoTea'), 'talkSit');
     }
   }
 
@@ -189,6 +191,7 @@ export class BossAI extends Agent {
   *doRounds(firstStops = []) {
     this.state = 'patrol';
     this.mutter('bossPatrol', 0.9);
+    this.sim.warnOffice();
     const stops = [...firstStops, ...this.sim.random.shuffle(patrol).slice(0, this.sim.random.int(2, 4))];
     for (const [trigger, spot] of [
       ['printer', spots.printer], ['clock', spots.officeEntry], ['notice', spots.noticeboard],
@@ -207,6 +210,7 @@ export class BossAI extends Agent {
       yield* this.lookAround(this.sim.random.range(2, 3.5));
       if (this.sim.random.chance(0.45)) yield* this.talkToSomeone();
     }
+    if (this.sim.random.chance(WASHROOM_CHANCE)) yield* visitWashroom(this);
   }
 
   /** Walk somewhere and set off pranks that wait beside the cabin door. */
@@ -246,9 +250,9 @@ export class BossAI extends Agent {
     this.state = 'talking';
     yield* this.chase(() => nearby, { speed: AGENT.walkSpeed, near: 1.25, seconds: 5, anim: 'walk' });
     yield* this.face(nearby);
-    nearby.interrupt(nearby.listenTo(this, 3.6));
-    this.say('bossTalk', { name: nearby.name });
-    yield* this.wait(3.6, 'talk');
+    const seconds = this.say('bossTalk', { name: nearby.name }) + 0.5;
+    nearby.interrupt(nearby.listenTo(this, seconds));
+    yield* this.wait(seconds, 'talk');
     this.state = 'patrol';
   }
 
@@ -279,7 +283,7 @@ export class BossAI extends Agent {
   *investigate(place, { hurry = false, playerId = null } = {}) {
     this.state = 'investigating';
     this.alertUntil = Math.max(this.alertUntil, this.sim.time + 10);
-    this.say('bossInvestigate', {}, { mood: 'suspicious' });
+    this.say('bossInvestigate');
     if (!this.seat) yield* this.face(place, 0.5);
     yield* this.walkTo(place, { speed: hurry ? AGENT.hurrySpeed : AGENT.walkSpeed * 1.25, near: 0.9 });
     this.sim.emit('bossArrivedAt', { zone: this.place?.id });
@@ -293,8 +297,7 @@ export class BossAI extends Agent {
   *huntForPrankster() {
     this.state = 'searching';
     this.alertUntil = this.sim.time + 22;
-    this.say('bossHunt', {}, { mood: 'angry' });
-    yield* this.wait(1.2, 'angry');
+    yield* this.wait(this.say('bossHunt'), 'angry');
     yield* this.walkTo(spots.bossDoor, { speed: AGENT.hurrySpeed, anim: 'run' });
     yield* this.lookAround(2.4);
     const suspect = this.sim.suspicion.mostSuspected();
@@ -314,7 +317,7 @@ export class BossAI extends Agent {
 
   /** The suspicion meter crossed the first warning. */
   growSuspicious(player) {
-    if (this.sim.time - this.lastSpoke > 4) this.say('bossSuspicious', { name: player.name }, { mood: 'suspicious' });
+    if (this.sim.time - this.lastSpoke > 4) this.say('bossSuspicious', { name: player.name });
     this.alertUntil = Math.max(this.alertUntil, this.sim.time + 8);
     if (!this.seat && (this.state === 'patrol' || this.state === 'talking')) {
       this.interrupt(this.stareAt(player));
@@ -341,7 +344,7 @@ export class BossAI extends Agent {
     const again = this.sim.suspicion.offences(player.id) > 1;
     yield* this.chase(() => player, { near: 1.2, seconds: 3.5 });
     yield* this.face(player, 0.25);
-    this.say(again ? 'bossRepeat' : 'bossCatch', { name: player.name }, { seconds: 4, mood: 'angry' });
+    this.say(again ? 'bossRepeat' : 'bossCatch', { name: player.name });
     yield* this.wait(3.6, 'scold');
     this.alertUntil = this.sim.time + 6;
     this.wariness = clamp(this.wariness + 4, 0, 60);
@@ -372,8 +375,7 @@ export class BossAI extends Agent {
     } finally {
       this.listeningTo = null;
     }
-    this.say('bossListenEnd');
-    yield* this.wait(1.2, wasSeated ? 'talkSit' : 'talk');
+    yield* this.wait(this.say('bossListenEnd'), wasSeated ? 'talkSit' : 'talk');
   }
 
   /** A player or the peon hands him something to drink. */
@@ -393,7 +395,7 @@ export class BossAI extends Agent {
     this.state = 'phone';
     yield* this.wait(0.8, 'phoneSit');
     this.sim.emit('callAnswered', {});
-    this.say('Hello? Hello?! ...Who is breathing? WHO IS BREATHING?', {}, { mood: 'angry' });
+    this.say('bossPhoneTrick');
     this.sim.triggerPranks('ring', this);
     yield* this.wait(4, 'phoneSit');
     this.irritation = clamp(this.irritation + 4, 0, 100);
@@ -406,8 +408,7 @@ export class BossAI extends Agent {
   *inspectScreens() {
     this.state = 'patrol';
     this.alertUntil = this.sim.time + 30;
-    this.say('Screen inspection! Hands off the mouse!', {}, { mood: 'angry' });
-    yield* this.wait(1.5, 'point');
+    yield* this.wait(this.say('bossInspection'), 'point');
     for (const stop of this.sim.random.shuffle(patrol.slice(0, 6)).slice(0, 4)) {
       yield* this.checkWhileWalking('doorway', stop);
       this.state = 'patrol';
@@ -425,7 +426,7 @@ export class BossAI extends Agent {
 
   *holdMeeting(seconds = 30) {
     this.state = 'meeting';
-    this.say('bossMeeting', {}, { seconds: 4 });
+    this.say('bossMeeting');
     yield* this.wait(1.4, 'talk');
     yield* this.walkTo(spots.meetingFront, { speed: AGENT.walkSpeed * 1.2 });
     this.yaw = Math.PI;

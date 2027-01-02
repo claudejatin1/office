@@ -68,14 +68,15 @@ export function createDrawing() {
     },
 
     /**
-     * A seat. `chair` names the 3D model; null means that the seat is part of other furniture.
-     * `approach` is where people stand before they sit down.
+     * A seat, or another place that only one person uses at a time. `chair` names the 3D model; null
+     * means that the seat is part of other furniture. `approach` is where people stand before they
+     * sit down. In front of a basin they keep standing: `isStanding`.
      */
-    seat(id, kind, x, y, face, { approach = null, chair = 'office', unit = null } = {}) {
+    seat(id, kind, x, y, face, { approach = null, chair = 'office', unit = null, ...details } = {}) {
       const position = at(x, y);
       const heading = HEADING[face];
       plan.seats.push({
-        id, kind, chair, unit, ...position, heading,
+        id, kind, chair, unit, ...details, ...position, heading,
         approach: approach
           ? at(...approach)
           : { x: position.x - Math.sin(heading) * BEHIND_CHAIR, z: position.z - Math.cos(heading) * BEHIND_CHAIR },

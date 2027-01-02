@@ -4,7 +4,7 @@ import { HeldItems } from './heldItems.js';
 import { FootShades } from './FootShades.js';
 import { createBody } from './CharacterFactory.js';
 import { findCharacter } from '../../../shared/roster.js';
-import { zoneAt } from '../../../shared/floorplan.js';
+import { findSeat, zoneAt } from '../../../shared/floorplan.js';
 import { NEIGHBOUR_LOOKS } from '../../../shared/neighbours.js';
 
 const FAR_METRES = 16;
@@ -84,8 +84,8 @@ export class CharacterManager {
       }
       const anim = isOwn ? controller.anim : person.anim;
       if (isOwn) Object.assign(person, { shownX: ownPlace.x, shownZ: ownPlace.z });
-      character.setState({ anim, held: isOwn ? world.me.held : person.held, isSeated: Boolean(isOwn ? world.me.seatId : person.seatId) });
       const seatId = isOwn ? world.me.seatId : person.seatId;
+      character.setState({ anim, held: isOwn ? world.me.held : person.held, isSeated: Boolean(seatId) && !findSeat(seatId).isStanding });
       const yaw = isOwn ? controller.yaw : person.yaw;
       const shownYaw = show ? show.turn(person, yaw) : yaw;
       if (seatId && shownYaw !== yaw) this.office.chairs.swivel(seatId, shownYaw);

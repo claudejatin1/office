@@ -8,6 +8,7 @@ export function dressUp(body, figure) {
   if (look.bottom === 'skirt') skirt(body, figure, 0.4, 0.175);
   if (look.bottom === 'longSkirt') skirt(body, figure, 0.1, 0.165);
   if (look.bottom === 'jeans' || look.bottom === 'trousers') belt(body, figure);
+  if (look.bottom === 'lowered') loweredTrousers(body, figure);
   if (look.lanyard) lanyard(body, figure);
 }
 
@@ -226,6 +227,39 @@ function skirt(body, figure, bottom, width) {
     };
   });
   body.loft(rings, { sides: sides + 4, colour: look.bottomColour });
+}
+
+/** On the toilet: trousers in folds around the ankles, and plain white underpants. */
+function loweredTrousers(body, figure) {
+  const { look, sides, build, belly } = figure;
+  const wide = 1 + (build - 1) * 0.72;
+  const cotton = { sides, colour: '#f4f3ee', finish: 'fabric' };
+  body.loft([
+    { y: 0.6, rx: 0.09 * wide, rz: 0.088 * wide, bone: 'hips' },
+    { y: 0.65, rx: 0.146 * wide, rz: 0.114 * wide, bone: 'hips', squash: 0.9 },
+    { y: 0.74, rx: 0.151 * wide, rz: 0.115 * wide + belly * 0.05, z: belly * 0.05, bone: 'hips', squash: 0.9 },
+  ], cotton);
+  for (const side of ['L', 'R']) {
+    const { x } = JOINT[`leg${side}`];
+    const [leg, shin, foot] = [`leg${side}`, `shin${side}`, `foot${side}`];
+    const thick = 1 + (build - 1) * 0.45;
+    body.loft([
+      { x: x * 0.98, y: 0.705, rx: 0.073 * thick, rz: 0.085 * thick, bone: [['hips', 0.55], [leg, 0.45]] },
+      { x, y: 0.62, rx: 0.078 * thick, rz: 0.086 * thick, bone: [['hips', 0.12], [leg, 0.88]] },
+      { x, y: 0.56, rx: 0.073 * thick, rz: 0.081 * thick, bone: leg },
+    ], cotton);
+
+    const fold = (y, size, bone) => [[0.028, 0.84], [0, 1], [-0.028, 0.86]].map(([up, share]) => ({ x, y: y + up, z: 0.012, rx: size * share, rz: size * share * 1.12, bone }));
+    body.loft(fold(0.185, 0.068, shin), { sides, colour: shade(look.bottomColour, 1.06) });
+    body.loft(fold(0.14, 0.08, shin), { sides, colour: shade(look.bottomColour, 0.9) });
+    body.loft(fold(0.095, 0.09, [[shin, 0.6], [foot, 0.4]]), { sides, colour: look.bottomColour });
+  }
+  // One waistband goes around both ankles.
+  const ankle = (x) => (x > 0 ? 'shinL' : 'shinR');
+  body.loft([
+    { y: 0.2, z: 0.02, rx: 0.155, rz: 0.088, bone: ankle, squash: 0.85 },
+    { y: 0.165, z: 0.022, rx: 0.16, rz: 0.094, bone: ankle, squash: 0.85 },
+  ], { sides: sides + 4, colour: shade(look.bottomColour, 0.8), open: true });
 }
 
 function lanyard(body, figure) {

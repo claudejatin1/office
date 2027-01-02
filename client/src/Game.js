@@ -3,6 +3,9 @@ import { CollisionWorld } from '../../shared/CollisionWorld.js';
 import { FLOORPLAN, findObject, inOffice } from '../../shared/floorplan.js';
 import { listInteractions } from '../../shared/interactions.js';
 import { findCharacter } from '../../shared/roster.js';
+import { EFFECTS } from '../../shared/effects.js';
+import { LINES } from '../../shared/dialogue.js';
+import { fill, secondsToSay } from '../../shared/speech.js';
 import { GameEngine } from './core/GameEngine.js';
 import { QUALITY_LEVELS, guessQuality } from './core/quality.js';
 import { MaterialLibrary } from './world/MaterialLibrary.js';
@@ -20,6 +23,7 @@ import { PlayerController } from './player/PlayerController.js';
 import { CameraRig } from './player/CameraRig.js';
 import { InputManager } from './input/InputManager.js';
 import { AudioManager } from './audio/AudioManager.js';
+import { voiceOf } from './audio/cast.js';
 import { SaveManager } from './save/SaveManager.js';
 import { UIManager } from './ui/UIManager.js';
 import { suggestedName } from './ui/screens.js';
@@ -94,6 +98,7 @@ export class Game {
     this.props = new Props({ office: this.office, materials: this.materials, scene, particles: this.particles });
     this.office.finish();
     this.office.doors.onMove = (sound, position) => this.audio.play(sound, position);
+    this.office.washrooms.onSound = (sound, position) => this.audio.play(sound, position);
     this.characters = new CharacterManager({ scene, materials: this.materials, quality, office: this.office });
     this.atmosphere = new Atmosphere(this.engine, this.materials);
     this.rig = new CameraRig(this.engine.camera, this.collision);
@@ -439,10 +444,9 @@ export class Game {
     if (lower) { this.setQuality(lower); this.ui.hud.note('Graphics lowered so the game runs smoothly.'); }
   }
 
-  /** Name of the voice for a person. */
-  voiceOf(id) {
-    const person = this.world.people.get(id);
-    return person?.profile?.id ?? findCharacter(this.world.playerInfo(id)?.characterId).id;
+  /** Who speaks for a person, and how fast. */
+  castOf(id) {
+    return voiceOf(this.world.people.get(id)?.profile ?? findCharacter(this.world.playerInfo(id)?.characterId));
   }
 }
 
@@ -450,11 +454,13 @@ export class Game {
 // What to do when the host tells that something happened
 // ---------------------------------------------------------------------------
 const EVENTS = {
-  speech(game, { id, text, seconds, mood }) {
-    game.ui.labels.say(id, text, seconds, mood);
-    game.characters.get(id)?.talk(Math.min(seconds, 0.5 + text.length * 0.045));
+  async speech(game, { id, line, words, mood }) {
     const person = game.world.people.get(id);
-    if (person) game.audio.speak(game.voiceOf(id), text, person, mood);
+    if (!person) return;
+    const text = fill(line, words);
+    game.ui.labels.say(id, text, secondsToSay(text) + 0.8, mood);
+    const seconds = await game.audio.speak(person, game.castOf(id), { line, words, mood });
+    game.characters.get(id)?.talk(seconds || secondsToSay(text));
   },
   sound(game, { name, x, z }) {
     game.audio.play(name, { x, z });
@@ -462,6 +468,7 @@ const EVENTS = {
   },
   prank(game, { effect, name, victimId, by, objectId, x, z, isInstant, watchers }) {
     const victim = game.world.people.get(victimId);
+    if (victim) game.audio.prepareVoice(game.castOf(victimId), EFFECTS[effect].lines);
     const gag = () => PRANK_SHOWS[effect]?.(game.particles, victim ?? { x, z, yaw: 0 }, { x, z });
     const watches = victim && watchers.includes(game.world.playerId) && game.canWatch;
     if (watches) {
@@ -482,6 +489,8 @@ const EVENTS = {
   hint(game, { text }) { game.ui.hud.note(text); },
   notice(game, { text }) { if (game.session.isOnline) game.ui.hud.note(text); },
   warning(game, { text }) {
+    // If this goes wrong, the boss should not have to look for his words.
+    game.audio.prepareVoice(game.castOf('boss'), [...LINES.bossCatch, ...LINES.bossRepeat], { name: game.world.playerInfo(game.world.playerId)?.name });
     game.ui.hud.note(text, 'warn');
     game.audio.play('warning');
     game.audio.play('heartbeat');
@@ -520,7 +529,11 @@ const EVENTS = {
     game.ui.hud.note(title, '', hint, 6);
     game.audio.play('event');
   },
-  announcement(game, { from, text }) { game.ui.hud.note(`"${text}"`, '', `${from} on the loudspeaker`, 6); },
+  announcement(game, { playerId, from, text }) {
+    game.ui.hud.note(`"${text}"`, '', `${from} on the loudspeaker`, 6);
+    // First the chime, then the voice.
+    setTimeout(() => game.audio.announce(game.castOf(playerId), text), 900);
+  },
   chat(game, { from, text, quick, playerId }) {
     if (game.session.isOnline) game.ui.hud.addChat(from, text);
     if (!quick && playerId !== game.world.playerId) game.audio.play('message');

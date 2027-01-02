@@ -34,7 +34,7 @@ export function buildPiece(batch, item, tools) {
   if (!NO_SHADOW.has(item.type)) softShadow(batch, item.x, item.z, item.w, item.d);
 }
 
-const NO_SHADOW = new Set(['stallWall', 'handDryer', 'wallNiche', 'urinal', 'slatPanel', 'stairs', 'extinguisher']);
+const NO_SHADOW = new Set(['cubicleWall', 'cubicleFront', 'handDryer', 'wallNiche', 'urinal', 'slatPanel', 'stairs', 'extinguisher']);
 
 /** Dark patch on the floor under something. */
 export function softShadow(batch, x, z, width, depth) {
@@ -544,19 +544,34 @@ const BUILDERS = {
     batch.box(0, 0.8, -d / 2 + 0.1, 0.45, 0.04, 0.2, { ...china, bevel: 0.015 });
     batch.turned(0, 0, 0.08, [[0.13, 0], [0.12, 0.15], [0.2, 0.36], [0.215, 0.4], [0.2, 0.42], [0, 0.42]], { ...china, sides: 20 });
     batch.turned(0, 0.42, 0.08, [[0.21, 0], [0.21, 0.025], [0, 0.035]], { colour: '#ffffff', finish: 'gloss', sides: 20 });
-    batch.box(0.32, 0.72, -d / 2 + 0.06, 0.13, 0.13, 0.12, { colour: '#ffffff', bevel: 0.05 });
+    // The lid leans against the tank, with the button for the flush above it.
+    batch.inside(0, 0.44, -d / 2 + 0.21, 0, () => batch.box(0, 0, 0, 0.38, 0.36, 0.025, { ...china, bevel: 0.012 }), { x: -0.08 });
+    batch.cylinder(0, 0.84, -d / 2 + 0.1, 0.032, 0.012, { colour: STEEL, finish: 'metal', sides: 14 });
+    // Paper on the left wall, a brush on the right.
+    batch.box(0.53, 0.78, 0.2, 0.05, 0.02, 0.16, { colour: STEEL, finish: 'metal' });
+    batch.inside(0.5, 0.72, 0.2, 0, () => batch.cylinder(0, -0.06, 0, 0.052, 0.12, { colour: '#ffffff', sides: 16 }), { x: Math.PI / 2 });
+    batch.box(0.452, 0.56, 0.2, 0.004, 0.16, 0.11, { colour: '#ffffff', bevel: 0 });
+    batch.cylinder(-0.42, 0, -d / 2 + 0.14, 0.055, 0.13, { colour: '#ffffff', finish: 'gloss', sides: 12 });
+    batch.cylinder(-0.42, 0.13, -d / 2 + 0.14, 0.011, 0.26, { colour: STEEL, finish: 'metal', sides: 8 });
   },
 
-  stallWall(batch, { w, d, h }) {
-    batch.box(0, 0.16, 0, w, h - 0.16, d, { colour: '#d9e4e6', finish: 'satin' });
-    for (const z of [-1, 1]) batch.box(0, 0, z * (d / 2 - 0.08), 0.035, 0.17, 0.035, { colour: STEEL, finish: 'metal' });
+  cubicleWall(batch, { w, d, h }) {
+    batch.box(0, 0.28, 0, w, h - 0.28, d, { colour: '#dfe8ea', finish: 'satin' });
+    for (const z of [-1, 1]) batch.box(0, 0, z * (d / 2 - 0.08), 0.035, 0.29, 0.035, { colour: STEEL, finish: 'metal' });
   },
 
-  sinks(batch, { w, d, h, item }) {
+  /** What stands still at the front of a cubicle. The door is drawn by Washrooms.js. */
+  cubicleFront(batch, { w, h, item }) {
+    const side = (w - item.door) / 2;
+    for (const sign of [-1, 1]) batch.box(sign * (w - side) / 2, 0.28, 0, side - 0.01, h - 0.28, 0.045, { colour: '#dfe8ea', finish: 'satin' });
+    batch.box(0, h - 0.05, 0, w, 0.06, 0.06, { colour: STEEL, finish: 'brushed', bevel: 0.01 });
+  },
+
+  basins(batch, { w, d, h, item }) {
+    const { count } = item;
     const zoneColour = item.washroom === 'ladies' ? '#d96c98' : '#3f86c4';
     batch.box(0, h - 0.14, 0, w, 0.14, d, { colour: '#eceae4', finish: 'gloss', bevel: 0.02 });
     batch.box(0, 0.1, -0.04, w - 0.05, h - 0.24, d - 0.12, { colour: '#c98f56', finish: 'satin' });
-    const count = Math.max(2, Math.round(w / 0.9));
     for (let i = 0; i < count; i++) {
       const x = -w / 2 + (i + 0.5) * (w / count);
       batch.turned(x, h, 0.03, [[0.1, 0], [0.19, 0.09], [0.185, 0.1], [0.09, 0.02], [0, 0.015]], { colour: '#ffffff', finish: 'gloss', sides: 20 });

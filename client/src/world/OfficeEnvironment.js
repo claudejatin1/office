@@ -6,6 +6,7 @@ import { buildFurniture, softShadow } from './furniture.js';
 import { buildDecor } from './decor.js';
 import { Doors } from './Doors.js';
 import { Chairs } from './Chairs.js';
+import { Washrooms } from './Washrooms.js';
 import { OtherOffices } from './OtherOffices.js';
 import { Sightlines } from './Sightlines.js';
 import { FLOORPLAN, zoneAt } from '../../../shared/floorplan.js';
@@ -58,6 +59,7 @@ export class OfficeEnvironment {
     this.otherOffices = new OtherOffices({ materials, quality, sightlines: this.sightlines, place: (mesh) => this.#place(mesh) });
     this.doors = new Doors({ scene: this.root, getMaterial: materials.get, batchAt: wallsAt, quality, sightlines: this.sightlines, otherOffices: this.otherOffices });
     this.chairs = new Chairs({ scene: this.root, getMaterial: materials.get, quality });
+    this.washrooms = new Washrooms({ scene: this.root, getMaterial: materials.get, quality, sightlines: this.sightlines });
   }
 
   #piece(name, zones) {
@@ -119,6 +121,7 @@ export class OfficeEnvironment {
     this.city.visible = !this.sightlines.isOutside;
     this.otherOffices.update(camera, focus);
     this.doors.update(dt, people, camera);
+    this.washrooms.update(dt, people);
     camera.updateMatrixWorld();
     picture.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     this.chairs.update(dt, occupants, (seat, zone) => this.isInView(seat, zone, camera) && isInPicture(seat));

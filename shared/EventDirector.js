@@ -45,7 +45,7 @@ const EVENTS = {
   tea: {
     title: 'Tea is ready!', hint: 'Many desks are empty for a while.', weight: 3,
     *run(sim) {
-      sim.peon.say('Tea is ready! Hot tea in the pantry! First come, first served!', {}, { seconds: 4 });
+      sim.peon.say('peonTeaReady');
       sim.playSound('bell', spots.teaCounter);
       const places = [spots.pantryChatA, spots.pantryChatB, spots.pantryChatC, spots.cafeA, spots.cafeB];
       const thirsty = sim.random.shuffle(sim.coworkers.filter((person) => person.isFree)).slice(0, places.length);
@@ -59,7 +59,7 @@ const EVENTS = {
       const player = sim.random.pick([...sim.players.values()]);
       const person = sim.random.pick(sim.coworkers.filter((candidate) => candidate.isFree));
       if (!player || !person) return;
-      person.say('urgentTask', { name: player.name }, { seconds: 4 });
+      person.say('urgentTask', { name: player.name });
       sim.tell(player, 'hint', { text: `${person.name} needs help! Go to the printer within 40 seconds.` });
       let left = 40;
       while (left > 0) {
@@ -68,7 +68,7 @@ const EVENTS = {
         if (distance(player, spots.printer) < 1.4) {
           sim.awardPoints(player, 60, `helped ${person.name}`);
           person.befriend(player, 35);
-          person.say('bribeThanks', {}, { mood: 'happy' });
+          person.say('bribeThanks');
           return;
         }
       }
@@ -108,7 +108,7 @@ const EVENTS = {
     title: 'Cake in the pantry!', hint: 'Nobody knows whose birthday it is. Nobody asks.', weight: 1.5,
     *run(sim) {
       const host = sim.random.pick(sim.coworkers.filter((person) => person.isFree));
-      host?.say('birthday', {}, { seconds: 4, mood: 'happy' });
+      host?.say('birthday');
       const places = [spots.pantryChatA, spots.pantryChatB, spots.pantryChatC, spots.snackShelf, spots.fridge];
       sim.random.shuffle(sim.coworkers.filter((person) => person.isFree)).slice(0, 5)
         .forEach((person, i) => person.start(person.gatherAt(places[i], 16, 'cheer')));

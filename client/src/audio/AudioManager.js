@@ -2,12 +2,13 @@ import { clamp } from '../../../shared/geometry.js';
 import { Synth } from './Synth.js';
 import { Music } from './Music.js';
 import { SOUNDS } from './sounds.js';
+import { VoiceLibrary } from './VoiceLibrary.js';
+import { Voices } from './Voices.js';
 
-/** Voice pitch of every character, in hertz. */
-const VOICES = {
-  boss: 98, peon: 128, hr: 208, arvind: 122, rosy: 262, bunty: 104, kavya: 236, harish: 92, joy: 138, nitin: 178, usha: 188, rehan: 118, tara: 274,
-  aman: 146, zoya: 232, dev: 132, meera: 218, kabir: 108, nisha: 258, sam: 126, riya: 224,
-};
+/** The music steps back a little while somebody speaks. */
+const MUSIC_UNDER_VOICES = 0.45;
+/** Where the recorded voices are. index.html says it, because the one-file version keeps them elsewhere. */
+const voiceFolders = () => (document.querySelector('meta[name="voices"]')?.content ?? '').split(' ').filter(Boolean).map((folder) => new URL(folder, document.baseURI).href);
 
 /** Plays all sounds, voices and music, louder or softer depending on where they happen. */
 export class AudioManager {
@@ -17,6 +18,8 @@ export class AudioManager {
     this.context = null;
     this.listener = { x: 0, z: 0, yaw: 0 };
     this.ambienceIn = 1;
+    this.library = new VoiceLibrary(voiceFolders());
+    this.library.open();
     // Browsers only allow sound after the first tap or key press.
     const unlock = () => this.#start();
     for (const type of ['pointerdown', 'keydown', 'touchend']) addEventListener(type, unlock, { passive: true });
@@ -38,6 +41,7 @@ export class AudioManager {
       this.air = this.synth.hum(this.channels.effects, 240, 0.05);
       this.music = new Music(this.synth, this.channels.music);
       this.music.setPlaying(true);
+      this.voices = new Voices({ context: this.context, library: this.library, channel: this.channels.voices, place: (position, reach) => this.#placement(position, reach) });
       this.applySettings();
     }
     if (this.context.state === 'suspended') this.context.resume();
@@ -47,7 +51,7 @@ export class AudioManager {
     if (!this.context) return;
     const { effectsVolume, voiceVolume, musicVolume } = this.settings;
     this.channels.effects.gain.value = effectsVolume * 0.9;
-    this.channels.voices.gain.value = voiceVolume * 0.8;
+    this.channels.voices.gain.value = voiceVolume * 1.5;
     this.channels.music.gain.value = musicVolume * 0.42;
   }
 
@@ -87,24 +91,18 @@ export class AudioManager {
     if (placement) sound.play(this.synth, this.#output(this.channels.effects, placement));
   }
 
-  /** Nonsense words that match the length and mood of a line. */
-  speak(profileId, text, position, mood) {
-    if (!this.isReady) return;
-    const placement = this.#placement(position, mood === 'angry' || mood === 'shout' ? 20 : 11);
-    if (!placement) return;
-    const out = this.#output(this.channels.voices, placement);
-    const base = (VOICES[profileId] ?? 150) * (mood === 'angry' ? 1.18 : mood === 'scared' || mood === 'surprised' ? 1.32 : 1);
-    const pace = mood === 'angry' ? 0.095 : mood === 'suspicious' ? 0.15 : 0.115;
-    const count = clamp(Math.round(text.length / 4.2), 2, 17);
-    let at = this.context.currentTime + 0.02;
-    for (let i = 0; i < count; i++) {
-      const letter = text.charCodeAt((i * 4) % text.length);
-      const isEnd = i === count - 1;
-      const lift = isEnd && text.includes('?') ? 1.35 : isEnd ? 0.86 : 1 + ((letter % 7) - 3) * 0.035;
-      this.synth.syllable(out, { pitch: base * lift, length: pace * 0.86, volume: 0.2, vowel: letter, at });
-      at += pace * (letter % 5 === 0 ? 1.7 : 1);
-    }
+  /**
+   * Somebody says a line.
+   * @returns {Promise<number>} seconds, as soon as it can be heard. 0 when it cannot.
+   */
+  async speak(person, cast, speech) {
+    return this.isReady ? this.voices.say(person, cast, speech) : 0;
   }
+
+  announce(cast, line) { if (this.isReady) this.voices.announce(cast, line); }
+
+  /** Load the voices for something that is about to happen. */
+  prepareVoice(cast, lines, words) { if (this.isReady) this.voices.prepare(cast, lines, words); }
 
   /** Quiet life in the background: typing hands and the air conditioning. */
   update(dt, { listener, people, tension }) {
@@ -112,6 +110,8 @@ export class AudioManager {
     if (!this.isReady) return;
     this.music.tension = tension;
     this.music.update();
+    this.voices.update();
+    this.channels.music.gain.setTargetAtTime(this.settings.musicVolume * 0.42 * (this.voices.isQuiet ? 1 : MUSIC_UNDER_VOICES), this.context.currentTime, 0.25);
     this.ambienceIn -= dt;
     if (this.ambienceIn > 0) return;
     this.ambienceIn = 0.25 + Math.random() * 0.3;

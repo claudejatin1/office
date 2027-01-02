@@ -2,12 +2,13 @@ import { COMPETE_SECONDS, MODES, PLAYER, SHOW_SECONDS, TICK_SECONDS } from './co
 import { clamp, createRandom, distance, headingTo } from './geometry.js';
 import { CollisionWorld } from './CollisionWorld.js';
 import { NavigationSystem } from './NavigationSystem.js';
-import { FLOORPLAN, findObject, findSeat, zoneAt } from './floorplan.js';
+import { FLOORPLAN, findObject, findSeat, isLockedIn, zoneAt } from './floorplan.js';
 import { COWORKERS, PLAYER_DESKS, findCharacter } from './roster.js';
 import { NEIGHBOURS } from './neighbours.js';
 import { EFFECTS } from './effects.js';
 import { ITEMS } from './items.js';
-import { LINES, fill } from './dialogue.js';
+import { LINES, MOODS, QUICK_MESSAGES } from './dialogue.js';
+import { fill, secondsToSay } from './speech.js';
 import { cleanCommand, movePlayer } from './PlayerMotion.js';
 import { BossAI } from './ai/BossAI.js';
 import { CoworkerAI } from './ai/CoworkerAI.js';
@@ -24,7 +25,9 @@ const CAUGHT_SECONDS = 4.6;
 const CAUGHT_PENALTY = 60;
 const DROP_LIFETIME = 180;
 export const EMOTES = ['wave', 'dance', 'laugh', 'cheer', 'facepalm', 'innocent', 'point', 'highFive'];
-export const QUICK_MESSAGES = ['BOSS IS COMING!', 'DISTRACT HIM!', 'HIDE!', 'GO TO THE PANTRY!', 'I GOT CAUGHT!', 'PRANK READY!', '3, 2, 1, GO!', 'NICE ONE!'];
+/** What a player's character does at each kind of seat. */
+const ANIMATION_AT = { desk: 'type', toilet: 'toiletPhone', urinal: 'urinal', basin: 'wash', dryer: 'dryHands' };
+const UNDRESSING_SECONDS = 1.3;
 
 let sharedWorld = null;
 /** The office never changes, so every session can share one map of what is in the way. */
@@ -304,7 +307,7 @@ export class GameSimulation {
   }
 
   #quickMessage(player, text) {
-    this.speak(player, text, 2.8, 'shout');
+    this.speak(player, text, {}, 'shout');
     this.tellEveryone('chat', { from: player.name, playerId: player.id, text, quick: true });
   }
 
@@ -314,21 +317,25 @@ export class GameSimulation {
     player.emoteUntil = this.time + (name === 'dance' ? 4 : 2.2);
     this.emit('emoted', { playerId: player.id, emote: name });
     this.playSound(`emote:${name}`, player);
+    if (LINES[`emote_${name}`]) this.say(player, `emote_${name}`);
   }
 
   // ===========================================================================
   // Seats, items, objects
   // ===========================================================================
 
+  /** Sit down, or start using another place that only one person uses at a time. */
   sitDown(player, seat) {
     if (!seat || this.seatOccupants.has(seat.id)) return;
     this.seatOccupants.set(seat.id, player.id);
     player.seatId = seat.id;
+    player.satDownAt = this.time;
     player.x = seat.x;
     player.z = seat.z;
     player.yaw = seat.heading;
     player.crouching = false;
-    this.playSound('chair', seat);
+    if (!seat.washroom) this.playSound('chair', seat);
+    if (isLockedIn(player)) this.tell(player, 'hint', { text: 'The door is locked. Nobody can see you in here.' });
     this.emit('satDown', { playerId: player.id, seatId: seat.id });
   }
 
@@ -517,7 +524,7 @@ export class GameSimulation {
   }
 
   announce(player, text) {
-    this.tellEveryone('announcement', { from: player.name, text });
+    this.tellEveryone('announcement', { playerId: player.id, from: player.name, text });
     this.playSound('announcement', findObject('receptionMic'));
     const crowd = this.random.shuffle(this.coworkers.filter((person) => person.isFree)).slice(0, 6);
     crowd.forEach((person, i) => person.start(person.gatherAt(FLOORPLAN.assembly[i * 2], 16)));
@@ -532,7 +539,7 @@ export class GameSimulation {
   }
 
   crossWires(player, person) {
-    this.say(player, `${person.name}! Somebody is looking for you. It sounded important.`);
+    this.say(player, 'playerWires', { name: person.name });
     const first = player.wire && this.coworker(player.wire);
     if (first && first !== person) {
       player.wire = null;
@@ -541,16 +548,31 @@ export class GameSimulation {
       this.awardPoints(player, 40, 'crossed the wires');
     } else {
       player.wire = person.id;
-      person.say('Me? Who? Where? ...I will wait right here.');
-      person.interrupt(person.listenTo(player, 2));
+      person.interrupt(person.listenTo(player, person.say('trickedWait')));
     }
+  }
+
+  /** A player knocks on the door of a cubicle that is not free. */
+  knock(player, person) {
+    this.playSound('knock', player);
+    this.makeSay(person, 'washroomBusy');
+    if (person !== this.boss) return;
+    this.boss.irritation = clamp(this.boss.irritation + 4, 0, 100);
+    this.awardPoints(player, 15, 'knocked on HIS door');
+  }
+
+  /** When the boss leaves his cabin, somebody who sits near the door may warn the others. */
+  warnOffice() {
+    if (!this.random.chance(0.6)) return;
+    const person = this.random.pick(this.coworkers.filter((coworker) => coworker.isFree && distance(coworker, this.boss) < 14));
+    person?.interrupt(person.warnOthers());
   }
 
   blame(player, other) {
     const amount = Math.min(35, player.suspicion);
     this.suspicion.add(player, -amount, null);
     this.suspicion.add(other, amount, `${player.name} blamed you`);
-    this.say(player, `It was ${other.name}! I saw everything!`);
+    this.say(player, 'playerBlame');
     this.tellEveryone('hint', { text: `${player.name} blamed ${other.name}!` });
   }
 
@@ -611,11 +633,23 @@ export class GameSimulation {
 
   /** A line for a player's character. `key` as in Agent.say(). */
   say(player, key, words = {}) {
-    const text = fill(LINES[key] ? this.random.pick(LINES[key]) : key, words);
-    this.speak(player, text, 3, 'talk');
+    return this.speak(player, LINES[key] ? this.random.pick(LINES[key]) : key, words, MOODS[key]);
   }
 
-  speak(person, text, seconds, mood) { this.tellEveryone('speech', { id: person.id, text, seconds, mood }); }
+  /** The same for anybody, whether a player or the computer moves them. */
+  makeSay(person, key) {
+    return this.players.has(person.id) ? this.say(person, key) : person.say(key);
+  }
+
+  /**
+   * Everybody hears a line in the voice of that person.
+   * @returns {number} seconds it takes to say it
+   */
+  speak(person, line, words = {}, mood = 'talk') {
+    this.tellEveryone('speech', { id: person.id, line, words, mood });
+    return secondsToSay(fill(line, words));
+  }
+
   playSound(name, position) { this.tellEveryone('sound', { name, x: position?.x ?? 0, z: position?.z ?? 0 }); }
   tell(player, type, data) { if (player) this.outbox.push({ to: player.id, type, ...data }); }
   tellEveryone(type, data) { this.outbox.push({ to: null, type, ...data }); }
@@ -712,7 +746,8 @@ export class GameSimulation {
     if (this.isCaught(player)) return 'caught';
     if (player.busy) return player.seatId ? 'talkSit' : player.crouching ? 'crouchReach' : 'reach';
     if (player.emoteUntil > this.time) return `emote_${player.emoteName}`;
-    if (player.seatId) return findSeat(player.seatId).kind === 'desk' ? 'type' : 'sit';
+    if (isLockedIn(player) && this.time - player.satDownAt < UNDRESSING_SECONDS) return 'pantsDown';
+    if (player.seatId) return ANIMATION_AT[findSeat(player.seatId).kind] ?? 'sit';
     const moving = this.time - (player.lastMoveAt ?? -1) < 0.18 && player.movingAs;
     if (moving) return player.movingAs;
     return player.crouching ? 'crouch' : 'idle';

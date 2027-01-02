@@ -1,5 +1,6 @@
 import { BOSS_SENSES, COWORKER_SENSES } from './constants.js';
 import { clamp, distance, headingTo, wrapAngle } from './geometry.js';
+import { isLockedIn, sayPlace } from './floorplan.js';
 import { ITEMS } from './items.js';
 
 const WARNING_LEVEL = 45;
@@ -54,7 +55,7 @@ export class SuspicionSystem {
   /** What is odd about this player right now? Null when everything looks normal. */
   currentAct(player) {
     const place = this.sim.zoneOf(player);
-    const placeName = place?.name ?? 'office';
+    const placeName = sayPlace(place);
     const busy = player.busy;
     if (busy && busy.action.suspicion > 0) {
       return { level: busy.action.suspicion, label: busy.action.label, key: `busy-${busy.startedAt}`, place: placeName };
@@ -72,6 +73,7 @@ export class SuspicionSystem {
 
   /** Can this observer see this player? */
   canSee(observer, player, senses, attention = 1) {
+    if (isLockedIn(observer) || isLockedIn(player)) return false;
     const gap = distance(observer, player);
     let range = senses.viewDistance * Math.min(1.25, 0.6 + attention * 0.4);
     if (player.crouching) range *= 0.55;
@@ -111,7 +113,7 @@ export class SuspicionSystem {
       const closeness = clamp(1.45 - distance(boss, player) / BOSS_SENSES.viewDistance, 0.45, 1.4);
       const memory = 1 + record.offences * 0.12 + boss.wariness / 150;
       record.level += act.level * 24 * attention * closeness * memory * difficulty * dt;
-      if (act.label === 'running' && this.sim.time - boss.lastSpoke > 8) boss.say('bossRunning', {}, { mood: 'angry' });
+      if (act.label === 'running' && this.sim.time - boss.lastSpoke > 8) boss.say('bossRunning');
       if (record.level > WARNING_LEVEL && !record.warned) {
         record.warned = true;
         boss.growSuspicious(player);

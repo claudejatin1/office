@@ -37,3 +37,6 @@ export const COMPANIES = [
 ];
 
 export const findCompany = (unit) => COMPANIES.find((company) => company.unit === unit) ?? null;
+
+/** What somebody from this company says when you meet them for the first time. */
+export const introductionOf = (company) => `Hi! ${company.name}. ${company.does}`;

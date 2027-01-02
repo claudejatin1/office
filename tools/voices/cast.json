@@ -1,0 +1,40 @@
+{
+  "boss": {
+    "timbre": { "bm_lewis": 4, "am_onyx": 3, "hm_omega": 3 }, "rhythm": { "bm_lewis": 5, "hm_omega": 5 }, "pace": 1.0, "size": 1.04,
+    "angry": { "rhythm": { "bm_fable": 6, "hm_omega": 4 }, "pace": 1.06, "size": 1.0 }
+  },
+  "peon":      { "timbre": { "hm_psi": 6, "em_santa": 4 },       "rhythm": { "hm_psi": 1 },                     "pace": 0.94, "size": 1.00 },
+  "hr":        { "timbre": { "bf_emma": 6, "hf_beta": 4 },       "rhythm": { "bf_emma": 5, "hf_beta": 5 },      "pace": 1.02, "size": 1.04 },
+
+  "arvind":    { "timbre": { "bm_lewis": 5, "hm_omega": 5 },     "rhythm": { "hm_omega": 5, "bm_lewis": 5 },    "pace": 1.00, "size": 0.97 },
+  "rosy":      { "timbre": { "af_bella": 6, "hf_alpha": 4 },     "rhythm": { "af_bella": 5, "hf_alpha": 5 },    "pace": 1.08, "size": 0.95 },
+  "bunty":     { "timbre": { "am_echo": 6, "hm_psi": 4 },        "rhythm": { "am_echo": 6, "hm_psi": 4 },       "pace": 0.92, "size": 1.05 },
+  "kavya":     { "timbre": { "af_kore": 6, "hf_beta": 4 },       "rhythm": { "af_kore": 5, "hf_beta": 5 },      "pace": 1.12, "size": 0.98 },
+  "harish":    { "timbre": { "am_onyx": 6, "hm_psi": 4 },        "rhythm": { "am_onyx": 7, "hm_psi": 3 },       "pace": 0.88, "size": 1.04 },
+  "joy":       { "timbre": { "am_puck": 6, "hm_omega": 4 },      "rhythm": { "bm_fable": 4, "am_puck": 3, "hm_omega": 3 }, "pace": 1.06, "size": 0.94 },
+  "nitin":     { "timbre": { "am_liam": 6, "hm_omega": 4 },      "rhythm": { "am_eric": 5, "hm_psi": 5 },       "pace": 1.12, "size": 0.88 },
+  "usha":      { "timbre": { "bf_isabella": 5, "hf_beta": 5 },   "rhythm": { "hf_beta": 1 },                    "pace": 0.94, "size": 1.14 },
+  "rehan":     { "timbre": { "am_michael": 6, "hm_omega": 4 },   "rhythm": { "am_michael": 7, "hm_omega": 3 },  "pace": 1.08, "size": 1.03 },
+  "tara":      { "timbre": { "af_heart": 6, "hf_alpha": 4 },     "rhythm": { "af_heart": 5, "hf_alpha": 5 },    "pace": 1.02, "size": 0.93 },
+
+  "aman":      { "timbre": { "am_fenrir": 6, "hm_psi": 4 },      "rhythm": { "am_fenrir": 5, "hm_psi": 5 },     "pace": 1.05, "size": 0.97 },
+  "zoya":      { "timbre": { "af_sky": 6, "hf_beta": 4 },        "rhythm": { "af_sky": 5, "hf_beta": 5 },       "pace": 1.04, "size": 0.99 },
+  "dev":       { "timbre": { "bm_fable": 6, "hm_psi": 4 },       "rhythm": { "bm_fable": 5, "hm_psi": 5 },      "pace": 1.05, "size": 0.99 },
+  "meera":     { "timbre": { "af_aoede": 6, "hf_alpha": 4 },     "rhythm": { "af_aoede": 5, "hf_alpha": 5 },    "pace": 1.00, "size": 1.04 },
+  "kabir":     { "timbre": { "im_nicola": 4, "hm_omega": 6 },    "rhythm": { "im_nicola": 6, "hm_omega": 4 },   "pace": 1.02, "size": 1.06 },
+  "nisha":     { "timbre": { "bf_lily": 6, "hf_alpha": 4 },      "rhythm": { "bf_lily": 5, "hf_alpha": 5 },     "pace": 1.04, "size": 0.90 },
+  "sam":       { "timbre": { "am_eric": 5, "hm_psi": 5 },        "rhythm": { "hm_psi": 1 },                     "pace": 1.03, "size": 0.95 },
+  "riya":      { "timbre": { "af_sarah": 6, "hf_beta": 4 },      "rhythm": { "af_sarah": 5, "hf_beta": 5 },     "pace": 1.05, "size": 1.00 },
+
+  "reception": { "timbre": { "ff_siwis": 5, "hf_alpha": 5 },     "rhythm": { "hf_alpha": 1 },                   "pace": 1.02, "size": 1.00 },
+  "guard":     { "timbre": { "bm_daniel": 4, "am_adam": 3, "hm_psi": 3 }, "rhythm": { "am_onyx": 5, "hm_psi": 5 }, "pace": 0.96, "size": 1.14 },
+  "cleaner":   { "timbre": { "af_nova": 6, "hf_beta": 4 },       "rhythm": { "hf_beta": 1 },                    "pace": 1.00, "size": 1.08 },
+  "courier":   { "timbre": { "pm_alex": 5, "hm_psi": 5 },        "rhythm": { "hm_psi": 1 },                     "pace": 1.18, "size": 0.90 },
+
+  "woman1":    { "timbre": { "hf_alpha": 1 },                    "rhythm": { "hf_alpha": 1 },                   "pace": 1.02, "size": 1.00 },
+  "woman2":    { "timbre": { "hf_beta": 7, "af_alloy": 3 },      "rhythm": { "hf_beta": 1 },                    "pace": 1.02, "size": 1.00 },
+  "woman3":    { "timbre": { "pf_dora": 5, "hf_alpha": 5 },      "rhythm": { "hf_alpha": 1 },                   "pace": 1.00, "size": 0.95 },
+  "man1":      { "timbre": { "hm_omega": 1 },                    "rhythm": { "hm_omega": 1 },                   "pace": 1.02, "size": 1.00 },
+  "man2":      { "timbre": { "hm_psi": 1 },                      "rhythm": { "hm_psi": 1 },                     "pace": 1.02, "size": 0.93 },
+  "man3":      { "timbre": { "bm_george": 5, "hm_omega": 5 },    "rhythm": { "bm_lewis": 5, "hm_omega": 5 },    "pace": 1.00, "size": 1.06 }
+}

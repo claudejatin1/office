@@ -209,7 +209,7 @@ export class InteractionManager {
       // Shankar
       case 'misdirect': {
         const friend = 'harish';
-        sim.say(player, `Shankar bhai, serve ${sim.coworker(friend).name} first today!`);
+        sim.say(player, 'playerMisdirect', { name: sim.coworker(friend).name });
         person.misdirect(friend);
         break;
       }
@@ -223,14 +223,14 @@ export class InteractionManager {
         break;
       }
       case 'rumour':
-        sim.say(player, 'Psst! I heard the boss sings in the lift. In Italian.');
-        person.say('trickedNews', {}, { mood: 'happy' });
+        sim.say(player, 'playerNews');
+        person.say('trickedNews');
         person.hearRumour('singing-boss');
         sim.emit('rumourSpread', { rumour: 'singing-boss', npcId: person.id });
         person.start(person.spreadGossip());
         break;
       case 'tour':
-        sim.say(player, 'Come, I will show you around! Totally official tour.');
+        sim.say(player, 'playerTour');
         sim.startTour(player, person);
         break;
       case 'wires':
@@ -256,6 +256,10 @@ export class InteractionManager {
         sim.emote(person, 'highFive');
         sim.playSound('clap', player);
         break;
+      // Anybody behind a locked door
+      case 'knock':
+        sim.knock(player, person);
+        break;
       case 'blame':
         sim.blame(player, person);
         break;
@@ -274,8 +278,8 @@ export class InteractionManager {
     if (person.kind === 'hr') { person.say('hrTalk'); return; }
     if (person.kind === 'neighbour') { person.greet(player); return; }
     person.befriend(player, 14);
-    person.say(person.id === 'usha' || person.friendshipWith(player) > 40 ? 'hint' : 'chatReply', words);
-    person.interrupt(person.listenTo(player, 2.5));
+    const seconds = person.say(person.id === 'usha' || person.friendshipWith(player) > 40 ? 'hint' : 'chatReply', words);
+    person.interrupt(person.listenTo(player, seconds));
   }
 }
 

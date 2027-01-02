@@ -26,6 +26,25 @@ export const SOUNDS = {
   crash: { reach: 24, play: (s, out) => { s.noise(out, { filter: 'highpass', from: 1800, length: 0.4, volume: 0.3 }); for (const [f, d] of [[2600, 0], [3400, 0.06], [2100, 0.13], [2900, 0.2]]) s.tone(out, { from: f, length: 0.16, volume: 0.1, delay: d }); } },
 
   // ---- Pantry and washrooms --------------------------------------------------------------------------
+  lock: { reach: 9, play: (s, out) => { s.noise(out, { from: 1900, length: 0.03, volume: 0.3, quality: 3 }); s.noise(out, { from: 1200, length: 0.04, volume: 0.35, quality: 3, delay: 0.09 }); } },
+  cubicleDoor: { reach: 9, play: (s, out) => { s.noise(out, { from: 700, length: 0.07, volume: 0.2 }); s.tone(out, { from: 320, to: 410, length: 0.28, volume: 0.02, type: 'sawtooth', delay: 0.05 }); } },
+  knock: { play: (s, out) => { for (const d of [0, 0.2, 0.38]) { s.tone(out, { from: 210, to: 110, length: 0.09, volume: 0.45, delay: d }); s.noise(out, { from: 800, length: 0.04, volume: 0.28, delay: d }); } } },
+  zip: { reach: 6, play: (s, out) => s.noise(out, { from: 1800, to: 5200, length: 0.24, volume: 0.13, quality: 2.5, attack: 0.03 }) },
+  flush: { reach: 16, play: (s, out) => {
+    s.noise(out, { from: 900, length: 0.05, volume: 0.3 });
+    s.noise(out, { filter: 'lowpass', from: 2600, to: 420, length: 2.7, volume: 0.5, attack: 0.18, delay: 0.05 });
+    s.noise(out, { from: 1500, to: 600, length: 2.2, volume: 0.22, quality: 1.4, attack: 0.25, delay: 0.1 });
+    for (let i = 0; i < 6; i++) s.tone(out, { from: 150 + Math.random() * 60, to: 90, length: 0.16, volume: 0.1, delay: 1.9 + i * 0.17 });
+    s.noise(out, { from: 3600, length: 2.4, volume: 0.05, attack: 0.5, delay: 2.2 });
+  } },
+  trickle: { reach: 5, play: (s, out) => s.noise(out, { from: 2700, to: 2300, length: 1.5, volume: 0.05, quality: 1.6, attack: 0.15 }) },
+  warmAir: { reach: 12, play: (s, out) => { s.noise(out, { filter: 'lowpass', from: 1500, length: 1.35, volume: 0.28, attack: 0.16 }); s.tone(out, { from: 212, length: 1.3, volume: 0.02, type: 'sawtooth', attack: 0.15 }); } },
+  /** Somebody whistles a tune that nobody knows. */
+  whistle: { reach: 9, play: (s, out) => [[1318, 0.16], [1568, 0.16], [1760, 0.34], [1568, 0.17], [1318, 0.17], [1174, 0.42], [1318, 0.18], [1174, 0.18], [1046, 0.5]].reduce((at, [pitch, length]) => {
+    s.tone(out, { from: pitch * 0.97, to: pitch, length: length * 1.15, volume: 0.07, vibrato: [5.5, 9], attack: 0.03, delay: at });
+    s.noise(out, { from: pitch * 2, length, volume: 0.012, quality: 4, delay: at });
+    return at + length;
+  }, 0) },
   tap: { play: (s, out) => s.noise(out, { from: 2300, length: 1.5, volume: 0.1, quality: 0.6, attack: 0.1 }) },
   kettle: { play: (s, out) => { s.noise(out, { from: 900, to: 2600, length: 1.3, volume: 0.09, attack: 0.3 }); s.tone(out, { from: 1300, to: 1900, length: 1.1, volume: 0.05, delay: 0.3, attack: 0.3 }); } },
   cup: { play: clink },

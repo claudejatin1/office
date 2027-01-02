@@ -58,7 +58,7 @@ export class ShowCamera {
   start(star, { partner = null, object = null, others = [], beat = 0 } = {}) {
     Object.assign(this, { star, partner, others, beat, time: 0, turnAmount: 0, headHeight: null });
     const seat = star.seatId ? findSeat(star.seatId) : null;
-    this.isSeated = Boolean(seat);
+    this.isSeated = Boolean(seat) && !seat.isStanding;
     Object.assign(this.anchor, { x: (seat ?? star).x, z: (seat ?? star).z });
     Object.assign(this.aim, this.#target());
 

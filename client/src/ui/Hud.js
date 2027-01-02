@@ -3,7 +3,8 @@ import { MODES, STRIKES_ALLOWED } from '../../../shared/constants.js';
 import { findObject, findSeat, zoneAt } from '../../../shared/floorplan.js';
 import { OBJECT_TYPES } from '../../../shared/objects.js';
 import { ITEMS } from '../../../shared/items.js';
-import { EMOTES, QUICK_MESSAGES } from '../../../shared/GameSimulation.js';
+import { EMOTES } from '../../../shared/GameSimulation.js';
+import { QUICK_MESSAGES } from '../../../shared/dialogue.js';
 import { clockText, el, setText } from './dom.js';
 import { icon } from './icons.js';
 import { iconButton } from './parts.js';
@@ -12,7 +13,7 @@ import { MAX_CHAT_LENGTH } from '../../../shared/protocol.js';
 const BOSS_STATES = {
   arriving: 'Arriving', working: 'At his computer', phone: 'On the phone', reading: 'Reading files', relaxing: 'Taking a break', drinking: 'Having tea',
   walking: 'Walking', patrol: 'Checking on people', talking: 'Talking', investigating: 'Heard something!', searching: 'Looking for you!',
-  listening: 'Listening', scolding: 'Scolding', meeting: 'In a meeting',
+  listening: 'Listening', scolding: 'Scolding', meeting: 'In a meeting', washroom: 'In the washroom',
 };
 const EMOTE_NAMES = { wave: 'Wave', dance: 'Dance', laugh: 'Laugh', cheer: 'Cheer', facepalm: 'Facepalm', innocent: 'Look innocent', point: 'Point', highFive: 'High five' };
 /** More actions than this open a list instead. */

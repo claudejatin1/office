@@ -1,8 +1,10 @@
 import { AGENT } from '../constants.js';
 import { clamp, distance } from '../geometry.js';
 import { FLOORPLAN, findSeat } from '../floorplan.js';
-import { CONVERSATIONS } from '../dialogue.js';
+import { CONFUSION, CONVERSATIONS } from '../dialogue.js';
+import { PAUSE, secondsToSay } from '../speech.js';
 import { Agent } from './Agent.js';
+import { visitWashroom } from './washroom.js';
 
 const { spots } = FLOORPLAN;
 
@@ -29,7 +31,7 @@ export class CoworkerAI extends Agent {
 
   /** Not in the middle of something important. */
   get isFree() {
-    return !this.report && !this.touring && this.scripts.length <= 1 && this.state !== 'event';
+    return !this.report && !this.touring && this.scripts.length <= 1 && !['event', 'washroom'].includes(this.state);
   }
 
   friendshipWith(player) {
@@ -61,8 +63,7 @@ export class CoworkerAI extends Agent {
     this.lastActivity ??= 'work';
     const seated = yield* this.sitAt(this.desk);
     if (!seated) {
-      this.say('That is my chair! I have the cushion receipt!');
-      yield* this.wait(4, 'confused');
+      yield* this.wait(this.say('ownChair') + 1, 'confused');
       return;
     }
     yield* this.wait(1, 'type');
@@ -110,11 +111,11 @@ export class CoworkerAI extends Agent {
       return;
     }
     if (reaction === 'panic') {
-      this.say('witness_panic', words, { mood: 'scared' });
+      this.say('witness_panic', words);
       this.sim.makeNoise({ x: this.x, z: this.z, radius: 12, kind: 'scream', source: this.id });
       this.interrupt(this.wait(2.6, 'panic'));
     } else if (reaction === 'report') {
-      this.say('witness_report', words, { mood: 'angry' });
+      this.say('witness_report', words);
       this.start(this.reportToBoss(player, act));
     } else if (reaction === 'gossip') {
       this.say('witness_gossip', words);
@@ -137,9 +138,9 @@ export class CoworkerAI extends Agent {
       );
       if (reached && boss.state !== 'scolding') {
         yield* this.face(boss);
-        this.say('reportToBoss', { name: player.name, place: act.place }, { mood: 'angry' });
+        const seconds = this.say('reportToBoss', { name: player.name, place: act.place });
         this.sim.emit('reportDelivered', { npcId: this.id, playerId: player.id });
-        yield* this.wait(2.2, 'talk');
+        yield* this.wait(seconds, 'talk');
         if (this.sim.playerById(player.id)) {
           this.sim.suspicion.add(player, 30, 'a coworker told on you');
           boss.receiveReport(player, where);
@@ -160,7 +161,7 @@ export class CoworkerAI extends Agent {
   }
 
   *enjoyBribe(wasReporting) {
-    this.say(wasReporting ? 'reportStopped' : 'bribeThanks', {}, { mood: 'happy' });
+    this.say(wasReporting ? 'reportStopped' : 'bribeThanks');
     yield* this.wait(3, this.seat ? 'drinkSit' : 'drink');
   }
 
@@ -187,6 +188,12 @@ export class CoworkerAI extends Agent {
     this.rumours.add(rumourId);
   }
 
+  /** The boss has just left his cabin. */
+  *warnOthers() {
+    yield* this.wait(1.5);
+    yield* this.wait(this.say('bossComing'), this.seat ? 'talkSit' : 'talk');
+  }
+
   // ---- Talking to colleagues ---------------------------------------------------------------------
 
   *talkWith(friend) {
@@ -196,12 +203,7 @@ export class CoworkerAI extends Agent {
     if (!arrived || !friend.isFree || distance(this, friend) > 2.4) return;
     yield* this.face(friend);
     const talk = this.sim.random.pick(CONVERSATIONS);
-    friend.interrupt(friend.listenTo(this, talk.length * 2.9));
-    for (let line = 0; line < talk.length; line++) {
-      const speaker = line % 2 === 0 ? this : friend;
-      speaker.say(talk[line], {}, { seconds: 2.7 });
-      yield* this.wait(2.8, line % 2 === 0 ? 'talk' : 'listen');
-    }
+    yield* this.#takeTurns(friend, talk);
     for (const rumour of this.rumours) {
       if (!friend.rumours.has(rumour)) {
         friend.hearRumour(rumour);
@@ -210,24 +212,27 @@ export class CoworkerAI extends Agent {
     }
   }
 
+  /** A talk in which the lines alternate. Nobody speaks before the other one has finished. */
+  *#takeTurns(friend, lines) {
+    friend.interrupt(friend.listenTo(this, lines.reduce((sum, line) => sum + secondsToSay(line) + PAUSE.people, 0)));
+    for (const [index, line] of lines.entries()) {
+      const isMyTurn = index % 2 === 0;
+      yield* this.wait((isMyTurn ? this : friend).say(line) + PAUSE.people, isMyTurn ? 'talk' : 'listen');
+    }
+  }
+
   /** Two colleagues who both think the other one was looking for them. */
   *meetInConfusion(friend) {
     yield* this.chase(() => friend, { near: 1.2, seconds: 20, anim: 'walk', speed: AGENT.walkSpeed * 1.1 });
     yield* this.face(friend);
-    friend.interrupt(friend.listenTo(this, 9));
-    for (const [speaker, line] of [
-      [this, 'You were looking for me?'], [friend, 'No, YOU were looking for me.'], [this, 'Why would I look for me?'], [friend, 'I will send you a calendar invite about this.'],
-    ]) {
-      speaker.say(line, {}, { seconds: 2.4 });
-      yield* this.wait(2.4, 'talk');
-    }
+    yield* this.#takeTurns(friend, CONFUSION);
     this.sim.emit('wiresCrossed', { npcId: this.id });
   }
 
   /** Follow a player who offered a tour. */
   *followGuide(guide, seconds) {
     this.touring = true;
-    this.say('A tour! Finally somebody explains something!', {}, { mood: 'happy' });
+    this.say('tourStart');
     const end = this.sim.time + seconds;
     let lostFor = 0;
     try {
@@ -286,13 +291,7 @@ const ACTIVITIES = {
   },
 
   *washroom() {
-    const prefix = this.profile.washroom;
-    const stall = this.sim.random.pick([`${prefix}StallA`, `${prefix}StallB`]);
-    yield* this.walkTo(spots[stall]);
-    yield* this.wait(this.sim.random.range(5, 8), 'idle');
-    yield* this.walkTo(spots[this.sim.random.pick([`${prefix}SinkA`, `${prefix}SinkB`])]);
-    this.sim.playSound('tap', this);
-    yield* this.wait(3, 'wash');
+    yield* visitWashroom(this);
   },
 
   *print() {
@@ -364,7 +363,6 @@ const ACTIVITIES = {
     const reached = yield* this.chase(() => (boss.isInCabin ? spots.bossVisitor : boss), { near: 1.4, seconds: 14, anim: 'walk', speed: AGENT.walkSpeed });
     if (!reached) return;
     yield* this.face(boss);
-    this.say('impress');
-    yield* this.wait(3.2, 'talk');
+    yield* this.wait(this.say('impress'), 'talk');
   },
 };

@@ -197,9 +197,15 @@ export const ANIMATIONS = {
     p.bend(0.3, 0.2);
   },
   wash(p, t) {
+    // Palms first, then the back of each hand, like on the poster.
+    const rub = wave(t, 11, 0.09);
+    const over = wave(t, 1.3, 0.16);
     p.bend(0.26, 0.12);
-    p.arm('L', 0.9 + wave(t, 9, 0.08), 0, 0.85).foldIn('L', 0.4).arm('R', 0.9 - wave(t, 9, 0.08), 0, 0.85).foldIn('R', 0.4);
-    p.head(0.3);
+    p.arm('L', 0.9 + rub + over, 0, 0.82).foldIn('L', 0.42).arm('R', 0.9 - rub - over, 0, 0.82).foldIn('R', 0.42);
+    p.wrist('L', -0.15, 0, rub * 2).wrist('R', -0.15, 0, rub * 2);
+    p.head(0.34, wave(t, 0.8, 0.08));
+    p.face({ y: -0.6, smile: 0.4 });
+    p.canHold = false;
   },
   write(p, t) {
     p.arm('R', 1.5 + wave(t, 5, 0.12), 0.05, 0.75 + wave(t, 7, 0.12)).wrist('R', wave(t, 9, 0.2));
@@ -223,6 +229,148 @@ export const ANIMATIONS = {
     p.bend(0, 0, wave(t, 0.9, 0.35));
     p.head(0, wave(t, 0.8, 0.45));
     p.face({ brows: 0.3 });
+  },
+
+  // ---- In the washroom ---------------------------------------------------------------------------------
+  knock(p, t) {
+    const hit = pulse(t, 9);
+    p.arm('R', 1.5 + hit * 0.16, 0.06, 1.25 - hit * 0.3).arm('L', 0.05, 0.1, 0.2);
+    p.head(-0.02, -0.15, -0.14);
+    p.face({ brows: 0.5, smile: 0.1 });
+  },
+  /** Waiting for a free cubicle. Urgently. */
+  holdIt(p, t) {
+    const hop = abs(sin(t * 7));
+    p.squat(0.07 + hop * 0.02, -0.07);
+    p.sway = sin(t * 7) * 0.02;
+    p.bend(0.22, 0.06, sin(t * 7) * 0.16);
+    p.arms(0.3, 0.02, 1.0).foldIn('L', 0.62).foldIn('R', 0.62);
+    p.head(-0.14, sin(t * 2.3) * 0.3);
+    p.face({ brows: 0.95, lids: 0, smile: -0.8, mouth: 0.14 });
+    p.canHold = false;
+  },
+  /** In front of the toilet: open the belt, then push everything down. */
+  pantsDown(p, t) {
+    const down = ease((t - 0.3) * 2.4) * (1 - ease((t - 0.95) * 3));
+    p.squat(0.03 + down * 0.14, 0.03);
+    p.push = 0.44;
+    p.bend(0.08 + down * 0.72, 0.05 + down * 0.3);
+    p.arms(0.12 + down * 0.75, 0.16 - down * 0.06, 1.2 - down * 0.95).foldIn('L', 0.6 * (1 - down)).foldIn('R', 0.6 * (1 - down));
+    p.head(0.34 - down * 0.2);
+    p.face({ y: -0.7, smile: 0.1 });
+    p.canHold = false;
+  },
+  pantsUp(p, t) {
+    const down = 1 - ease((t - 0.15) * 2.2);
+    // A little hop, and everything sits where it belongs.
+    p.squat(0.03 + down * 0.14, 0.03);
+    p.lift += t > 0.6 ? pulse(t - 0.6, 7) * 0.03 : 0;
+    p.push = 0.44;
+    p.bend(0.06 + down * 0.74, 0.04 + down * 0.3);
+    p.arms(0.1 + down * 0.77, 0.16 - down * 0.06, 1.2 - down * 0.95).foldIn('L', 0.6 * (1 - down)).foldIn('R', 0.6 * (1 - down));
+    p.head(0.3 - down * 0.15);
+    p.face({ y: -0.6, smile: 0.7, lids: 0.25 });
+    p.canHold = false;
+  },
+  /** Elbows on the knees, and now and then it needs all of one's strength. */
+  toilet(p, t) {
+    const push = pulse(t, 1.5);
+    onTheToilet(p, 0.4 + push * 0.08);
+    p.arms(0.55 + push * 0.12, 0.13, 0.95 + push * 0.5).foldIn('L', 0.38).foldIn('R', 0.38);
+    p.wrist('L', 0.5 * push).wrist('R', 0.5 * push);
+    p.head(0.05 + wave(t, 24, 0.02 * push));
+    p.face({ lids: 0.12 + push * 0.9, brows: 0.2 - push * 1.1, smile: -0.1 - push * 0.7 });
+  },
+  toiletPhone(p, t) {
+    onTheToilet(p, 0.3);
+    p.arm('R', 0.72, 0.06, 1.38).foldIn('R', 0.3).arm('L', 0.72, 0.08, 1.28).foldIn('L', 0.5);
+    // The thumb scrolls.
+    p.wrist('R', -0.5, 0, 0).wrist('L', -0.2 + pulse(t, 2.6) * 0.25);
+    p.head(0.26 + wave(t, 0.7, 0.03), -0.05);
+    p.face({ y: -0.6, x: wave(t, 2.6, 0.25), smile: 0.5 + wave(t, 0.5, 0.4), brows: 0.15 });
+  },
+  toiletThink(p, t) {
+    onTheToilet(p, 0.36);
+    p.arm('R', 0.86, 0.02, 2.05).foldIn('R', 0.32).arm('L', 0.5, 0.08, 0.95).foldIn('L', 0.75);
+    p.head(-0.1 + wave(t, 0.9, 0.03), wave(t, 0.5, 0.2), 0.12);
+    p.face({ brows: 0.4, smile: 0, x: wave(t, 0.5, 0.6), y: 0.7 });
+  },
+  /** The roll hangs on the wall on the left. */
+  toiletPaper(p, t) {
+    const pull = pulse(t, 6);
+    onTheToilet(p, 0.16);
+    p.bend(0.16, 0.08, 0.35);
+    p.arm('L', 0.62 - pull * 0.15, 0.62 - pull * 0.22, 0.35 + pull * 0.55).arm('R', 0.5, 0.1, 0.9).foldIn('R', 0.4);
+    p.head(0.12, 0.6);
+    p.face({ smile: 0.3, brows: 0.2 });
+  },
+  flushToilet(p, t) {
+    const down = ease((t - 0.35) * 3);
+    p.bend(0.12 + down * 0.3, 0.06 + down * 0.1);
+    p.arm('R', 0.3 + down * 0.85, 0.06, 0.25).arm('L', 0.05, 0.12, 0.25);
+    p.head(0.28);
+    p.face({ y: -0.6, smile: 0.6 });
+  },
+  /** With the back to the room, looking at nothing in particular. */
+  urinal(p, t, who) {
+    p.leg('L', 0.02, 0.05, 0.08).leg('R', 0.02, 0.05, 0.08);
+    p.sway = wave(t, 1.1, 0.012, who.seed);
+    p.bend(-0.05, -0.02);
+    p.arms(0.1, 0.07, 0.95).foldIn('L', 0.52).foldIn('R', 0.52);
+    p.head(-0.2 + wave(t, 0.5, 0.1), wave(t, 0.7, 0.22, who.seed));
+    p.face({ smile: 0, mouth: 0.25, brows: 0.6, y: 0.7, x: wave(t, 0.9, 0.5) });
+    p.canHold = false;
+  },
+  shakeOff(p, t, who) {
+    ANIMATIONS.urinal(p, t, who);
+    p.squat(0.035 + abs(wave(t, 13, 0.02)), 0.1);
+    p.head(0.18);
+    p.face({ lids: 0.5, smile: 0.6, mouth: 0 });
+  },
+  flush(p, t) {
+    p.arm('R', 1.35 + pulse(t, 4) * 0.12, 0.04, 0.35).arm('L', 0.05, 0.1, 0.2);
+    p.head(0.08);
+    p.face({ smile: 0.6 });
+  },
+  soap(p, t) {
+    p.bend(0.2, 0.1);
+    p.arm('R', 1.0 - pulse(t, 7) * 0.1, 0.3, 0.5).arm('L', 0.85, -0.02, 0.85).foldIn('L', 0.62);
+    p.wrist('R', 0.5).wrist('L', -0.4);
+    p.head(0.34, -0.2);
+    p.face({ y: -0.6 });
+    p.canHold = false;
+  },
+  /** First the hair, then two fingers for that good-looking person in the mirror. */
+  groom(p, t) {
+    if (t < 1.7) {
+      p.arm('R', 2.3 + wave(t, 5.5, 0.14), 0.3, 1.75 + wave(t, 5.5, 0.28)).foldIn('R', 0.25).arm('L', 0.5, 0.1, 0.85);
+      p.head(-0.02, wave(t, 2.4, 0.3), 0.14);
+      p.face({ smile: 0.5, brows: 0.4 });
+    } else {
+      p.arms(1.05, 0.12, 0.75 - pulse(t, 6) * 0.15);
+      p.bend(-0.06, -0.04);
+      p.head(-0.06, 0.08, -0.14);
+      p.face({ smile: 1, brows: 0.7, lids: 0.25 });
+    }
+    p.canHold = false;
+  },
+  dryHands(p, t) {
+    const rub = wave(t, 10, 0.1);
+    p.bend(0.14, 0.06);
+    p.arm('L', 0.95 + rub, 0, 0.8).foldIn('L', 0.48).arm('R', 0.95 - rub, 0, 0.8).foldIn('R', 0.48);
+    p.wrist('L', -0.3 + rub * 3).wrist('R', -0.3 - rub * 3);
+    p.head(0.2, wave(t, 0.9, 0.2));
+    p.face({ smile: 0.6, lids: 0.3 });
+    p.canHold = false;
+  },
+  /** All dryers are taken, so the trousers have to do. */
+  wipeHands(p, t) {
+    const wipe = wave(t, 9, 0.24);
+    p.bend(0.1, 0.03);
+    p.arm('L', 0.1 + wipe, 0.1, 0.3).arm('R', 0.1 - wipe, 0.1, 0.3);
+    p.head(0.2, 0.1);
+    p.face({ y: -0.4, smile: 0.4 });
+    p.canHold = false;
   },
 
   // ---- Moods ----------------------------------------------------------------------------------------------
@@ -391,7 +539,18 @@ export const ANIMATIONS = {
   },
 };
 
+/** Sitting there takes a little more bend than on a chair, with the heels up. */
+function onTheToilet(p, lean) {
+  p.bend(lean, lean * 0.45);
+  p.leg('L', 1.36, 1.5, 0.13).leg('R', 1.36, 1.5, 0.13);
+  p.canHold = false;
+}
+
+/** Animations during which the trousers are down, and those that are done standing although the seat is taken. */
+export const ON_THE_TOILET = new Set(['toilet', 'toiletPhone', 'toiletThink', 'toiletPaper']);
+export const STANDS_UP = new Set(['pantsDown', 'pantsUp', 'flushToilet']);
+
 /** Things that appear in a hand during an animation. */
-export const ANIMATION_PROPS = { phone: 'mobile', phoneWalk: 'mobile', phoneSit: 'receiver', read: 'document', drink: 'tea', drinkSit: 'tea', write: 'marker', mop: 'mop' };
+export const ANIMATION_PROPS = { phone: 'mobile', phoneWalk: 'mobile', toiletPhone: 'mobile', phoneSit: 'receiver', read: 'document', drink: 'tea', drinkSit: 'tea', write: 'marker', mop: 'mop' };
 /** Animations that move the legs by the distance walked: metres per full cycle. */
 export const STRIDE_METRES = { walk: 1.3, phoneWalk: 1.15, run: 2.1, sneak: 1.05 };

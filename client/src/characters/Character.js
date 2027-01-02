@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BONE_NAMES, HEAD_SCALE, SKELETON, createBody } from './CharacterFactory.js';
-import { ANIMATIONS, ANIMATION_PROPS, STRIDE_METRES, seated, standing } from './animations.js';
+import { ANIMATIONS, ANIMATION_PROPS, ON_THE_TOILET, STANDS_UP, STRIDE_METRES, seated, standing } from './animations.js';
 import { BODY_JOINTS, Pose } from './Pose.js';
 
 const upright = new THREE.Quaternion();
@@ -9,6 +9,8 @@ const TWO_PI = Math.PI * 2;
 /** Items that follow the hand. Everything else is kept upright, so nothing is spilled. */
 const FOLLOWS_HAND = new Set(['mobile', 'receiver', 'marker', 'bossPen']);
 const AT_THE_EAR = new Set(['mobile', 'receiver']);
+/** Seconds after which the trousers have slipped down, or are up again. */
+const UNDRESSED_AFTER = 0.55;
 
 /** One visible person: body, skeleton, expression and whatever they carry. */
 export class Character {
@@ -28,7 +30,10 @@ export class Character {
       this.bones[name] = bone;
       if (parent) this.bones[parent].add(bone);
     }
-    this.mesh = new THREE.SkinnedMesh(createBody(id, look, quality.detail), materials.get('person'));
+    this.clothed = createBody(id, look, quality.detail);
+    /** Made when it is needed. Skirts simply stay on. */
+    this.undress = () => (look.bottom.toLowerCase().includes('skirt') ? this.clothed : createBody(`${id} lowered`, { ...look, bottom: 'lowered' }, quality.detail));
+    this.mesh = new THREE.SkinnedMesh(this.clothed, materials.get('person'));
     this.mesh.castShadow = quality.shadows > 0;
     this.mesh.receiveShadow = quality.shadows > 0;
     this.mesh.add(this.bones.root);
@@ -68,7 +73,7 @@ export class Character {
       this.anim = ANIMATIONS[anim] ? anim : 'idle';
       this.animTime = 0;
     }
-    this.isSeated = isSeated;
+    this.isSeated = isSeated && !STANDS_UP.has(this.anim);
     this.#carry(ANIMATION_PROPS[this.anim] ?? held ?? null);
   }
 
@@ -102,6 +107,7 @@ export class Character {
     target.reset();
     (this.isSeated ? seated : standing)(target, this.time, who);
     ANIMATIONS[this.anim](target, this.animTime, who);
+    this.#dress();
     if (item && target.canHold && !ANIMATION_PROPS[this.anim]) this.#holdPose(target, item);
     this.#lookAtTarget(target);
 
@@ -119,6 +125,13 @@ export class Character {
 
     if (!isFar) this.#updateFace(dt);
     if (item) this.#placeItem(item);
+  }
+
+  #dress() {
+    const areDown = ON_THE_TOILET.has(this.anim) || (this.anim === 'pantsDown' && this.animTime > UNDRESSED_AFTER) || (this.anim === 'pantsUp' && this.animTime < UNDRESSED_AFTER);
+    if (areDown === Boolean(this.isUndressed)) return;
+    this.isUndressed = areDown;
+    this.mesh.geometry = areDown ? this.undress() : this.clothed;
   }
 
   #holdPose(pose, item) {

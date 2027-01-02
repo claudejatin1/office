@@ -263,7 +263,7 @@ export const STEP_KINDS = {
       state.index ??= 0;
       if (guest.touring && sim.zoneOf(guest)?.id === step.zones[state.index]) {
         state.index++;
-        guest.say(['Wow, so THIS is where the magic happens!', 'I am writing all of this down.', 'Is this really on the training list?'][state.index % 3]);
+        guest.say('tourStop');
       }
       return state.index >= step.zones.length;
     },

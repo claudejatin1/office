@@ -12,7 +12,10 @@ const CONTENT_TYPES = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.woff2': 'font/woff2',
+  '.mp3': 'audio/mpeg',
 };
+/** Recordings never change under the same name, so browsers may keep them for a day. */
+const CACHE = { '.mp3': 'public, max-age=86400' };
 
 /** Only these may be downloaded. The server's own files stay private. */
 const PUBLIC_PATHS = [/^\/index\.html$/, /^\/client\//, /^\/shared\//, /^\/manifest\.webmanifest$/];
@@ -43,7 +46,7 @@ export class StaticFiles {
     const tag = `"${details.size.toString(16)}-${Math.floor(details.mtimeMs).toString(16)}"`;
     const headers = {
       'Content-Type': CONTENT_TYPES[path.extname(file)] ?? 'application/octet-stream',
-      'Cache-Control': 'no-cache',
+      'Cache-Control': CACHE[path.extname(file)] ?? 'no-cache',
       'X-Content-Type-Options': 'nosniff',
       ETag: tag,
     };

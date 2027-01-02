@@ -46,6 +46,9 @@ for (const [name, [parent, x, y, z]] of Object.entries(SKELETON)) {
   JOINT[name] = { x: from.x + x, y: from.y + y, z: from.z + z };
 }
 
+/** Under a skirt, and above trousers that lie around the ankles. */
+const BARE_LEGS = new Set(['skirt', 'longSkirt', 'lowered']);
+
 const geometries = new Map();
 
 /** Creates the body for a `look` from roster.js. Bodies are shared between equal characters. */
@@ -126,10 +129,10 @@ export class Figure {
   legs(body) {
     const { look, sides, build } = this;
     const thick = 1 + (build - 1) * 0.45;
-    const hasSkirt = look.bottom === 'skirt' || look.bottom === 'longSkirt';
-    const colour = hasSkirt ? look.skin : look.bottomColour;
+    const isBare = BARE_LEGS.has(look.bottom);
+    const colour = isBare ? look.skin : look.bottomColour;
     const finish = look.bottom === 'jeans' ? 'matte' : 'fabric';
-    if (!hasSkirt) {
+    if (!isBare) {
       const wide = 1 + (build - 1) * 0.72;
       body.loft([
         { y: 0.625, rx: 0.085 * wide, rz: 0.08 * wide, bone: 'hips' },
@@ -141,8 +144,8 @@ export class Figure {
     for (const side of ['L', 'R']) {
       const x = JOINT[`leg${side}`].x;
       const [leg, shin, foot] = [`leg${side}`, `shin${side}`, `foot${side}`];
-      const cuff = hasSkirt ? 0.036 : 0.056;
-      const slim = hasSkirt ? 0.72 : 1;
+      const cuff = isBare ? 0.036 : 0.056;
+      const slim = isBare ? 0.72 : 1;
       body.loft([
         { x: x * 0.98, y: 0.705, rx: 0.07 * thick * slim, rz: 0.082 * thick * slim, bone: [['hips', 0.55], [leg, 0.45]] },
         { x, y: 0.62, rx: 0.08 * thick * slim, rz: 0.088 * thick * slim, bone: [['hips', 0.12], [leg, 0.88]] },
@@ -153,7 +156,7 @@ export class Figure {
         { x, y: 0.2, rx: 0.053 * slim, rz: 0.06 * slim, z: -0.004, bone: shin },
         { x, y: 0.085, rx: cuff, rz: cuff + 0.007, bone: shin },
         { x, y: 0.062, rx: cuff - 0.003, rz: cuff + 0.004, bone: [[shin, 0.7], [foot, 0.3]] },
-      ], { sides, colour, finish: hasSkirt ? 'satin' : finish });
+      ], { sides, colour, finish: isBare ? 'satin' : finish });
       this.#shoe(body, x, foot);
     }
   }

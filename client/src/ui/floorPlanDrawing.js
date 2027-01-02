@@ -46,7 +46,7 @@ const WALL_LINES = {
   solid: [INK, 0.2], window: ['#4f9fcf', 0.2], frosted: ['#4f8f6a', 0.13], glass: ['#4f8f6a', 0.1], rail: ['#8a9099', 0.1], wave: [INK, 0.12],
 };
 /** Furniture that would only make the plan hard to read. */
-const LEFT_OUT = new Set(['extinguisher', 'handDryer', 'sanitiser', 'wallNiche', 'slatPanel', 'ledge', 'steelBin', 'dustbin', 'stairs', 'mascot']);
+const LEFT_OUT = new Set(['cubicleFront', 'extinguisher', 'handDryer', 'sanitiser', 'wallNiche', 'slatPanel', 'ledge', 'steelBin', 'dustbin', 'stairs', 'mascot']);
 
 /** Halfway between a colour and white. */
 function soft(colour) {

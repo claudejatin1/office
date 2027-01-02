@@ -1,12 +1,22 @@
 import { PLAYER } from './constants.js';
 import { distance, headingTo, wrapAngle } from './geometry.js';
-import { FLOORPLAN, findSeat } from './floorplan.js';
+import { FLOORPLAN, findSeat, isLockedIn } from './floorplan.js';
 import { ITEMS } from './items.js';
 import { OBJECT_TYPES, isActionAvailable } from './objects.js';
 import { peopleActions } from './people.js';
 
 const TALK_METRES = 1.3;
-const STAND_UP = { id: 'stand', label: 'Stand up', game: 'instant', seconds: 0.1, suspicion: 0 };
+const KNOCK = { id: 'knock', label: 'Knock on the door', game: 'instant', seconds: 0.5, suspicion: 0, cooldown: 4 };
+
+/** What the prompt says at each kind of seat, before and while it is used. */
+const SEAT_PROMPTS = {
+  desk: { name: 'Desk', start: 'Sit and pretend to work', stop: 'Stand up' },
+  toilet: { name: 'Free cubicle', start: 'Go in and lock the door', nameInUse: 'Locked cubicle', stop: 'Flush and go' },
+  urinal: { name: 'Urinal', start: 'Use it', nameInUse: 'Urinal', stop: 'Flush and go' },
+  basin: { name: 'Basin', start: 'Wash your hands', nameInUse: 'Basin', stop: 'Done' },
+  dryer: { name: 'Warm air', start: 'Dry your hands', nameInUse: 'Warm air', stop: 'Done' },
+};
+const OTHER_SEAT = { name: 'Seat', start: 'Sit down', stop: 'Stand up' };
 
 /**
  * Works out what a player can do from where they stand.
@@ -54,18 +64,25 @@ export function listInteractions(view, player) {
     if (person.id === player.id) continue;
     // Talking needs a little less distance, unless the mission is about this person.
     if (distance(person, player) > TALK_METRES && !view.focus?.has(`person:${person.id}`)) continue;
-    consider(`person:${person.id}`, person.name, person, 1.5, peopleActions(person, player), 0.15);
+    consider(`person:${person.id}`, person.name, person, 1.5, isLockedIn(person) ? [KNOCK] : peopleActions(person, player), 0.15);
   }
 
   for (const seat of FLOORPLAN.seats) {
     if (view.seatOccupants.has(seat.id) || player.seatId) continue;
-    const label = seat.kind === 'desk' ? 'Sit and pretend to work' : 'Sit down';
-    consider(`seat:${seat.id}`, seat.kind === 'desk' ? 'Desk' : 'Seat', seat, 0.9, [{ id: 'sit', label, game: 'instant', seconds: 0.2, suspicion: seat.id === 'boss' ? 2 : 0 }], 0.55);
+    if (seat.washroom && seat.washroom !== player.washroom) continue;
+    const { name, start } = SEAT_PROMPTS[seat.kind] ?? OTHER_SEAT;
+    consider(`seat:${seat.id}`, name, seat, 0.9, [{ id: 'sit', label: start, game: 'instant', seconds: 0.2, suspicion: seat.id === 'boss' ? 2 : 0 }], 0.55);
   }
 
   // Whoever sits can always get up again. This comes last, so that it never hides anything else.
   const ownSeat = player.seatId && findSeat(player.seatId);
-  if (ownSeat) found.push({ target: `seat:${ownSeat.id}`, name: 'Your seat', x: ownSeat.x, z: ownSeat.z, y: 0.9, actions: [STAND_UP], score: Infinity });
+  if (ownSeat) {
+    const { nameInUse = 'Your seat', stop } = SEAT_PROMPTS[ownSeat.kind] ?? OTHER_SEAT;
+    found.push({
+      target: `seat:${ownSeat.id}`, name: nameInUse, x: ownSeat.x, z: ownSeat.z, y: 0.9, score: Infinity,
+      actions: [{ id: 'stand', label: stop, game: 'instant', seconds: 0.1, suspicion: 0 }],
+    });
+  }
 
   return found.sort((a, b) => a.score - b.score);
 }
