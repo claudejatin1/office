@@ -44,6 +44,7 @@ SOUNDS = [
     (r'\bA{2,}H\b', 'ˈɑːːːː'),
     (r'\bAa+h\b', 'ˈɑːː'),
     (r'\bHA(HA)+\b', 'hˈa hˈa hˈa hˈa'),
+    (r'\bOuch\b', 'ˈWʧʃ'), (r'\bouch\b', 'ˈWʧʃ'),      # a short "ch" at the end gets lost
     (r'\bWoohoo\b', 'wˌuːhˈuːː'),
     (r'\bCEOs\b', 'sˌiːˌiːˈoːz'),
     (r'(?<=Control )S\b', 'ˈɛs'),

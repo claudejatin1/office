@@ -88,10 +88,10 @@ export const LINES = {
   tourStop: ['Wow, so THIS is where the magic happens!', 'I am writing all of this down.', 'Is this really on the training list?'],
 
   // ---- The toy hammer -------------------------------------------------------------------
-  ouch: ['Ouch!', 'Ouch! My head!', 'Hey! What was that for?', 'Ouch! Who does that?!'],
+  ouch: ['Ouch, ouch, ouch!', 'Ouch! My head!', 'Hey! What was that for?', 'Ouch! Who does that?!'],
   dizzy: ['I can see stars. Nice ones.', 'Who am I? And where is my stapler?', 'Is it Friday already?'],
   hitBack: ['Oh, now it is ON!', 'I have a hammer too!', 'Come here, you!'],
-  hitBackDone: ['Ha! Now we are even.', 'How do YOU like it?'],
+  hitBackDone: ['There! Now we are even.', 'How do YOU like it?'],
   bossBonked: ['I see stars! Are they on the payroll?', 'Mummy? I do not want to go to the office today.', 'Who let all these birds in?', 'Did the ceiling just resign?'],
   bossHelmetOn: ['WHO WAS THAT?! From now on, I wear a helmet!', 'Somebody hit me! With a TOY! Where is my helmet?'],
   bossWasHit: ['{name}! You hit me! With a TOY!', '{name}! Is THIS how you ask for a raise?!'],

@@ -550,7 +550,7 @@ const EVENTS = {
     if (id === playerId || by === playerId) game.rig.shake = Math.max(game.rig.shake, id === playerId ? 1 : 0.55);
   },
   points(game, { points, reason }) {
-    if (game.ui.show.isActive) game.ui.show.setPoints(points);
+    if (game.ui.show.isActive) game.ui.show.addPoints(points);
     game.ui.hud.note(`+${points} ${reason}`, 'good', null, 2.6);
     game.audio.play('points');
   },

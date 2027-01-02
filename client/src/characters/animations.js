@@ -491,6 +491,7 @@ export const ANIMATIONS = {
     seeStars(p, t, 0.8);
     p.turn.spine.x -= 0.16;
     p.arms(-0.52, 0.34, 0.12).wrist('L', -0.9).wrist('R', -0.9);
+    p.canHold = false;
   },
 
   // ---- Gestures ----------------------------------------------------------------------------------------------
@@ -607,7 +608,6 @@ function seeStars(p, t, amount) {
   p.arms(0.16 + cos(round) * 0.1, 0.16 + sin(round) * 0.05, 0.3).wrist('L', 0.3).wrist('R', 0.3);
   p.head(0.1 + cos(round + 0.7) * 0.2, sin(round + 0.7) * 0.18, sin(round + 0.4) * 0.24);
   p.face({ brows: 0.7, smile: -0.2, mouth: 0.6, lids: 0.3, x: sin(t * 9), y: cos(t * 9) });
-  p.canHold = false;
 }
 
 /** Sitting there takes a little more bend than on a chair, with the heels up. */

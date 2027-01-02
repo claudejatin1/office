@@ -84,8 +84,8 @@ export class PrankShow {
   isInCast(person) { return person === this.star || person === this.partner; }
 
   /** Points the player has earned with this. They appear together with the gag. */
-  setPoints(points) {
-    this.earned = points;
+  addPoints(points) {
+    this.earned = (this.earned ?? 0) + points;
   }
 
   update(camera) {
