@@ -43,6 +43,7 @@ To make walking feel instant, the browser moves the own character straight away 
 | `dialogue.js`, `speech.js` | Everything people say, and how a written line becomes speech |
 | `neighbours.js` | Who works for the other companies on the floor |
 | `SuspicionSystem.js` | Who sees what, and how sure the boss is |
+| `HammerSystem.js` | The toy hammer: who is hit, points, and how long players see stars. What people do about it is in their own class (`getHit`, `answerHit`) |
 | `InteractionManager.js`, `objects.js`, `effects.js`, `items.js`, `surfaces.js` | What can be done with things, what happens then, and where they end up when they are put down |
 | `MissionManager.js`, `missions/` | Mission steps, clock and rules |
 | `EventDirector.js` | Surprises: meetings, fire drill, HR visit, power cut, birthday cake |

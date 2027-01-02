@@ -87,6 +87,18 @@ export const LINES = {
   tourStart: ['A tour! Finally somebody explains something!'],
   tourStop: ['Wow, so THIS is where the magic happens!', 'I am writing all of this down.', 'Is this really on the training list?'],
 
+  // ---- The toy hammer -------------------------------------------------------------------
+  ouch: ['Ouch!', 'Ouch! My head!', 'Hey! What was that for?', 'Ouch! Who does that?!'],
+  dizzy: ['I can see stars. Nice ones.', 'Who am I? And where is my stapler?', 'Is it Friday already?'],
+  hitBack: ['Oh, now it is ON!', 'I have a hammer too!', 'Come here, you!'],
+  hitBackDone: ['Ha! Now we are even.', 'How do YOU like it?'],
+  bossBonked: ['I see stars! Are they on the payroll?', 'Mummy? I do not want to go to the office today.', 'Who let all these birds in?', 'Did the ceiling just resign?'],
+  bossHelmetOn: ['WHO WAS THAT?! From now on, I wear a helmet!', 'Somebody hit me! With a TOY! Where is my helmet?'],
+  bossWasHit: ['{name}! You hit me! With a TOY!', '{name}! Is THIS how you ask for a raise?!'],
+  bossHelmet: ['{name}! Ha! HELMET!', '{name}! Nice try! I came prepared!'],
+  peonHit: ['Twenty years here, and I never spill a drop.', 'Child, the pantry door hits harder than that.'],
+  neighbourHit: ['We share the Wi-Fi, not the hammers!', 'I am telling my boss about this. He is also afraid of yours.'],
+
   // ---- In the washroom ------------------------------------------------------------------
   washroomSeat: ['I do my best thinking here.', 'Level twelve. Do not disturb.', 'No paper? NO PAPER?!', 'The Wi-Fi in here is excellent.'],
   washroomBusy: ['Occupied!', 'Somebody is in here!', 'One minute! Maybe ten.'],
@@ -169,5 +181,7 @@ export const MOODS = {
   bossRunning: 'angry', bossNoTea: 'angry', bossInspection: 'angry', bossMeeting: 'angry', hrHandbook: 'suspicious',
   witness_panic: 'scared', witness_report: 'angry', reportToBoss: 'angry', reportStopped: 'happy', bribeThanks: 'happy', trickedNews: 'happy', tourStart: 'happy',
   bossComing: 'scared', birthday: 'happy', sleep: 'sleepy', wakeUp: 'surprised', washroomBusy: 'shout', washroomWait: 'shout', urgentTask: 'shout', peonTeaReady: 'shout',
+  ouch: 'surprised', dizzy: 'sleepy', hitBack: 'angry', hitBackDone: 'happy', neighbourHit: 'angry',
+  bossBonked: 'sleepy', bossHelmetOn: 'angry', bossWasHit: 'angry', bossHelmet: 'angry',
   emote_wave: 'happy', emote_laugh: 'happy', emote_cheer: 'shout', emote_point: 'shout', emote_highFive: 'happy',
 };

@@ -268,11 +268,18 @@ export const SCREENS = {
           el('li', {}, ['A coworker is walking to the boss? Offer tea or a samosa.']),
           el('li', {}, ['Three strikes and the mission is over.']),
         ])]),
+        el('section', {}, [el('h3', {}, ['The toy hammer']), el('ul', {}, [
+          el('li', {}, ['It lights up when somebody is close enough. Bonk! It hurts nobody.']),
+          el('li', {}, ['Some people hit back, some tell the boss. Three quick hits, and they forget everything.']),
+          el('li', {}, ['The boss sees you coming from the front. From behind he sees stars. Then run!']),
+          el('li', {}, ['Afterwards he wears a helmet for a minute. Do not try it again so soon.']),
+          el('li', {}, ['A friend was caught? Hit the boss, and your friend is free.']),
+        ])]),
         touch ? el('section', {}, [el('h3', {}, ['Controls']), el('ul', {}, [
           el('li', {}, ['Left thumb: walk. Push further to run.']), el('li', {}, ['Right thumb: look around. Pinch to zoom.']),
-          el('li', {}, ['Tap the buttons at the bottom to use things.']), el('li', {}, ['Round buttons: run and crouch.']),
+          el('li', {}, ['Tap the buttons at the bottom to use things.']), el('li', {}, ['Round buttons: toy hammer, run and crouch.']),
         ])]) : el('section', {}, [el('h3', {}, ['Controls']), el('ul', {}, [
-          key('W A S D', 'walk'), key('Shift', 'run'), key('C', 'crouch'), key('E', 'use'), key('Q', 'choose another action'), key('G', 'put down'),
+          key('W A S D', 'walk'), key('Shift', 'run'), key('C', 'crouch'), key('E', 'use'), key('Q', 'choose another action'), key('G', 'put down'), key('Space', 'toy hammer, or click'),
           key('M', 'map'), key('V', 'change view'), key('F', 'emotes'), key('R', 'quick chat'), key('T', 'chat'), key('Esc', 'pause'),
         ])]),
         el('section', {}, [el('h3', {}, ['Together']), el('ul', {}, [

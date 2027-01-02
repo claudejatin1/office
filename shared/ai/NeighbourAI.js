@@ -60,7 +60,7 @@ export class NeighbourAI extends Agent {
   get isFree() { return Boolean(this.home) && !this.isOut && this.scripts.length <= 1; }
 
   *routine() {
-    if (this.isOut) yield* this.comeHome();
+    if (this.home && !this.seat) yield* this.comeHome();
     yield* DUTIES[this.profile.duty].call(this);
   }
 
@@ -96,6 +96,13 @@ export class NeighbourAI extends Agent {
     if (this.sim.time < this.nextWitnessAt) return;
     this.nextWitnessAt = this.sim.time + 14;
     this.say('neighbourWitness');
+  }
+
+  /** Not their company, but certainly their head. */
+  *answerHit(player) {
+    yield* this.face(player, 0.5);
+    if (this.sim.random.chance(0.45)) this.start(this.hitBack(player));
+    else yield* this.wait(this.say('neighbourHit'), this.isSitting ? 'talkSit' : 'scoldSmall');
   }
 
   // ---- Life at the desk, and away from it ---------------------------------------------
@@ -181,7 +188,6 @@ const ERRANDS = [
 /** What fills the day of each kind of neighbour. `this` is the neighbour. */
 const DUTIES = {
   *work() {
-    if (!this.seat) yield* this.comeHome();
     // The first time is short for some, so that not everybody gets up at once.
     yield* this.sitAndDo(DESK_WORK, this.sim.random.range(15, 90), 'neighbourWork');
     if (this.mayGoOut) yield* this.goOut();

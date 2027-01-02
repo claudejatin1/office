@@ -7,6 +7,9 @@ import { findCharacter } from '../../../shared/roster.js';
 const SEND_SECONDS = 1 / 20;
 const TELEPORT_METRES = 1.6;
 const MOVING = new Set(['walk', 'run', 'sneak']);
+/** A blow with the toy hammer starts at once, before the host has answered. */
+const SWING_SECONDS = 0.5;
+const KNOWN_BY_HOST = new Set(['swing', 'swingLow', 'bigSwing', 'bigSwingLow', 'bonked', 'bonkedSit', 'caught']);
 
 /**
  * Moves the player at this device.
@@ -38,6 +41,7 @@ export class PlayerController {
     this.moving = null;
     this.speed = 0;
     this.isBusy = false;
+    this.swingUntil = 0;
     const { me } = this.world;
     if (me) Object.assign(this.body, { x: me.x, z: me.z, yaw: me.yaw });
     const info = this.world.playerInfo(this.world.playerId);
@@ -75,6 +79,13 @@ export class PlayerController {
     return this.body;
   }
 
+  /** Swing the toy hammer at once. What it hits is up to the host. */
+  swing(anim) {
+    this.swingAnim = anim;
+    this.swingUntil = performance.now() + SWING_SECONDS * 1000;
+  }
+  get isSwinging() { return performance.now() < this.swingUntil; }
+
   /** Where the player is drawn. */
   get position() { return { x: this.body.x + this.error.x, z: this.body.z + this.error.z }; }
   get yaw() { return this.body.yaw; }
@@ -86,7 +97,7 @@ export class PlayerController {
   update(dt, input, cameraYaw) {
     const { me } = this.world;
     if (!me) return;
-    const canMove = !me.caught && !this.isBusy && this.world.hud?.phase !== 'ended';
+    const canMove = !me.caught && !this.isBusy && !this.isSwinging && this.world.hud?.phase !== 'ended';
     const strength = canMove ? Math.min(1, Math.hypot(input.x, input.y)) : 0;
     this.moving = null;
     this.speed = 0;
@@ -124,6 +135,7 @@ export class PlayerController {
   get anim() {
     if (this.moving) return this.moving;
     const known = this.world.myself?.anim ?? 'idle';
+    if (this.isSwinging && !KNOWN_BY_HOST.has(known)) return this.swingAnim;
     if (!MOVING.has(known)) return known === 'crouch' && !this.isCrouching ? 'idle' : known === 'idle' && this.isCrouching ? 'crouch' : known;
     return this.isCrouching ? 'crouch' : 'idle';
   }

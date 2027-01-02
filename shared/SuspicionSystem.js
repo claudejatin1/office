@@ -9,7 +9,7 @@ const WARNING_LEVEL = 45;
  * Decides who sees what, and how suspicious the boss is of every player.
  *
  * A player is only interesting while doing something odd: using an object they should not,
- * standing in the boss's cabin, carrying something shady, or running near the boss.
+ * standing in the boss's cabin, holding the toy hammer or something shady, or running near the boss.
  */
 export class SuspicionSystem {
   constructor(sim) {
@@ -60,6 +60,7 @@ export class SuspicionSystem {
     if (busy && busy.action.suspicion > 0) {
       return { level: busy.action.suspicion, label: busy.action.label, key: `busy-${busy.startedAt}`, place: placeName };
     }
+    if (this.sim.hammer.isOut(player)) return { level: 1.5, label: 'swinging a toy hammer', key: `hammer-${player.hammerSince}`, place: placeName };
     if (place?.id === 'bossCabin' && !player.invited) {
       return { level: 1, label: 'being in the cabin', key: `cabin-${player.enteredZoneAt}`, place: placeName };
     }
@@ -100,7 +101,7 @@ export class SuspicionSystem {
 
   #bossWatches(player, record, act, dt) {
     const { boss, difficulty } = this.sim;
-    const blind = ['scolding', 'arriving'].includes(boss.state) && !boss.arrived;
+    const blind = boss.state === 'dizzy' || (['scolding', 'arriving'].includes(boss.state) && !boss.arrived);
     const attention = boss.attention;
     const sees = !blind && this.canSee(boss, player, BOSS_SENSES, attention);
     record.seenNow = sees && Boolean(act);
@@ -132,7 +133,7 @@ export class SuspicionSystem {
   #coworkersWatch(player, record, act) {
     for (const observer of this.sim.witnesses()) {
       const key = `${observer.id}:${act.key}`;
-      if (record.noticed.has(key) || observer.state === 'sleeping') continue;
+      if (record.noticed.has(key) || ['sleeping', 'dizzy'].includes(observer.state)) continue;
       if (!this.canSee(observer, player, COWORKER_SENSES)) continue;
       record.noticed.add(key);
       // Everybody is a little busy, so not everything gets noticed.

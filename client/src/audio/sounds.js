@@ -55,6 +55,17 @@ export const SOUNDS = {
 
   // ---- Pranks ------------------------------------------------------------------------------------------
   squeak: { play: (s, out) => { s.tone(out, { from: 900, to: 1700, length: 0.16, volume: 0.2, type: 'triangle' }); s.tone(out, { from: 1650, to: 800, length: 0.22, volume: 0.2, type: 'triangle', delay: 0.18 }); } },
+  swing: { reach: 8, play: (s, out) => s.noise(out, { from: 500, to: 1900, length: 0.2, volume: 0.28, quality: 1.3, attack: 0.07 }) },
+  /** A toy hammer: a dull knock, and the air that squeaks out of the bellows and back in. */
+  bonk: { reach: 20, play: (s, out) => {
+    s.tone(out, { from: 260, to: 84, length: 0.13, volume: 0.55 });
+    s.noise(out, { from: 900, length: 0.04, volume: 0.35 });
+    s.tone(out, { from: 1250, to: 2050, length: 0.075, volume: 0.26, type: 'triangle', delay: 0.012 });
+    s.tone(out, { from: 1850, to: 1060, length: 0.15, volume: 0.2, type: 'triangle', delay: 0.12 });
+  } },
+  /** The same on a helmet. */
+  tock: { reach: 20, play: (s, out) => { for (const [f, v] of [[880, 0.4], [1420, 0.2], [2310, 0.1]]) s.tone(out, { from: f, to: f * 0.97, length: 0.16, volume: v, type: 'triangle' }); s.noise(out, { from: 2200, length: 0.03, volume: 0.35 }); } },
+  helmet: { reach: 12, play: (s, out) => { s.tone(out, { from: 420, to: 260, length: 0.1, volume: 0.35 }); click(s, out); s.noise(out, { from: 1900, length: 0.04, volume: 0.35, quality: 3, delay: 0.22 }); } },
   slideDown: { play: (s, out) => s.tone(out, { from: 1050, to: 150, length: 0.95, volume: 0.24, type: 'triangle', vibrato: [7, 24] }) },
   whoopee: { reach: 22, play: (s, out) => { s.tone(out, { from: 190, to: 74, length: 0.85, volume: 0.45, type: 'sawtooth', vibrato: [34, 52] }); s.noise(out, { from: 240, length: 0.8, volume: 0.25, quality: 3 }); } },
   spit: { play: (s, out) => { s.noise(out, { from: 3000, to: 900, length: 0.35, volume: 0.42, quality: 0.7 }); s.noise(out, { from: 600, length: 0.12, volume: 0.2, delay: 0.32 }); } },

@@ -8,10 +8,11 @@ Play alone or with up to eight friends, on a computer, tablet or phone.
 - **Five ways to play**: story, team missions, prank contest, endless mischief, sandbox
 - **A living office**: a boss who sees, hears and remembers, ten coworkers with their own habits, and Shankar, who keeps the tea coming
 - **A whole floor**: 27 other (very silly) companies with 170 people who work, meet, fetch tea and get parcels, plus a map that shows the way
+- **A toy hammer**: hit anybody, even the boss. Some people hit back, and he buys a helmet
 - **Real voices**: every character speaks with a voice of their own, and the boss knows your name
 - **Real online multiplayer**: one shared office, one boss, everybody sees the same thing
 
-When a prank goes off, the game cuts to a full-screen scene: first the prank, then the victim's face. Nobody can be caught
+When a prank goes off, or the hammer meets the back of the boss's head, the game cuts to a full-screen scene. Nobody can be caught
 while it plays, and the mission clock waits. Tap to skip it, or switch *Show pranks full screen* off in the settings.
 
 ## Start it
@@ -50,6 +51,7 @@ You can also keep the game on GitHub Pages and only use the server for online ro
 | Look around | mouse | right thumb |
 | Use | E, or click a button | tap a button |
 | Other action | Q | tap it |
+| Hit with the toy hammer | Space, or click | hammer button |
 | Put down | G | *Put down* |
 | Map of the floor | M | map button |
 | Change view | V | camera button |

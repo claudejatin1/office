@@ -18,6 +18,7 @@ export class HrAI extends Agent {
     this.state = 'visiting';
     this.finished = false;
     this.nextWitnessAt = 0;
+    this.hitsToPassOut = Infinity;
   }
 
   *routine() {
@@ -38,8 +39,18 @@ export class HrAI extends Agent {
   witness(player, act) {
     if (this.sim.time < this.nextWitnessAt || distance(player, this) > 8) return;
     this.nextWitnessAt = this.sim.time + 10;
+    this.interrupt(this.writeDown(player, 18 + act.level * 5));
+  }
+
+  /** There is a page about toy hammers in the handbook. It is a long page. */
+  *answerHit(player) {
+    yield* this.face(player);
+    yield* this.writeDown(player, 40);
+  }
+
+  *writeDown(player, amount) {
     const seconds = this.say('hrHandbook', { name: player.name });
-    this.sim.suspicion.add(player, 18 + act.level * 5, 'HR wrote it down');
-    this.interrupt(this.wait(seconds, 'write'));
+    this.sim.suspicion.add(player, amount, 'HR wrote it down');
+    yield* this.wait(seconds, 'write');
   }
 }

@@ -1,6 +1,6 @@
 import { AGENT } from '../constants.js';
 import { clamp, distance } from '../geometry.js';
-import { FLOORPLAN, findSeat } from '../floorplan.js';
+import { FLOORPLAN, findSeat, sayPlace } from '../floorplan.js';
 import { CONFUSION, CONVERSATIONS } from '../dialogue.js';
 import { PAUSE, secondsToSay } from '../speech.js';
 import { Agent } from './Agent.js';
@@ -87,16 +87,31 @@ export class CoworkerAI extends Agent {
   witness(player, act) {
     if (this.sim.time < this.nextWitnessAt || this.report || this.state === 'event') return;
     this.nextWitnessAt = this.sim.time + 9;
-    const friendship = this.friendshipWith(player);
-    const weights = Object.entries(this.profile.witness).map(([reaction, weight]) => {
-      let score = weight;
-      if (reaction === 'report' || reaction === 'panic') score *= clamp(1 - friendship / 50, 0, 2) * (0.6 + act.level * 0.25);
-      if (reaction === 'help' || reaction === 'laugh' || reaction === 'warn') score *= clamp(1 + friendship / 60, 0.3, 3);
-      return [reaction, score];
-    });
-    const reaction = this.sim.random.weighted(weights);
+    const reaction = this.#chooseReaction(this.profile.witness, player, act.level);
     this.sim.emit('witnessed', { playerId: player.id, npcId: this.id, reaction });
     this.react(reaction, player, act);
+  }
+
+  /** Friends laugh, everybody else may tell the boss. */
+  #chooseReaction(habits, player, level) {
+    const friendship = this.friendshipWith(player);
+    return this.sim.random.weighted(Object.entries(habits).map(([reaction, weight]) => {
+      let score = weight;
+      if (reaction === 'report' || reaction === 'panic') score *= clamp(1 - friendship / 50, 0, 2) * (0.6 + level * 0.25);
+      if (reaction === 'help' || reaction === 'laugh' || reaction === 'warn') score *= clamp(1 + friendship / 60, 0.3, 3);
+      return [reaction, score];
+    }));
+  }
+
+  /** Hit on the head by a player. Who has something more important to do only rubs it. */
+  *answerHit(by) {
+    const player = this.sim.playerById(by.id);
+    if (!player) return;
+    this.befriend(player, -10);
+    yield* this.face(player, 0.5);
+    if (this.report || this.touring || this.state === 'event') return;
+    const act = { level: 2, place: sayPlace(this.sim.zoneOf(player)) };
+    this.react(this.#chooseReaction(this.profile.whenHit, player, act.level), player, act);
   }
 
   react(reaction, player, act) {
@@ -114,6 +129,10 @@ export class CoworkerAI extends Agent {
       this.say('witness_panic', words);
       this.sim.makeNoise({ x: this.x, z: this.z, radius: 12, kind: 'scream', source: this.id });
       this.interrupt(this.wait(2.6, 'panic'));
+    } else if (reaction === 'hitBack') {
+      this.start(this.hitBack(player));
+    } else if (reaction === 'flee') {
+      this.start(this.fleeFrom(player));
     } else if (reaction === 'report') {
       this.say('witness_report', words);
       this.start(this.reportToBoss(player, act));
@@ -122,6 +141,16 @@ export class CoworkerAI extends Agent {
       this.sim.awardPoints(player, 15, 'became office gossip');
       this.start(this.spreadGossip());
     }
+  }
+
+  /** Run away, and not quietly. */
+  *fleeFrom(player) {
+    this.say('witness_panic');
+    this.sim.makeNoise({ x: this.x, z: this.z, radius: 9, kind: 'scream', source: this.id });
+    const places = [spots.pantryChatB, spots.officeRear, spots.windowView, spots.corridorTurn, spots.printer];
+    const farthest = places.reduce((best, place) => (distance(place, player) > distance(best, player) ? place : best));
+    yield* this.walkTo(farthest, { speed: AGENT.hurrySpeed * 1.2, anim: 'run', near: 0.6 });
+    yield* this.wait(2, 'panic');
   }
 
   /** Walk to the boss and tell on a player. A snack on the way can stop it. */

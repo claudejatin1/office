@@ -1,6 +1,12 @@
 import { AGENT, BEAT_SECONDS, SHOW_SECONDS } from '../constants.js';
 import { distance, headingTo, lerp, lerpAngle, turnTowards } from '../geometry.js';
 import { LINES, MOODS } from '../dialogue.js';
+import { blowAnimation } from '../HammerSystem.js';
+
+/** Somebody who is hit this often within this many seconds has to sit down for a while. */
+const HITS_TO_PASS_OUT = 3;
+const REMEMBERS_HITS = 12;
+const PASSED_OUT_SECONDS = 5;
 
 /**
  * A character controlled by the computer.
@@ -34,6 +40,10 @@ export class Agent {
     this.running = null;
     this.walkCount = 0;
     this.lastSpoke = -10;
+    /** When this person was hit with a toy hammer lately, and how many hits are too many. */
+    this.hits = [];
+    this.hitsToPassOut = HITS_TO_PASS_OUT;
+    this.hitReaction = null;
   }
 
   /** Override: what the agent does when nothing else is going on. */
@@ -287,6 +297,99 @@ export class Agent {
     if (effect.sound) this.sim.playSound(effect.sound, this);
     const seconds = this.say(this.sim.random.pick(effect.lines), {}, 'surprised');
     yield* this.wait(effect.id ? SHOW_SECONDS - BEAT_SECONDS - 0.3 : seconds, effect.pose);
+  }
+
+  // ---- The toy hammer -------------------------------------------------------------
+
+  get isSitting() { return Boolean(this.seat) && !this.seat.isStanding; }
+  get starPose() { return this.isSitting ? 'bonkedSit' : 'bonked'; }
+
+  /** Somebody is about to hit this person, who does not see it coming. */
+  holdStill(seconds) {
+    const isMoving = this.anim === 'walk' || this.anim === 'run';
+    this.interrupt(this.wait(seconds, isMoving ? 'idle' : this.anim));
+  }
+
+  /** … and there it was. After too many of them, people forget what they were doing. */
+  getHit(by) {
+    const { time } = this.sim;
+    this.nextWitnessAt = time + 9;
+    if (this.state === 'dizzy') return;
+    this.hits = [...this.hits.filter((at) => time - at < REMEMBERS_HITS), time];
+    if (this.hits.length >= this.hitsToPassOut) {
+      this.hits = [];
+      this.start(this.passOut(by));
+    } else {
+      // Somebody who is still holding their head starts again from the beginning.
+      const earlier = this.scripts.indexOf(this.hitReaction);
+      if (earlier >= 0) for (const script of this.scripts.splice(earlier)) script.return();
+      this.hitReaction = this.holdHead(by);
+      this.interrupt(this.hitReaction);
+    }
+    this.anim = this.starPose;
+  }
+
+  *holdHead(by) {
+    yield* this.seeStars(by);
+    yield* this.answerHit(by);
+  }
+
+  /** The moment after a hit. Whoever stands stumbles a little. */
+  *seeStars(by, seconds = 1.2) {
+    this.anim = this.starPose;
+    if (!this.seat) yield* this.stumbleFrom(by);
+    this.say('ouch');
+    yield* this.wait(seconds, this.starPose);
+  }
+
+  *stumbleFrom(other, metres = 0.4, seconds = 0.25) {
+    const away = headingTo(other, this);
+    for (let left = seconds; left > 0;) {
+      const dt = yield;
+      left -= dt;
+      this.x += Math.sin(away) * metres * (dt / seconds);
+      this.z += Math.cos(away) * metres * (dt / seconds);
+      this.sim.collision.resolve(this, AGENT.radius);
+    }
+  }
+
+  /** Sit on the floor and count the stars. */
+  *passOut(by) {
+    const before = this.state;
+    this.state = 'dizzy';
+    try {
+      yield* this.seeStars(by, 0.5);
+      this.sim.playSound('thud', this);
+      const pose = this.isSitting ? 'bonkedSit' : 'dizzy';
+      yield* this.wait(1, pose);
+      this.say('dizzy');
+      yield* this.wait(PASSED_OUT_SECONDS, pose);
+    } finally {
+      this.state = before;
+    }
+  }
+
+  /** Override: what this person does about it. */
+  *answerHit() {}
+
+  /** They have toy hammers, too. */
+  *hitBack(player) {
+    const { hammer } = this.sim;
+    this.held = 'toyHammer';
+    try {
+      this.say('hitBack');
+      const isThere = yield* this.chase(() => (hammer.canBeHit(player) ? player : null), { speed: AGENT.hurrySpeed * 1.25, near: 1, seconds: 5 });
+      if (!isThere) { yield* this.wait(1.2, 'angry'); return; }
+      yield* this.face(player, 0.15);
+      const swing = blowAnimation(player);
+      yield* this.wait(0.25, swing);
+      if (!hammer.canBeHit(player) || distance(this, player) > 1.7) { yield* this.wait(0.6, swing); return; }
+      hammer.hit(this, player);
+      yield* this.wait(0.35, swing);
+      yield* this.wait(this.say('hitBackDone'), 'laugh');
+    } finally {
+      this.held = null;
+    }
   }
 
   /** Zone the agent is in right now. */

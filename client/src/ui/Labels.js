@@ -5,6 +5,7 @@ import { el, setText } from './dom.js';
 const NAME_METRES = { boss: 22, peon: 6, hr: 12, coworker: 3.4, neighbour: 3, player: 40 };
 const BUBBLE_METRES = 13;
 const CHECK_SECONDS = 0.18;
+const SPLASH_SECONDS = 0.75;
 const head = new THREE.Vector3();
 
 /** Names, speech bubbles and mood signs above people's heads. */
@@ -13,12 +14,15 @@ export class Labels {
     this.root = root;
     this.game = game;
     this.labels = new Map();
+    /** Comic words that are on the screen right now: { node, character, until }. */
+    this.splashes = [];
     this.checkIn = 0;
   }
 
   clear() {
     this.root.replaceChildren();
     this.labels.clear();
+    this.splashes = [];
   }
 
   #labelFor(person) {
@@ -43,6 +47,23 @@ export class Labels {
     label.bubble = bubble;
     label.since = performance.now();
     label.until = label.since + seconds * 1000;
+  }
+
+  /** A comic word bursts out of somebody's head: "BONK!" */
+  splash(person, word) {
+    const node = el('div.splash', { style: { '--tilt': `${(Math.random() * 24 - 12).toFixed(0)}deg` } }, [el('b', {}, [word])]);
+    this.root.append(node);
+    this.splashes.push({ node, character: this.game.characters.get(person.id), until: performance.now() + SPLASH_SECONDS * 1000 });
+  }
+
+  #updateSplashes(now, camera, width, height) {
+    for (const splash of this.splashes) {
+      if (now > splash.until || !splash.character) { splash.node.remove(); continue; }
+      splash.character.headPosition(head).project(camera);
+      splash.node.hidden = head.z > 1;
+      splash.node.style.transform = `translate(${(((head.x + 1) / 2) * width).toFixed(1)}px, ${(((1 - head.y) / 2) * height).toFixed(1)}px)`;
+    }
+    this.splashes = this.splashes.filter(({ node }) => node.isConnected);
   }
 
   /** During a scene one person speaks at a time: whoever started last. */
@@ -85,13 +106,18 @@ export class Labels {
     const { show } = this.game.ui;
     const own = show.isActive ? show.star : world.me ? controller.position : null;
     const speaker = show.isActive ? this.#speakerIn(show, now) : null;
+    this.#updateSplashes(now, camera, width, height);
     if (this.root.classList.toggle('is-showing', show.isActive) !== this.wasShowing) {
       this.wasShowing = show.isActive;
       for (const { node } of this.labels.values()) { node.style.maxWidth = ''; delete node.dataset.side; }
     }
     this.checkIn -= dt;
     const isCheck = this.checkIn <= 0;
-    if (isCheck) this.checkIn = CHECK_SECONDS;
+    if (isCheck) {
+      this.checkIn = CHECK_SECONDS;
+      const { hud } = this.game.ui;
+      this.topEdge = hud.root.hidden ? 0 : hud.boss.getBoundingClientRect().bottom + 8;
+    }
 
     for (const [id, label] of this.labels) if (!world.people.has(id)) { label.node.remove(); this.labels.delete(id); }
     for (const person of world.people.values()) {
@@ -119,7 +145,9 @@ export class Labels {
       if (mood) { setText(label.mood, mood); label.mood.dataset.mood = mood; }
       if (show.isActive) { this.#placeInScene(label, character, show); continue; }
       const x = Math.max(90, Math.min(width - 90, ((head.x + 1) / 2) * width));
-      const y = Math.max(70, ((1 - head.y) / 2) * height);
+      // Nothing that somebody says may disappear behind the display at the top.
+      if (showsBubble && (isCheck || !label.height)) label.height = label.node.offsetHeight;
+      const y = Math.max(showsBubble ? this.topEdge + label.height : 70, ((1 - head.y) / 2) * height);
       label.node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
       label.node.style.zIndex = String(1000 - Math.round(gap * 10));
     }

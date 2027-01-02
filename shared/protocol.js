@@ -6,6 +6,7 @@
  *   interact    { target, action }      start using something
  *   finish      { success }             result of a mini-game
  *   cancel, drop
+ *   hit         { yaw }                 swing the toy hammer in this direction
  *   emote       { emote }
  *   quick       { index }               quick chat
  *   chat        { text }

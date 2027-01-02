@@ -8,6 +8,7 @@ const EMPTY = {
   bestEndless: 0,
   totalPoints: 0,
   seenHelp: false,
+  knowsHammer: false,
   settings: { quality: 'auto', effectsVolume: 0.8, voiceVolume: 0.7, musicVolume: 0.5, sensitivity: 1, invertCamera: false, cameraDrift: true, showNames: true, prankScenes: true },
 };
 

@@ -13,7 +13,7 @@ import { MAX_CHAT_LENGTH } from '../../../shared/protocol.js';
 const BOSS_STATES = {
   arriving: 'Arriving', working: 'At his computer', phone: 'On the phone', reading: 'Reading files', relaxing: 'Taking a break', drinking: 'Having tea',
   walking: 'Walking', patrol: 'Checking on people', talking: 'Talking', investigating: 'Heard something!', searching: 'Looking for you!',
-  listening: 'Listening', scolding: 'Scolding', meeting: 'In a meeting', washroom: 'In the washroom',
+  listening: 'Listening', scolding: 'Scolding', meeting: 'In a meeting', washroom: 'In the washroom', dizzy: 'Seeing stars',
 };
 const EMOTE_NAMES = { wave: 'Wave', dance: 'Dance', laugh: 'Laugh', cheer: 'Cheer', facepalm: 'Facepalm', innocent: 'Look innocent', point: 'Point', highFive: 'High five' };
 /** More actions than this open a list instead. */
@@ -67,6 +67,9 @@ export class Hud {
     this.promptMore = el('div.prompt-more');
     this.prompt = el('div.prompt', { hidden: true }, [this.promptName, this.promptActions, this.promptMore]);
 
+    /** On a touch screen the hammer is one of the round buttons, see TouchControls. */
+    this.hammer = el('button.hammer', { type: 'button', 'aria-label': 'Hit with the toy hammer (Space)', title: 'Hit with the toy hammer', onclick: () => this.game.onAction('hit') }, [icon('hammer', 26), el('span.key', {}, ['Space'])]);
+
     this.heldName = el('span');
     this.held = el('div.held', { hidden: true }, [this.heldName, el('button', { type: 'button', onclick: () => this.game.onAction('drop') }, ['Put down'])]);
 
@@ -82,7 +85,7 @@ export class Hud {
     this.caught = el('div.caught', { hidden: true }, [el('div.stamp.bad', {}, ['CAUGHT!'])]);
     this.picker = el('div.picker', { hidden: true });
 
-    this.root.append(this.edge, this.target, this.bossPointer, this.task, this.boss, this.score, this.held, this.notes, this.chat, this.prompt, this.picker, this.caught);
+    this.root.append(this.edge, this.target, this.bossPointer, this.task, this.boss, this.score, this.held, this.hammer, this.notes, this.chat, this.prompt, this.picker, this.caught);
     this.root.hidden = true;
   }
 
@@ -295,6 +298,9 @@ export class Hud {
     const names = [...new Set(blocked.map((action) => ITEMS[action.needs].name.toLowerCase()))];
     return names.length > 0 ? `More is possible with: ${names.slice(0, 3).join(', ')}` : '';
   }
+
+  /** The hammer lights up when somebody is close enough. */
+  setHitReady(value) { this.hammer.classList.toggle('is-ready', value); }
 
   useChosen() {
     const [best] = this.options;

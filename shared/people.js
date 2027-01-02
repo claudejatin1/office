@@ -9,7 +9,7 @@ import { ITEMS } from './items.js';
  */
 export const PEOPLE_ACTIONS = Object.freeze({
   boss: {
-    distract: { label: 'Ask a pointless question', game: 'instant', seconds: 0.4, cooldown: 10, when: (boss) => !['scolding', 'meeting', 'listening'].includes(boss.state) },
+    distract: { label: 'Ask a pointless question', game: 'instant', seconds: 0.4, cooldown: 10, when: (boss) => !['scolding', 'meeting', 'listening', 'dizzy'].includes(boss.state) },
     serve: { label: 'Serve him this drink', game: 'instant', seconds: 0.6, when: (boss, player) => Boolean(ITEMS[player.held]?.drink) },
   },
   peon: {

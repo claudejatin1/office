@@ -1,8 +1,9 @@
-import { AGENT } from '../constants.js';
-import { clamp, distance, headingTo, turnTowards } from '../geometry.js';
+import { AGENT, BOSS_SENSES, SHOW_SECONDS } from '../constants.js';
+import { clamp, distance, headingTo, turnTowards, wrapAngle } from '../geometry.js';
 import { FLOORPLAN, findSeat } from '../floorplan.js';
 import { BOSS } from '../roster.js';
 import { EFFECTS } from '../effects.js';
+import { BIG_BLOW } from '../HammerSystem.js';
 import { Agent } from './Agent.js';
 import { visitWashroom } from './washroom.js';
 
@@ -10,6 +11,11 @@ const { spots, patrol } = FLOORPLAN;
 
 /** How often a round through the office ends in the washroom. It is far away, so not too often. */
 const WASHROOM_CHANCE = 0.18;
+
+/** The toy hammer: what counts as behind his back (an angle), how long players have to run away, and how long he wears a helmet. */
+const BEHIND_HIM = 1.75;
+const TIME_TO_RUN = 1.8;
+const HELMET_SECONDS = 60;
 
 /**
  * Mr. Khurana.
@@ -36,10 +42,16 @@ export class BossAI extends Agent {
     this.arrived = false;
     /** The player he is listening to, if any. */
     this.listeningTo = null;
+    /** Somebody with a hammer stands behind him. Until then nothing may distract him. */
+    this.heldUntil = 0;
+    this.helmetUntil = 0;
   }
 
   get isAlert() { return this.sim.time < this.alertUntil; }
   get isInCabin() { return this.place?.id === 'bossCabin'; }
+  /** Nothing else gets through to him right now. */
+  get isOccupied() { return ['scolding', 'meeting', 'dizzy'].includes(this.state) || this.sim.time < this.heldUntil; }
+  get hat() { return this.sim.time < this.helmetUntil ? 'hardHat' : null; }
 
   /** He is easier to fool while his attention is somewhere else. */
   get attention() {
@@ -273,7 +285,7 @@ export class BossAI extends Agent {
 
   /** Something made a noise. Loudness is 0-1. */
   hear(noise, loudness) {
-    if (this.state === 'scolding' || this.state === 'meeting' || loudness < 0.12) return;
+    if (this.isOccupied || loudness < 0.12) return;
     if (this.state === 'investigating' && this.sim.random.chance(0.5)) return;
     if (this.state === 'phone' && loudness < 0.45) return;
     if (noise.kind === 'footsteps' && loudness < 0.4) return;
@@ -300,6 +312,11 @@ export class BossAI extends Agent {
     yield* this.wait(this.say('bossHunt'), 'angry');
     yield* this.walkTo(spots.bossDoor, { speed: AGENT.hurrySpeed, anim: 'run' });
     yield* this.lookAround(2.4);
+    yield* this.searchOffice();
+  }
+
+  /** First where he last saw somebody odd, then anywhere. */
+  *searchOffice() {
     const suspect = this.sim.suspicion.mostSuspected();
     const stops = this.sim.random.shuffle(patrol.slice(0, 6)).slice(0, 2);
     if (suspect) stops.unshift({ x: suspect.lastSeenX, z: suspect.lastSeenZ });
@@ -311,6 +328,7 @@ export class BossAI extends Agent {
 
   /** Somebody told on a player. */
   receiveReport(player, place) {
+    if (this.isOccupied) return;
     this.wariness = clamp(this.wariness + 5, 0, 60);
     this.start(this.investigate(place, { hurry: true, playerId: player.id }));
   }
@@ -334,24 +352,98 @@ export class BossAI extends Agent {
     }
   }
 
-  /** @param {number} excuse  seconds the player needs for an excuse. He lets them finish, just about. */
-  scold(player, excuse = 0) {
-    this.start(this.scoldScript(player, excuse));
+  /**
+   * @param {object} details
+   *   excuse    seconds the player needs for an excuse. He lets them finish, just about.
+   *   line      what he says, if it is something special
+   *   isBonked  he needs a moment first, because of the stars
+   */
+  scold(player, details = {}) {
+    this.start(this.scoldScript(player, details));
   }
 
-  *scoldScript(player, excuse) {
+  *scoldScript(player, { excuse = 0, line = null, isBonked = false }) {
     const mySpeechBegins = this.sim.time + excuse;
     this.state = 'scolding';
+    if (isBonked) yield* this.wait(1.1, this.starPose);
     this.leaveSeat();
     const again = this.sim.suspicion.offences(player.id) > 1;
     yield* this.chase(() => player, { near: 1.2, seconds: 3.5 });
     yield* this.face(player, 0.25);
     if (this.sim.time < mySpeechBegins) yield* this.wait(mySpeechBegins - this.sim.time, 'angry');
-    const seconds = this.say(again ? 'bossRepeat' : 'bossCatch', { name: player.name });
+    const seconds = this.say(line ?? (again ? 'bossRepeat' : 'bossCatch'), { name: player.name });
     this.sim.keepCaught(player, seconds);
     yield* this.wait(Math.max(3, seconds), 'scold');
     this.alertUntil = this.sim.time + 6;
     this.wariness = clamp(this.wariness + 4, 0, 60);
+  }
+
+  // ---- The toy hammer ------------------------------------------------------------------------
+
+  /** Can this player hit him without being seen? From behind, or in the dark. Not twice in a row. */
+  suspectsNothing(player) {
+    if (this.hat || this.state === 'dizzy') return false;
+    return Math.abs(wrapAngle(headingTo(this, player) - this.yaw)) > BEHIND_HIM || this.sim.isDark(this);
+  }
+
+  holdStill(seconds) {
+    this.heldUntil = this.sim.time + seconds + 0.2;
+    super.holdStill(seconds);
+  }
+
+  getHit(player, isSurprise) {
+    if (!isSurprise) {
+      if (this.state === 'dizzy') return;
+      this.irritation = clamp(this.irritation + 12, 0, 100);
+      this.sim.catchPlayer(player, 'hitting the boss', { line: this.hat ? 'bossHelmet' : 'bossWasHit', isBonked: !this.hat });
+      return;
+    }
+    this.irritation = clamp(this.irritation + 22, 0, 100);
+    this.wariness = clamp(this.wariness + 6, 0, 60);
+    this.sim.endlessMeter = Math.min(100, this.sim.endlessMeter + 35);
+    // A meeting goes on, whatever happens.
+    if (this.state === 'meeting') this.interrupt(this.countStars());
+    else this.start(this.countStarsAndHunt(player));
+    this.anim = this.starPose;
+  }
+
+  /** He would not even notice a fire drill now. */
+  *countStars() {
+    const before = this.state;
+    const speechless = 0.6;
+    this.state = 'dizzy';
+    try {
+      yield* this.wait(speechless, this.starPose);
+      this.say('bossBonked');
+      const restOfScene = SHOW_SECONDS - BIG_BLOW.lands - speechless;
+      yield* this.wait(restOfScene + TIME_TO_RUN, this.starPose);
+    } finally {
+      this.state = before;
+    }
+  }
+
+  /** Whoever did it should be gone by the time the helmet is on. */
+  *countStarsAndHunt({ x, z }) {
+    yield* this.countStars();
+    this.state = 'searching';
+    this.alertUntil = this.sim.time + 24;
+    this.helmetUntil = this.sim.time + HELMET_SECONDS;
+    this.sim.playSound('helmet', this);
+    yield* this.wait(this.say('bossHelmetOn'), this.isSitting ? 'talkSit' : 'angry');
+    if (this.seat) yield* this.standUp();
+    yield* this.face({ x, z }, 0.5);
+    const suspect = this.#whoIsThere();
+    if (suspect) { this.sim.catchPlayer(suspect, 'standing right behind him', { line: 'bossWasHit' }); return; }
+    yield* this.lookAround(2.4);
+    yield* this.searchOffice();
+  }
+
+  /** The nearest player he can see. People who are typing do not hit anybody. */
+  #whoIsThere() {
+    const { players, suspicion } = this.sim;
+    return [...players.values()]
+      .filter((player) => player.anim !== 'type' && distance(player, this) < 6 && suspicion.canSee(this, player, BOSS_SENSES, this.attention))
+      .sort((a, b) => distance(a, this) - distance(b, this))[0] ?? null;
   }
 
   // ---- Conversations with players ----------------------------------------------------------

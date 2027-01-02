@@ -27,7 +27,8 @@ export class TouchControls {
     this.rightPad = el('div.touch-pad.touch-pad-right', { 'aria-hidden': 'true' });
     this.crouchButton = el('button.touch-button.touch-crouch', { type: 'button', 'aria-label': 'Crouch', 'aria-pressed': 'false' }, [icon('crouch')]);
     this.runButton = el('button.touch-button.touch-run', { type: 'button', 'aria-label': 'Run', 'aria-pressed': 'false' }, [icon('run')]);
-    root.append(this.leftPad, this.rightPad, el('div.touch-buttons', {}, [this.crouchButton, this.runButton]));
+    this.hitButton = el('button.touch-button.touch-hit', { type: 'button', 'aria-label': 'Hit with the toy hammer' }, [icon('hammer', 30)]);
+    root.append(this.leftPad, this.rightPad, el('div.touch-buttons', {}, [this.crouchButton, this.hitButton, this.runButton]));
 
     this.#listenToStick();
     this.#listenToCamera();
@@ -45,6 +46,9 @@ export class TouchControls {
     this.base.classList.remove('is-active');
     this.knob.style.transform = '';
   }
+
+  /** The hammer lights up when somebody is close enough. */
+  setHitReady(value) { this.hitButton.classList.toggle('is-ready', value); }
 
   setCrouching(value) {
     this.isCrouching = value;
@@ -119,6 +123,8 @@ export class TouchControls {
 
   #listenToButtons() {
     this.crouchButton.addEventListener('click', () => this.setCrouching(!this.isCrouching));
+    this.hitButton.addEventListener('pointerdown', (event) => { event.preventDefault(); this.onAction('hit'); });
+    this.hitButton.addEventListener('contextmenu', (event) => event.preventDefault());
     const hold = (value) => () => {
       this.runHeld = value;
       this.isRunning = value || Boolean(this.stickRuns);

@@ -182,7 +182,7 @@ export class EventDirector {
       return;
     }
     if (!this.enabled || this.scheduled.length > 0 || this.sim.time < this.nextAt) return;
-    if (['scolding', 'meeting', 'arriving'].includes(this.sim.boss.state)) return;
+    if (this.sim.boss.isOccupied || this.sim.boss.state === 'arriving') return;
     const choices = Object.entries(EVENTS).filter(([name]) => name !== this.last).map(([name, event]) => [name, event.weight]);
     this.trigger(this.sim.random.weighted(choices));
   }

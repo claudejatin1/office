@@ -23,6 +23,8 @@ export class PeonAI extends Agent {
     /** Coworker ids a player told him to serve first. */
     this.wrongOrder = null;
     this.nextWarningAt = 0;
+    // Twenty years in this office. Nothing stops him, and he does not spill a drop.
+    this.hitsToPassOut = Infinity;
   }
 
   get isFree() { return this.state === 'break' || this.state === 'brewing'; }
@@ -189,6 +191,12 @@ export class PeonAI extends Agent {
         return;
       }
     }
+  }
+
+  *holdHead(by) {
+    yield* this.wait(0.7, 'bonked');
+    yield* this.face(by);
+    yield* this.wait(this.say('peonHit'), this.held ? 'idle' : 'shrug');
   }
 
   /** A player tells him to serve somebody else first. */

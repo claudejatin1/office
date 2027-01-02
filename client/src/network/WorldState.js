@@ -78,10 +78,10 @@ export class WorldState {
     if (this.offset === null || Math.abs(offset - this.offset) > 0.5) this.offset = offset;
     else this.offset += (offset - this.offset) * (offset > this.offset ? 0.2 : 0.02);
 
-    for (const [id, x, z, yaw, anim, held, seatId, state] of people) {
+    for (const [id, x, z, yaw, anim, held, seatId, state, hat] of people) {
       if (!this.people.has(id)) this.people.set(id, this.#createPerson(id));
       const person = this.people.get(id);
-      Object.assign(person, { latest: { x, z, yaw }, anim, held: held || null, seatId: seatId || null, state: state || null });
+      Object.assign(person, { latest: { x, z, yaw }, anim, held: held || null, seatId: seatId || null, state: state || null, hat: hat ?? null });
     }
     for (const id of gone) this.people.delete(id);
     for (const person of this.people.values()) {
@@ -99,7 +99,7 @@ export class WorldState {
     const player = this.hud?.players.find((candidate) => candidate.id === id);
     return {
       id, kind: staff?.kind ?? 'player', name: staff?.profile.name ?? player?.name ?? '…', profile: staff?.profile ?? null,
-      samples: [], latest: null, x: 0, z: 0, yaw: 0, anim: 'idle', held: null, seatId: null, state: null,
+      samples: [], latest: null, x: 0, z: 0, yaw: 0, anim: 'idle', held: null, seatId: null, state: null, hat: null,
     };
   }
 

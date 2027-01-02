@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BONE_NAMES, HEAD_SCALE, SKELETON, createBody } from './CharacterFactory.js';
-import { ANIMATIONS, ANIMATION_PROPS, ON_THE_TOILET, STANDS_UP, STRIDE_METRES, seated, standing } from './animations.js';
+import { ANIMATIONS, ANIMATION_PROPS, ON_THE_TOILET, QUICK, SEES_STARS, STANDS_UP, STRIDE_METRES, seated, standing } from './animations.js';
 import { BODY_JOINTS, Pose } from './Pose.js';
 
 const upright = new THREE.Quaternion();
@@ -52,6 +52,9 @@ export class Character {
     this.isSeated = false;
     this.item = null;
     this.itemName = null;
+    this.hat = null;
+    /** When a toy hammer last landed on this head. */
+    this.bonkedAt = -10;
     this.talkUntil = 0;
     this.blinkAt = 1 + this.seed * 0.4;
     this.time = 0;
@@ -68,13 +71,22 @@ export class Character {
     if (length && moved < 1) this.phase = (this.phase + (moved / (length * this.height)) * TWO_PI) % (TWO_PI * 100);
   }
 
-  setState({ anim, held, isSeated }) {
+  setState({ anim, held, isSeated, hat = null }) {
     if (anim !== this.anim) {
       this.anim = ANIMATIONS[anim] ? anim : 'idle';
       this.animTime = 0;
     }
     this.isSeated = isSeated && !STANDS_UP.has(this.anim);
     this.#carry(ANIMATION_PROPS[this.anim] ?? held ?? null);
+    this.#wear(hat);
+  }
+
+  get seesStars() { return SEES_STARS.has(this.anim); }
+
+  /** A toy hammer lands on the head, which takes the shape of a pancake for a moment. */
+  bonk() {
+    this.bonkedAt = this.time;
+    if (this.seesStars) this.animTime = 0;
   }
 
   talk(seconds) { this.talkUntil = this.time + seconds; }
@@ -83,6 +95,12 @@ export class Character {
   /** World position of the top of the head, for names and speech bubbles. */
   headPosition(target) {
     return target.set(this.group.position.x, this.group.position.y + (1.78 + this.current.lift) * this.height, this.group.position.z);
+  }
+
+  /** The top of the head wherever it is, also when somebody sits on the floor and sways. */
+  topOfHead(target) {
+    this.bones.head.updateWorldMatrix(true, false);
+    return target.set(0, 0.36, 0).applyMatrix4(this.bones.head.matrixWorld);
   }
 
   #carry(name) {
@@ -99,6 +117,17 @@ export class Character {
     this.item = { holder, hold, lift, swing, name };
   }
 
+  #wear(name) {
+    if (name === (this.hat?.name ?? null)) return;
+    this.hat?.holder.removeFromParent();
+    this.hat = null;
+    if (!name) return;
+    const holder = new THREE.Group();
+    holder.add(...this.heldItems.create(name).meshes);
+    this.bones.head.add(holder);
+    this.hat = { name, holder };
+  }
+
   update(dt, { isFar = false } = {}) {
     this.time += dt;
     this.animTime += dt;
@@ -112,7 +141,7 @@ export class Character {
     this.#lookAtTarget(target);
 
     // Everything moves smoothly towards the wanted pose, so animations blend by themselves.
-    const follow = 1 - Math.exp(-dt * (STRIDE_METRES[this.anim] ? 24 : 13));
+    const follow = 1 - Math.exp(-dt * (STRIDE_METRES[this.anim] || QUICK.has(this.anim) ? 24 : 13));
     for (const name of BODY_JOINTS) {
       const [from, to] = [current.turn[name], target.turn[name]];
       from.x += (to.x - from.x) * follow;
@@ -122,9 +151,17 @@ export class Character {
     }
     for (const key of ['lift', 'sway', 'push']) current[key] += (target[key] - current[key]) * follow;
     this.bones.root.position.set(current.sway, current.lift, current.push);
+    this.#squashHead();
 
     if (!isFar) this.#updateFace(dt);
     if (item) this.#placeItem(item);
+  }
+
+  /** Flat, tall, flat … until it has its own shape again. */
+  #squashHead() {
+    const since = this.time - this.bonkedAt;
+    const flat = since < 1.2 ? Math.exp(-since * 5) * Math.cos(since * 21) * 0.42 : 0;
+    this.bones.head.scale.set(HEAD_SCALE * (1 + flat * 0.55), HEAD_SCALE * (1 - flat), HEAD_SCALE * (1 + flat * 0.55));
   }
 
   #dress() {
@@ -137,6 +174,10 @@ export class Character {
   #holdPose(pose, item) {
     if (item.hold === 'both') {
       pose.arms(0.62, 0.02, 1.02).foldIn('L', 0.12).foldIn('R', 0.12);
+    } else if (item.name === 'toyHammer') {
+      // Hands that are behind the back stay there. In a chase the hammer is up in the air.
+      if (this.anim === 'run') pose.arm('R', 2.5 + Math.sin(this.time * 12) * 0.15, 0.25, 0.5);
+      else if (!this.anim.startsWith('emote_')) pose.arm('R', 0.5, 0.1, 1.2);
     } else {
       pose.arm('R', 0.42, 0.1, 1.2);
     }
@@ -147,6 +188,12 @@ export class Character {
     if (item.hold === 'both') {
       holder.position.set(0, 0.86 + item.lift + this.current.lift, 0.34);
       if (item.swing) holder.rotation.y = Math.sin(this.time * 2.6) * item.swing;
+      return;
+    }
+    if (item.name === 'toyHammer') {
+      // The handle leans away from the arm, as in a real hand.
+      holder.position.set(0.004, -0.078, 0.01);
+      holder.rotation.set(0.7, 0, 0);
       return;
     }
     if (FOLLOWS_HAND.has(item.name)) {

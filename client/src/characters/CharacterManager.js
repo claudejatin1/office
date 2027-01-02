@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Character } from './Character.js';
 import { HeldItems } from './heldItems.js';
 import { FootShades } from './FootShades.js';
+import { DizzyStars } from './DizzyStars.js';
 import { createBody } from './CharacterFactory.js';
 import { findCharacter } from '../../../shared/roster.js';
 import { findSeat, zoneAt } from '../../../shared/floorplan.js';
@@ -28,6 +29,7 @@ export class CharacterManager {
     this.simpleQuality = { ...quality, detail: Math.max(0, quality.detail - 1) };
     this.heldItems = new HeldItems(materials);
     this.footShades = new FootShades(this.root, materials);
+    this.dizzyStars = new DizzyStars(this.root);
     this.characters = new Map();
     this.frame = 0;
     this.prepared = 0;
@@ -85,7 +87,9 @@ export class CharacterManager {
       const anim = isOwn ? controller.anim : person.anim;
       if (isOwn) Object.assign(person, { shownX: ownPlace.x, shownZ: ownPlace.z });
       const seatId = isOwn ? world.me.seatId : person.seatId;
-      character.setState({ anim, held: isOwn ? world.me.held : person.held, isSeated: Boolean(seatId) && !findSeat(seatId).isStanding });
+      // What the own player carries is known at once, except for the hammer, which comes out of a pocket.
+      const held = isOwn && person.held !== 'toyHammer' ? world.me.held : person.held;
+      character.setState({ anim, held, hat: person.hat, isSeated: Boolean(seatId) && !findSeat(seatId).isStanding });
       const yaw = isOwn ? controller.yaw : person.yaw;
       const shownYaw = show ? show.turn(person, yaw) : yaw;
       if (seatId && shownYaw !== yaw) this.office.chairs.swivel(seatId, shownYaw);
@@ -104,6 +108,7 @@ export class CharacterManager {
       index++;
     }
     this.footShades.draw(shown);
+    this.dizzyStars.draw(shown.filter((character) => character.seesStars));
   }
 
   #isInView(person, gap, camera) {
@@ -115,6 +120,7 @@ export class CharacterManager {
     for (const character of this.characters.values()) character.dispose();
     this.characters.clear();
     this.footShades.dispose();
+    this.dizzyStars.dispose();
     this.root.removeFromParent();
   }
 }

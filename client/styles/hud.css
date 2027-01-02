@@ -60,6 +60,10 @@
 .held { left: calc(var(--gap) + var(--safe-left)); bottom: calc(1.2rem + var(--safe-bottom)); display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0.4rem 0.3rem 0.9rem; border-radius: 0.6rem; background: var(--paper); box-shadow: var(--shadow); font-weight: 700; }
 .held button { min-height: 2.4rem; padding: 0 0.8rem; border: 0; border-radius: 0.45rem; background: #f1e7d0; font-weight: 700; }
 
+.hammer { right: calc(var(--gap) + var(--safe-right)); bottom: calc(1.2rem + var(--safe-bottom)); display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.7rem; border: 0; border-radius: 0.6rem; background: var(--paper); color: #c8311f; box-shadow: var(--shadow); }
+.hammer.is-ready { background: var(--yellow); }
+.has-touch .hammer { display: none; }
+
 /* ---- Messages ------------------------------------------------------------------------------------------------------------------------ */
 .notes { top: calc(5.4rem + var(--safe-top)); left: 50%; display: grid; justify-items: center; gap: 0.35rem; width: min(30rem, 92vw); transform: translateX(-50%); }
 .note { padding: 0.35rem 1rem; background: var(--note); box-shadow: 0 0.2rem 0.5rem rgb(35 26 10 / 0.3); font-weight: 700; line-height: 1.2; text-align: center; animation: note-in 200ms ease both; transition: opacity 250ms, transform 250ms; }
@@ -149,6 +153,11 @@
 .bubble[data-mood='chat'] { background: var(--note); }
 .bubble[data-mood='chat']::after { border-top-color: var(--note); }
 @keyframes pop { from { transform: scale(0.6); opacity: 0; } }
+/* "BONK!" */
+.splash { position: absolute; left: 0; top: 0; z-index: 1200; width: 0; height: 0; }
+.splash b { position: absolute; display: grid; place-items: center; width: 7.6rem; height: 5.6rem; margin: -4.2rem 0 0 -3.8rem; background: var(--yellow); color: #c8311f; font-weight: 800; font-size: 1.45rem; clip-path: polygon(50% 0, 59% 20%, 76% 5%, 76% 25%, 98% 22%, 83% 41%, 100% 54%, 81% 61%, 90% 84%, 68% 76%, 61% 100%, 49% 79%, 33% 97%, 31% 75%, 8% 83%, 19% 61%, 0 50%, 19% 40%, 5% 18%, 28% 25%, 30% 4%, 43% 21%); animation: splash 750ms cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.is-showing .splash b { scale: 1.5; }
+@keyframes splash { 0% { transform: scale(0.2) rotate(var(--tilt)); } 22% { transform: scale(1.15) rotate(var(--tilt)); } 35%, 75% { transform: scale(1) rotate(var(--tilt)); opacity: 1; } 100% { transform: scale(1.1) rotate(var(--tilt)); opacity: 0; } }
 .mood { font-weight: 800; font-size: 1.6rem; line-height: 0.9; color: var(--yellow); -webkit-text-stroke: 0.3rem var(--ink); paint-order: stroke fill; }
 .mood[data-mood='!'] { color: #ff6a58; font-size: 2.1rem; }
 
@@ -161,11 +170,16 @@ html:not(.has-touch) #touch { display: none; }
 .stick-ring { position: absolute; width: 104px; height: 104px; margin: -52px; border-radius: 50%; border: 3px solid rgb(255 255 255 / 0.75); background: rgb(35 38 47 / 0.22); }
 .stick.is-running .stick-ring { border-color: var(--yellow); }
 .stick-knob { position: absolute; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: rgb(255 250 240 / 0.94); box-shadow: 0 0.1rem 0.5rem rgb(35 26 10 / 0.4); }
-.touch-buttons { position: absolute; right: calc(0.9rem + var(--safe-right)); bottom: calc(1.1rem + var(--safe-bottom)); display: grid; gap: 0.6rem; }
+.touch-buttons { position: absolute; right: calc(0.9rem + var(--safe-right)); bottom: calc(1.1rem + var(--safe-bottom)); display: grid; grid-template: '. crouch' 'hit run'; align-items: end; gap: 0.6rem; }
+.touch-crouch { grid-area: crouch; }
+.touch-run { grid-area: run; }
+.touch-button.touch-hit { grid-area: hit; width: 4.2rem; height: 4.2rem; color: #c8311f; transition: transform 120ms; }
+.touch-hit.is-ready { background: var(--yellow); }
+.touch-hit:active { transform: scale(0.88); }
 .touch-button { display: grid; place-items: center; width: 3.7rem; height: 3.7rem; border: 0; border-radius: 50%; background: rgb(255 250 240 / 0.92); box-shadow: 0 0.15rem 0.6rem rgb(35 26 10 / 0.35); pointer-events: auto; touch-action: none; }
 .touch-button[aria-pressed='true'] { background: var(--yellow); }
 .has-touch .held { bottom: auto; top: calc(6.2rem + var(--safe-top)); left: auto; right: calc(var(--gap) + var(--safe-right)); }
-.has-touch .prompt { bottom: calc(1rem + var(--safe-bottom)); max-width: min(30rem, calc(100vw - 17rem)); }
+.has-touch .prompt { bottom: calc(1rem + var(--safe-bottom)); max-width: min(30rem, calc(100vw - 21rem)); }
 .has-touch .prompt-more { display: none; }
 
 @media (max-width: 720px) {

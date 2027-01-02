@@ -27,8 +27,8 @@ const players = idsOf(PLAYABLE_CHARACTERS);
 const everyone = idsOf(COWORKERS);
 /** Coworkers who spend a part of their day like this. */
 const doing = (activity) => idsOf(COWORKERS.filter(({ routine }) => routine[activity]));
-/** Coworkers who can react like this when they see mischief. */
-const reacting = (reaction) => idsOf(COWORKERS.filter(({ witness }) => witness[reaction]));
+/** Coworkers who can react like this when they see mischief, or when somebody hits them. */
+const reacting = (reaction) => idsOf(COWORKERS.filter(({ witness, whenHit }) => witness[reaction] || whenHit[reaction]));
 
 const voicesOf = (people) => [...new Set(people.map((person) => voiceOf(person).voice))];
 const neighbours = voicesOf(NEIGHBOURS);
@@ -49,6 +49,9 @@ export const SPEAKERS = {
   bossComing: everyone, bribeThanks: everyone, chatReply: everyone, hint: everyone,
   trickedNews: ['rosy'], trickedWait: everyone, tourStart: ['tara'], tourStop: ['tara'],
   drill: [...everyone, 'boss'], urgentTask: everyone, birthday: everyone,
+
+  ouch: [...everyone, ...neighbours, ...players, 'hr'], dizzy: [...everyone, ...neighbours],
+  hitBack: [...reacting('hitBack'), ...neighbours], hitBackDone: [...reacting('hitBack'), ...neighbours], neighbourHit: neighbours,
 
   washroomSeat: [...everyone, ...officeWorkers], washroomSorry: [...everyone, ...officeWorkers], washroomWait: [...everyone, ...officeWorkers],
   washroomMirror: [...everyone, ...officeWorkers, 'boss'], washroomBusy: [...everyone, ...officeWorkers, ...players, 'boss'],

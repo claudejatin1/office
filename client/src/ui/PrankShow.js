@@ -45,6 +45,7 @@ export class PrankShow {
    * @param {object} scene
    *   star      the person to film
    *   partner   somebody else in the picture (optional)
+   *   isAmbush  the partner stands behind the star, who does not know it
    *   object    the pranked thing, for a close-up at the start (optional)
    *   tape      small line above the title (default: the star's name)
    *   title     what happened
@@ -52,12 +53,12 @@ export class PrankShow {
    *   gag       called at the funny moment
    *   seconds   length
    */
-  play({ star, partner = null, object = null, tape = null, title, stamp = null, gag = null, seconds = SHOW_SECONDS - 0.3, beat = BEAT_SECONDS }) {
+  play({ star, partner = null, isAmbush = false, object = null, tape = null, title, stamp = null, gag = null, seconds = SHOW_SECONDS - 0.3, beat = BEAT_SECONDS }) {
     // A new prank within a scene replaces it, unless that one has only just begun.
     if (this.isActive && this.time < 2.4) { gag?.(); return; }
     Object.assign(this, { star, partner, gag, seconds, beat, drumAt: beat + 1.9, time: 0, startedAt: performance.now(), isActive: true });
     const others = [...this.game.world.people.values()].filter((person) => !this.isInCast(person));
-    this.camera.start(star, { partner, object, others, beat });
+    this.camera.start(star, { partner, isAmbush, object, others, beat });
     setText(this.who, tape ?? star.name);
     this.who.className = `tape ${tape || star.kind === 'boss' ? 'red' : 'blue'}`;
     setText(this.title, title);

@@ -5,7 +5,7 @@ const MOVE_KEYS = {
 };
 /** One-time key presses → action names. */
 const ACTION_KEYS = {
-  KeyE: 'interact', Enter: 'interact', KeyQ: 'nextAction', KeyG: 'drop', KeyV: 'view', KeyT: 'chat', KeyM: 'map', KeyF: 'emotes', KeyR: 'quickChat',
+  KeyE: 'interact', Enter: 'interact', KeyQ: 'nextAction', KeyG: 'drop', KeyV: 'view', KeyT: 'chat', KeyM: 'map', KeyF: 'emotes', KeyR: 'quickChat', Space: 'hit',
   Escape: 'pause', KeyP: 'pause', Tab: 'scores',
   Digit1: 'choice1', Digit2: 'choice2', Digit3: 'choice3', Digit4: 'choice4', Digit5: 'choice5', Digit6: 'choice6', Digit7: 'choice7', Digit8: 'choice8', Digit9: 'choice9',
 };
@@ -85,12 +85,11 @@ export class InputManager {
         if (event.code === 'KeyM' && !event.repeat) this.onAction('map');
         return;
       }
-      if (event.code in MOVE_KEYS || event.code in ACTION_KEYS || event.code === 'Space') event.preventDefault();
+      if (event.code in MOVE_KEYS || event.code in ACTION_KEYS) event.preventDefault();
       if (event.ctrlKey && event.code !== 'ControlLeft') return;
       this.keys.add(event.code);
       const action = ACTION_KEYS[event.code];
       if (action && !event.repeat) this.onAction(action);
-      if (event.code === 'Space' && !event.repeat) this.onAction('tap');
     });
     addEventListener('keyup', (event) => this.keys.delete(event.code));
     addEventListener('blur', () => { this.keys.clear(); this.touch.release(); });
@@ -129,6 +128,7 @@ export class InputManager {
     surface.addEventListener('mousedown', (event) => {
       if (!this.isEnabled || this.hasTouch) return;
       this.isDragging = true;
+      if (this.isPointerLocked && event.button === 0) this.onAction('hit');
       if (!this.canLock || this.isPointerLocked || event.button !== 0) return;
       // Some embedded pages do not allow this. Dragging works everywhere.
       Promise.resolve(surface.requestPointerLock()).catch(() => { this.canLock = false; });

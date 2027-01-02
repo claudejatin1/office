@@ -3,6 +3,7 @@ import { BEAT_SECONDS, CEILING_HEIGHT, MODES } from '../../shared/constants.js';
 import { CollisionWorld } from '../../shared/CollisionWorld.js';
 import { FLOORPLAN, findObject, inOffice } from '../../shared/floorplan.js';
 import { listInteractions } from '../../shared/interactions.js';
+import { blowAnimation, findVictim } from '../../shared/HammerSystem.js';
 import { findCharacter } from '../../shared/roster.js';
 import { EFFECTS } from '../../shared/effects.js';
 import { LINES } from '../../shared/dialogue.js';
@@ -35,6 +36,8 @@ const PROMPT_SECONDS = 0.1;
 const SLOW_FPS = 26;
 
 const viewDirection = new THREE.Vector3();
+const headTop = new THREE.Vector3();
+const pickFrom = (list) => list[Math.floor(Math.random() * list.length)];
 
 /** Connects everything: the session, the 3D office, the controls and the screens. */
 export class Game {
@@ -281,6 +284,7 @@ export class Game {
         if (!this.hasJustJoined && this.session.isOnline && this.ui.current !== 'pause') this.ui.closeAll();
         this.hasJustJoined = false;
         this.ui.refresh('room');
+        setTimeout(() => this.#introduceHammer(), 7000);
       }
       return;
     }
@@ -315,6 +319,7 @@ export class Game {
       case 'interact': this.ui.hud.useChosen(); break;
       case 'nextAction': this.ui.hud.nextAction(); break;
       case 'drop': this.send({ type: 'drop' }); break;
+      case 'hit': this.#swingHammer(); break;
       case 'view': this.ui.hud.note(`View: ${this.rig.nextView()}`, '', null, 1.2); break;
       case 'chat': if (this.session.isOnline) this.ui.hud.openChat(); break;
       case 'emotes': this.ui.hud.openPicker('emotes'); break;
@@ -328,6 +333,26 @@ export class Game {
         break;
       default: break;
     }
+  }
+
+  #swingHammer() {
+    const { me, hud } = this.world;
+    if (!me || me.busy || me.caught || hud.phase === 'ended' || this.ui.miniGames.isOpen || this.controller.isSwinging) return;
+    this.controller.swing(blowAnimation(this.#personInReach()));
+    this.send({ type: 'hit', yaw: this.rig.yaw });
+  }
+
+  /** A tip that everybody gets once. */
+  #introduceHammer() {
+    if (this.saves.data.knowsHammer || !this.isPlaying || this.ui.isOpen) return;
+    this.saves.set({ knowsHammer: true });
+    const how = this.input.hasTouch ? 'Tap it to hit somebody.' : 'Press Space to hit somebody.';
+    this.ui.hud.note('You have a toy hammer!', '', `${how} The boss only from behind!`, 7);
+  }
+
+  /** Who would be hit with the toy hammer right now? */
+  #personInReach() {
+    return findVictim(this.world.people.values(), { ...this.controller.position, id: this.world.playerId }, this.rig.yaw, this.collision);
   }
 
   // ===========================================================================
@@ -438,6 +463,9 @@ export class Game {
     };
     const own = { ...this.controller.position, yaw: this.controller.yaw, id: world.playerId, held: world.me.held, seatId: world.me.seatId, washroom: this.controller.body.washroom, suspicion: world.myTeamEntry.suspicion };
     this.ui.hud.setOptions(listInteractions(view, own));
+    const canHit = Boolean(this.#personInReach());
+    this.input.touch.setHitReady(canHit);
+    this.ui.hud.setHitReady(canHit);
   }
 
   #footsteps(dt) {
@@ -499,6 +527,27 @@ const EVENTS = {
     if (watchers.includes(game.world.playerId)) game.send({ type: 'skipShow' });
     setTimeout(gag, isInstant ? 0 : BEAT_SECONDS * 1000);
     if (by === game.world.playerId) game.particles.confetti(x, 1.5, z, 26);
+  },
+  /** Somebody is about to hit the boss from behind. */
+  bonkScene(game, { by, lands, watchers }) {
+    const [boss, hitter] = [game.world.boss, game.world.people.get(by)];
+    if (!boss || !hitter || !watchers.includes(game.world.playerId)) return;
+    game.audio.prepareVoice(game.castOf('boss'), LINES.bossBonked);
+    if (game.canWatch) game.ui.show.play({ star: boss, partner: hitter, isAmbush: true, title: 'A bonk on the head', beat: lands });
+    else game.send({ type: 'skipShow' });
+  },
+  /** A toy hammer lands on a head, or on a helmet. */
+  bonk(game, { id, by, hat }) {
+    const person = game.world.people.get(id);
+    if (!person) return;
+    const character = game.characters.get(id);
+    character?.bonk();
+    game.audio.play(hat ? 'tock' : 'bonk', person);
+    if (!character?.group.visible) return;
+    game.ui.labels.splash(person, pickFrom(hat ? ['TOCK!', 'CLONK!'] : ['BONK!', 'BOP!', 'DOINK!', 'SQUEAK!']));
+    game.particles.stars(character.topOfHead(headTop), hat ? 4 : 12);
+    const { playerId } = game.world;
+    if (id === playerId || by === playerId) game.rig.shake = Math.max(game.rig.shake, id === playerId ? 1 : 0.55);
   },
   points(game, { points, reason }) {
     if (game.ui.show.isActive) game.ui.show.setPoints(points);

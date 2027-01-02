@@ -52,6 +52,11 @@ export class Particles {
     for (let i = 0; i < count; i++) this.#launch(this.bits, { x, y, z, vx: between(-2.4, 2.4), vy: between(2, 4.6), vz: between(-2.4, 2.4), size: between(0.035, 0.07), life: between(1.6, 3.2), gravity: 4.5, drag: 1.1, spin: 12, tint: CONFETTI[i % CONFETTI.length] });
   }
 
+  /** Yellow sparks when something lands on a head. */
+  stars({ x, y, z }, count = 12) {
+    for (let i = 0; i < count; i++) this.#launch(this.bits, { x, y, z, vx: between(-2.6, 2.6), vy: between(0.6, 3), vz: between(-2.6, 2.6), size: between(0.04, 0.085), life: between(0.4, 0.8), gravity: 5, drag: 2.4, spin: 14, tint: i % 3 ? '#ffd83d' : '#ffffff' });
+  }
+
   popcorn(x, y, z, count = 5) {
     for (let i = 0; i < count; i++) this.#launch(this.bits, { x, y, z, vx: between(-1.5, 1.5), vy: between(2, 4.2), vz: between(-1.5, 1.5), size: 0.055, life: 2.4, gravity: 8, drag: 0.3, spin: 8, tint: i % 3 ? '#fff3cf' : '#ffd45e' });
   }

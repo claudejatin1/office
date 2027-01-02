@@ -119,7 +119,7 @@ export class GameHost {
         if (!text) return;
         this.sim.tellEveryone('chat', { from: client.profile.name, playerId: id, text });
         const player = this.sim.playerById(id);
-        if (player) this.sim.speak(player, text, 4, 'chat');
+        if (player) this.sim.speak(player, text, {}, 'chat');
         break;
       }
       case 'startGame':

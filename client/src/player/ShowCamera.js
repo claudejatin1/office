@@ -1,4 +1,4 @@
-import { findSeat } from '../../../shared/floorplan.js';
+import { FLOORPLAN, findSeat } from '../../../shared/floorplan.js';
 import { clamp, distance, headingTo, lerp, lerpAngle, wrapAngle } from '../../../shared/geometry.js';
 
 const { sin, cos, tan, atan, atan2, hypot, max, min, sign, PI } = Math;
@@ -9,6 +9,9 @@ const FARTHEST = 2.7;
 /** Space to leave between the camera and whatever is behind it. */
 const GAP = 0.28;
 const CAMERA_HEIGHT = 1.5;
+/** A tree on a table hides everything behind it, although the table itself is low. */
+const TREES = FLOORPLAN.objects.filter(({ type }) => type === 'tree');
+const TREE_RADIUS = 0.45;
 /** The star turns this far towards the camera, but not quite straight into it. */
 const TURN_ASIDE = 14 * DEGREES;
 const TURN_SECONDS = 0.32;
@@ -31,6 +34,8 @@ const VIEWS = {
   seated: [[0, 0.3], [35, 0.75], [50, 1], [75, 0.9], [105, 0.5], [150, 0.1], [180, 0]],
   // From the side, so that both people are in the picture.
   together: [[0, 0], [35, 0.4], [60, 1], [90, 0.95], [120, 0.5], [180, 0]],
+  // Somebody comes from behind: the face of the victim in front, and what is about to happen beside it.
+  ambush: [[0, 0.2], [30, 0.8], [45, 1], [68, 1], [95, 0.6], [130, 0.15], [180, 0]],
   // The chair itself.
   chair: [[0, 0], [60, 0.6], [90, 1], [125, 1], [160, 0.5], [180, 0.2]],
 };
@@ -51,19 +56,21 @@ export class ShowCamera {
    * @param {object} star  who to film: { x, z, yaw, seatId }
    * @param {object} options
    *   partner  somebody else who belongs in the picture
+   *   isAmbush the partner stands behind the star
    *   object   the pranked thing, shown first: { x, y, z }
    *   others   people who could stand in the way
    *   beat     seconds until the funny moment
    */
-  start(star, { partner = null, object = null, others = [], beat = 0 } = {}) {
+  start(star, { partner = null, isAmbush = false, object = null, others = [], beat = 0 } = {}) {
     Object.assign(this, { star, partner, others, beat, time: 0, turnAmount: 0, headHeight: null });
     const seat = star.seatId ? findSeat(star.seatId) : null;
     this.isSeated = Boolean(seat) && !seat.isStanding;
     Object.assign(this.anchor, { x: (seat ?? star).x, z: (seat ?? star).z });
     Object.assign(this.aim, this.#target());
 
-    const facing = partner ? headingTo(star, partner) : seat?.heading ?? star.yaw;
-    Object.assign(this, this.#bestView(facing, partner ? VIEWS.together : seat ? VIEWS.seated : VIEWS.standing));
+    const facing = partner && !isAmbush ? headingTo(star, partner) : seat?.heading ?? star.yaw;
+    const views = isAmbush ? VIEWS.ambush : partner ? VIEWS.together : seat ? VIEWS.seated : VIEWS.standing;
+    Object.assign(this, this.#bestView(facing, views));
     /** Side of the screen that is free: 1 = right, -1 = left. The star looks towards it. */
     this.freeSide = sign(sin(facing - this.angle)) || 1;
     // Drift towards the face, unless something is in the way there.
@@ -100,6 +107,10 @@ export class ShowCamera {
     for (const other of this.others) {
       const { along, beside } = alongLine(this.anchor, angle, other);
       if (along > 0.2 && beside < 0.5) free = min(free, along - 0.1);
+    }
+    for (const tree of TREES) {
+      const { along, beside } = alongLine(this.anchor, angle, tree);
+      if (along > 0 && beside < TREE_RADIUS + 0.15) free = min(free, along - TREE_RADIUS + 0.1);
     }
     return free - GAP;
   }

@@ -5,6 +5,7 @@ import { mug } from '../world/furniture.js';
  * Models of everything people can carry.
  *   hold  'hand'  in the right hand
  *         'both'  in front of the body with both hands
+ *         'head'  on top of it
  *   swing  how far it is swept from side to side, in radians
  * Drawn around the point where it is held.
  */
@@ -38,6 +39,28 @@ const MODELS = {
   cups: { hold: 'both', draw: (b) => { for (let i = 0; i < 6; i++) mug(b, 0, -0.02 + i * 0.062, 0, ['#ffffff', '#f5b81c', '#58b4e8'][i % 3]); } },
   standee: { hold: 'both', print: 'standee', size: [0.75, 1.5], lift: 0.05 },
   parcel: { hold: 'both', draw: (b) => { b.box(0, -0.05, 0.05, 0.36, 0.26, 0.28, { colour: '#c79a63', bevel: 0.01 }); b.box(0, -0.052, 0.05, 0.06, 0.265, 0.285, { colour: '#e6c894', finish: 'satin', bevel: 0.01 }); b.panel(0.1, 0.12, 0.192, 0.11, 0.08, { colour: '#ffffff' }); } },
+  // The handle points forwards out of the fist, so that it points up when the forearm is level.
+  toyHammer: {
+    draw: (b) => {
+      b.bar([0, 0, -0.1], [0, 0, 0.34], 0.015, { colour: '#f5b81c', finish: 'gloss' });
+      b.sphere(0, 0, -0.1, 0.022, { colour: '#e5533d', finish: 'gloss' });
+      // Bellows in the middle: that is where the squeak comes from.
+      const folds = Array.from({ length: 9 }, (_, i) => [i % 2 ? 0.062 : 0.08, 0.05 + i * 0.0225]);
+      b.turned(0, -0.14, 0.36, folds, { colour: '#e5533d', finish: 'satin', sides: 20, smooth: false });
+      for (const y of [-0.155, 0.085]) {
+        b.cylinder(0, y, 0.36, 0.09, 0.07, { colour: '#ffd23f', finish: 'gloss', sides: 22 });
+        b.cylinder(0, y + 0.02, 0.36, 0.094, 0.03, { colour: '#ffd23f', finish: 'gloss', sides: 22 });
+      }
+    },
+  },
+  hardHat: {
+    hold: 'head',
+    draw: (b) => {
+      b.turned(0, 0.262, -0.006, [[0.2, 0], [0.226, 0.004], [0.226, 0.014], [0.196, 0.022], [0.19, 0.07], [0.158, 0.122], [0.095, 0.155], [0, 0.166]], { colour: '#ffc914', finish: 'gloss', sides: 26 });
+      b.inside(0, 0.268, 0.175, 0, () => b.box(0, 0, 0, 0.27, 0.012, 0.13, { colour: '#ffc914', finish: 'gloss', bevel: 0.02 }), { x: 0.14 });
+      for (const x of [-0.07, 0, 0.07]) b.pipe(Array.from({ length: 9 }, (_, i) => { const turn = ((i / 8) * 2 - 1) * 1.12; return [x, 0.284 + Math.cos(turn) * (0.152 - x * x * 3.4), Math.sin(turn) * 0.182 - 0.006]; }), 0.011, { colour: '#ffb300', finish: 'gloss' });
+    },
+  },
   mop: {
     hold: 'both', swing: 0.45,
     draw: (b) => {

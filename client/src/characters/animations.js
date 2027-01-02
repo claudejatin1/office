@@ -466,6 +466,33 @@ export const ANIMATIONS = {
     p.canHold = false;
   },
 
+  // ---- The toy hammer -----------------------------------------------------------------------------------------
+  /** A quick blow: up, and down on somebody's head. The low one is for people who sit. */
+  swing(p, t) { quickBlow(p, t, 0); },
+  swingLow(p, t) { quickBlow(p, t, 1); },
+  bigSwing(p, t) { carefulBlow(p, t, 0); },
+  bigSwingLow(p, t) { carefulBlow(p, t, 1); },
+  /** Seeing stars. First the head disappears between the shoulders, then the knees become soft. */
+  bonked(p, t) {
+    p.squat(0.05 + 0.13 * Math.exp(-t * 6), 0.07);
+    seeStars(p, t, 1);
+    p.turn.hips.z = sin(t * 5.2) * 0.05;
+  },
+  bonkedSit(p, t) {
+    p.lift -= 0.07 * Math.exp(-t * 6);
+    seeStars(p, t, 0.7);
+  },
+  /** On the floor, legs stretched out. */
+  dizzy(p, t) {
+    p.lift = -0.575;
+    p.leg('L', 1.52, 0.06, 0.2).leg('R', 1.5, 0.1, 0.17);
+    p.turn.footL.x = 0.25;
+    p.turn.footR.x = 0.3;
+    seeStars(p, t, 0.8);
+    p.turn.spine.x -= 0.16;
+    p.arms(-0.52, 0.34, 0.12).wrist('L', -0.9).wrist('R', -0.9);
+  },
+
   // ---- Gestures ----------------------------------------------------------------------------------------------
   laugh(p, t) {
     const beat = abs(sin(t * 9));
@@ -539,6 +566,50 @@ export const ANIMATIONS = {
   },
 };
 
+function quickBlow(p, t, low) { blow(p, low, ease(t * 11), ease((t - 0.12) * 12), ease((t - 0.38) * 5)); }
+
+/** On tiptoe behind somebody's back, both hands on the hammer, and then … */
+function carefulBlow(p, t, low) {
+  const up = ease(t * 2.1);
+  const down = ease((t - 1.02) * 11);
+  blow(p, low, up, down, 0);
+  const waiting = up * (1 - down);
+  p.arm('L', p.turn.armR.x * -1, 0.02, 0.5).foldIn('L', 0.45);
+  p.lift += waiting * 0.05;
+  for (const side of ['L', 'R']) p.turn[`foot${side}`].x += waiting * 0.5;
+  p.sway = waiting * wave(t, 21, 0.008);
+  p.head(-0.1, waiting * wave(t, 6, 0.12));
+  p.face({ brows: 0.9 - down * 0.4, smile: 1, lids: 0, mouth: 0.25 + down * 0.6 });
+}
+
+/**
+ * The right arm with a hammer in the hand. The last three go from 0 to 1, one after the other:
+ * up over the head, down onto a head, and back to where it was.
+ */
+function blow(p, low, up, down, back) {
+  const isUp = up * (1 - down);
+  const isDown = down * (1 - back);
+  p.arm('R', 0.5 + isUp * 2.35 + isDown * (1.95 - low * 0.16), 0.1, 1.2 - isUp * 0.35 - isDown * 1.1).wrist('R', isDown * 0.8 - isUp * 0.35);
+  p.arm('L', 0.3 + isUp * 0.5 - isDown * 0.5, 0.3, 0.9);
+  p.bend(0.04 - isUp * 0.2 + isDown * (0.2 + low * 0.1), isDown * (0.06 + low * 0.07), isUp * -0.3 + isDown * 0.3);
+  p.lift += isUp * 0.03 + isDown * (0.02 - low * 0.04);
+  p.head(isDown * 0.1 - isUp * 0.05);
+  p.face({ brows: isDown - 0.5, smile: 0.9, lids: isDown * 0.5, mouth: 0.3 + isDown * 0.5 });
+}
+
+/** The upper body goes round in circles, and the eyes do as well. */
+function seeStars(p, t, amount) {
+  const round = t * 5.2;
+  p.sway = sin(round) * 0.045 * amount;
+  p.push = cos(round) * 0.03 * amount;
+  p.bend(0.06 + cos(round) * 0.09 * amount, 0.03, sin(round) * 0.14 * amount);
+  p.turn.chest.z = sin(round) * -0.08 * amount;
+  p.arms(0.16 + cos(round) * 0.1, 0.16 + sin(round) * 0.05, 0.3).wrist('L', 0.3).wrist('R', 0.3);
+  p.head(0.1 + cos(round + 0.7) * 0.2, sin(round + 0.7) * 0.18, sin(round + 0.4) * 0.24);
+  p.face({ brows: 0.7, smile: -0.2, mouth: 0.6, lids: 0.3, x: sin(t * 9), y: cos(t * 9) });
+  p.canHold = false;
+}
+
 /** Sitting there takes a little more bend than on a chair, with the heels up. */
 function onTheToilet(p, lean) {
   p.bend(lean, lean * 0.45);
@@ -550,7 +621,12 @@ function onTheToilet(p, lean) {
 export const ON_THE_TOILET = new Set(['toilet', 'toiletPhone', 'toiletThink', 'toiletPaper']);
 export const STANDS_UP = new Set(['pantsDown', 'pantsUp', 'flushToilet']);
 
+/** Animations with stars around the head. */
+export const SEES_STARS = new Set(['bonked', 'bonkedSit', 'dizzy']);
+/** Animations that are over before a slow movement has begun. */
+export const QUICK = new Set(['swing', 'swingLow', 'bigSwing', 'bigSwingLow', 'bonked', 'bonkedSit']);
+
 /** Things that appear in a hand during an animation. */
-export const ANIMATION_PROPS = { phone: 'mobile', phoneWalk: 'mobile', toiletPhone: 'mobile', phoneSit: 'receiver', read: 'document', drink: 'tea', drinkSit: 'tea', write: 'marker', mop: 'mop' };
+export const ANIMATION_PROPS = { swing: 'toyHammer', swingLow: 'toyHammer', bigSwing: 'toyHammer', bigSwingLow: 'toyHammer', phone: 'mobile', phoneWalk: 'mobile', toiletPhone: 'mobile', phoneSit: 'receiver', read: 'document', drink: 'tea', drinkSit: 'tea', write: 'marker', mop: 'mop' };
 /** Animations that move the legs by the distance walked: metres per full cycle. */
 export const STRIDE_METRES = { walk: 1.3, phoneWalk: 1.15, run: 2.1, sneak: 1.05 };

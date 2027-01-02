@@ -1,5 +1,5 @@
 import { COMPETE_SECONDS, MODES, PLAYER, SHOW_SECONDS, TICK_SECONDS } from './constants.js';
-import { clamp, createRandom, distance, headingTo } from './geometry.js';
+import { clamp, createRandom, distance, headingTo, wrapAngle } from './geometry.js';
 import { CollisionWorld } from './CollisionWorld.js';
 import { NavigationSystem } from './NavigationSystem.js';
 import { FLOORPLAN, findObject, findSeat, isLockedIn, zoneAt } from './floorplan.js';
@@ -16,6 +16,7 @@ import { CoworkerAI } from './ai/CoworkerAI.js';
 import { PeonAI } from './ai/PeonAI.js';
 import { NeighbourAI } from './ai/NeighbourAI.js';
 import { SuspicionSystem } from './SuspicionSystem.js';
+import { HammerSystem } from './HammerSystem.js';
 import { InteractionManager } from './InteractionManager.js';
 import { MissionManager } from './MissionManager.js';
 import { EventDirector } from './EventDirector.js';
@@ -85,6 +86,7 @@ export class GameSimulation {
     this.neighbours = this.options.neighbours ? NEIGHBOURS.map((profile) => new NeighbourAI(this, profile)) : [];
 
     this.suspicion = new SuspicionSystem(this);
+    this.hammer = new HammerSystem(this);
     this.interactions = new InteractionManager(this);
     this.missions = new MissionManager(this);
     this.director = new EventDirector(this, { enabled: this.options.events });
@@ -186,6 +188,10 @@ export class GameSimulation {
       peonFriend: false,
       wire: null,
       watchingUntil: 0,
+      // The toy hammer: how long it is in the hand, and what it does to this player.
+      hammerUntil: 0,
+      stunnedUntil: 0,
+      safeUntil: 0,
       timeCredit: 0.25,
       stats: { actions: 0, pranks: 0, caught: 0 },
     };
@@ -239,6 +245,9 @@ export class GameSimulation {
       case 'drop':
         this.interactions.drop(player);
         break;
+      case 'hit':
+        this.hammer.swing(player, Number.isFinite(message.yaw) ? wrapAngle(message.yaw) : player.yaw);
+        break;
       case 'skipShow':
         player.watchingUntil = 0;
         // Whoever has seen enough of the scolding goes back to work at once.
@@ -269,7 +278,7 @@ export class GameSimulation {
   }
 
   #applyCommand(player, command) {
-    if (this.isCaught(player)) return;
+    if (this.isCaught(player) || this.hammer.standsStill(player)) return;
     const wantsToMove = Math.hypot(command.mx, command.mz) > 0.05;
     player.crouching = command.crouch;
     if (player.seatId) {
@@ -423,7 +432,7 @@ export class GameSimulation {
     this.endlessMeter = Math.min(100, this.endlessMeter + effect.irritation * 1.6);
     this.tellEveryone('prank', {
       effect: effect.id, name: effect.name, victimId: victim?.id ?? null, by, objectId: object.id, x: object.x, z: object.z,
-      isInstant: effect.trigger === 'now', watchers: victim ? this.#startShow(by) : [],
+      isInstant: effect.trigger === 'now', watchers: victim ? this.startShow(by) : [],
     });
     const player = this.playerById(by);
     if (player) {
@@ -438,7 +447,7 @@ export class GameSimulation {
    * otherwise everybody. Nobody can be caught meanwhile, and the mission clock stands still.
    * @returns {string[]} ids of the players who watch
    */
-  #startShow(by) {
+  startShow(by) {
     const watchers = [...this.players.values()].filter((player) => !this.isCaught(player) && (this.mode !== MODES.COMPETE || player.id === by));
     const until = this.time + SHOW_SECONDS;
     const alreadyWatched = Math.max(0, ...watchers.map((player) => player.watchingUntil - this.time));
@@ -453,7 +462,7 @@ export class GameSimulation {
   #goOffNow(objectId, effectId, by) {
     const effect = { id: effectId, ...EFFECTS[effectId] };
     const object = findObject(objectId);
-    const bossNotices = !['scolding', 'meeting'].includes(this.boss.state) && this.loudnessAt(object, effect.noisy ?? 6, this.boss) > 0.05;
+    const bossNotices = !this.boss.isOccupied && this.loudnessAt(object, effect.noisy ?? 6, this.boss) > 0.05;
     const victim = bossNotices ? this.boss : this.#nearestWitness(object, effect.noisy ?? 6);
     this.#prankWentOff(effect, by, victim ?? null, object);
     if (effect.sound) this.playSound(effect.sound, object);
@@ -523,7 +532,7 @@ export class GameSimulation {
     this.playSound(this.objects.get('bossPhone').effects.chickenRing ? 'chicken' : 'phoneRing', phone);
     const { boss } = this;
     const canHear = boss.isInCabin || distance(boss, FLOORPLAN.spots.bossDoor) < 18;
-    if (canHear && !['scolding', 'meeting'].includes(boss.state)) boss.start(boss.answerPhone());
+    if (canHear && !boss.isOccupied) boss.start(boss.answerPhone());
     else this.tell(player, 'hint', { text: 'It rings and rings. He is too far away to hear it.' });
   }
 
@@ -532,7 +541,7 @@ export class GameSimulation {
     this.playSound('announcement', findObject('receptionMic'));
     const crowd = this.random.shuffle(this.coworkers.filter((person) => person.isFree)).slice(0, 6);
     crowd.forEach((person, i) => person.start(person.gatherAt(FLOORPLAN.assembly[i * 2], 16)));
-    if (!['scolding', 'meeting'].includes(this.boss.state)) {
+    if (!this.boss.isOccupied) {
       this.boss.irritation = clamp(this.boss.irritation + 8, 0, 100);
       if (this.random.chance(0.6)) this.boss.start(this.boss.investigate(FLOORPLAN.spots.receptionDesk));
     }
@@ -591,8 +600,13 @@ export class GameSimulation {
 
   isCaught(player) { return player.caughtUntil > this.time; }
 
-  catchPlayer(player, reason) {
-    if (this.isCaught(player) || this.isWatching(player) || this.phase !== 'playing') return;
+  /**
+   * The boss has caught a player.
+   * @param {object} [details]  how he puts it, see `scold` in BossAI.js
+   * @returns {boolean} false when that is not possible right now
+   */
+  catchPlayer(player, reason, details = {}) {
+    if (this.isCaught(player) || this.isWatching(player) || this.phase !== 'playing') return false;
     if (player.busy) this.interactions.cancel(player);
     player.caughtUntil = this.time + CAUGHT_SECONDS;
     player.hasHeardEnough = false;
@@ -605,11 +619,22 @@ export class GameSimulation {
     if (player.held === 'bossPen') this.disarm('bossDrawer', 'missingPen');
     if (player.held && ITEMS[player.held].shady) this.giveItem(player, null);
     this.suspicion.countOffence(player.id);
-    this.boss.scold(player, this.say(player, 'playerCaught'));
+    this.boss.scold(player, { excuse: this.say(player, 'playerCaught'), ...details });
     this.playSound('caught', player);
     this.tellEveryone('caught', { playerId: player.id, name: player.name, reason, strikes: player.strikes });
     this.emit('caught', { playerId: player.id });
     if (this.mode === MODES.ENDLESS && player.strikes >= 3) this.#checkEndless(true);
+    return true;
+  }
+
+  /** Somebody has hit the boss in the middle of a scolding. Whoever he was shouting at can go. */
+  freeCaughtPlayers(hero) {
+    for (const player of this.players.values()) {
+      if (!this.isCaught(player) || player === hero) continue;
+      Object.assign(player, { caughtUntil: this.time + 0.3, hasHeardEnough: true });
+      this.tell(player, 'hint', { text: `${hero.name} saved you!` });
+      this.awardPoints(hero, 50, `saved ${player.name}`);
+    }
   }
 
   /** The boss has more to say, so the scolding takes longer. Not for those who have already left. */
@@ -683,13 +708,12 @@ export class GameSimulation {
     if (startsInCabin(mission)) this.boss.setScene('away');
     this.phase = 'playing';
     for (const player of this.players.values()) {
-      Object.assign(player, { strikes: 0, busy: null, held: null, caughtUntil: 0, watchingUntil: 0, sentToDesk: true, suspicion: 0 });
+      Object.assign(player, { strikes: 0, busy: null, held: null, caughtUntil: 0, watchingUntil: 0, hammerUntil: 0, stunnedUntil: 0, sentToDesk: true, suspicion: 0 });
       this.suspicion.forget(player.id);
       this.placeAtStart(player);
       this.tell(player, 'moved', {});
     }
-    this.boss.irritation = 0;
-    this.boss.wariness = 0;
+    Object.assign(this.boss, { irritation: 0, wariness: 0, helmetUntil: 0 });
     return true;
   }
 
@@ -732,6 +756,7 @@ export class GameSimulation {
     for (const player of this.players.values()) this.#updatePlayer(player, dt);
     for (const agent of [...this.agents()]) agent.update(dt);
     this.interactions.update();
+    this.hammer.update();
     this.suspicion.update(dt);
     this.missions.update(dt);
     this.director.update(dt);
@@ -753,6 +778,8 @@ export class GameSimulation {
 
   #playerAnimation(player) {
     if (this.isCaught(player)) return 'caught';
+    const hammering = this.hammer.animationOf(player);
+    if (hammering) return hammering;
     if (player.busy) return player.seatId ? 'talkSit' : player.crouching ? 'crouchReach' : 'reach';
     if (player.emoteUntil > this.time) return `emote_${player.emoteName}`;
     if (isLockedIn(player) && this.time - player.satDownAt < UNDRESSING_SECONDS) return 'pantsDown';
@@ -785,10 +812,12 @@ export class GameSimulation {
   snapshot() {
     const people = [];
     for (const person of this.people()) {
-      people.push([
+      const row = [
         person.id, round(person.x), round(person.z), round(person.yaw), person.anim,
-        person.held ?? 0, person.seatId ?? person.seat?.id ?? 0, person.report ? 'reporting' : person.state ?? 0,
-      ]);
+        (this.hammer.isOut(person) ? 'toyHammer' : person.held) ?? 0, person.seatId ?? person.seat?.id ?? 0, person.report ? 'reporting' : person.state ?? 0,
+      ];
+      if (person.hat) row.push(person.hat);
+      people.push(row);
     }
     return { t: round(this.time), people, team: [...this.players.values()].map((p) => [p.id, p.points, Math.round(p.suspicion), p.strikes]) };
   }
@@ -799,7 +828,7 @@ export class GameSimulation {
     if (!player) return null;
     return {
       seq: player.lastSeq, x: player.x, z: player.z, yaw: player.yaw,
-      held: player.held, seatId: player.seatId, busy: Boolean(player.busy), caught: this.isCaught(player),
+      held: player.held, seatId: player.seatId, busy: Boolean(player.busy) || this.hammer.standsStill(player), caught: this.isCaught(player),
       watched: this.suspicion.isWatched(id), deskId: player.deskId,
     };
   }

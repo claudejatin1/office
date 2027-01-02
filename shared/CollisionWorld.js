@@ -21,8 +21,9 @@ export class CollisionWorld {
     this.walls = walls;
     this.doors = doors;
     this.blocks = blocks;
-    this.sightWalls = walls.filter((wall) => wall.opaque && wall.height > 1.5);
-    this.viewBlockers = [...walls.filter((wall) => wall.height > 1.5), ...doors];
+    this.highWalls = walls.filter((wall) => wall.height > 1.5);
+    this.sightWalls = this.highWalls.filter((wall) => wall.opaque);
+    this.viewBlockers = [...this.highWalls, ...doors];
     this.cover = blocks.filter((block) => block.height >= COVER_HEIGHT);
     this.tallBlocks = blocks.filter((block) => block.height >= 1.6);
     this.highBlocks = blocks.filter((block) => block.height >= VIEW_HEIGHT);
@@ -98,6 +99,11 @@ export class CollisionWorld {
       if (segmentHitsRect(from.x, from.z, to.x, to.z, block)) return false;
     }
     return true;
+  }
+
+  /** Is there a wall between two points, even one made of glass? */
+  isWallBetween(from, to) {
+    return this.highWalls.some((wall) => segmentsCross(from.x, from.z, to.x, to.z, wall.x1, wall.z1, wall.x2, wall.z2));
   }
 
   /** How many opaque walls lie between two points (used to muffle sound). */
